@@ -1,0 +1,199 @@
+"use client";
+
+// UbatKu — quick appointment form (add/edit/remove) with optional card scanning:
+// camera → /api/extract → auto-fill for review. Saves via PATCH (no LLM cost
+// unless the card scan is used).
+import { useRef, useState } from "react";
+import { fileToCompressedBase64 } from "@/lib/image";
+import { useLang } from "./lang-provider";
+import type { Rekod, Temujanji } from "@/shared/types";
+
+export function TemujanjiForm({
+  rekod,
+  onDone,
+}: {
+  rekod: Rekod;
+  onDone: () => void; // parent refetches the record after save/remove
+}) {
+  const { lang, t } = useLang();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const existing = rekod.extraction.temujanji;
+
+  const [tarikh, setTarikh] = useState(existing?.tarikh ?? "");
+  const [masa, setMasa] = useState(existing?.masa ?? "");
+  const [klinik, setKlinik] = useState(existing?.klinik ?? "");
+  const [doktor, setDoktor] = useState(existing?.doktor ?? "");
+  const [nota, setNota] = useState(existing?.nota ?? "");
+  const [busy, setBusy] = useState<"scan" | "save" | "remove" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const inputCls =
+    "w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-base text-gray-900 focus:border-teal-500 focus:outline-none";
+  const labelCls = "mb-1 block text-sm font-medium text-teal-900";
+
+  const scanCard = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy("scan");
+    setError(null);
+    try {
+      const image = await fileToCompressedBase64(file);
+      const res = await fetch("/api/extract", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ imageBase64: image.imageBase64, mimeType: image.mimeType }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error?.message ?? t.failed);
+        return;
+      }
+      const found: Temujanji | null = data?.temujanji ?? null;
+      if (!found || !found.tarikh) {
+        setError(t.kadTakJumpa);
+        return;
+      }
+      setTarikh(found.tarikh);
+      setMasa(found.masa ?? "");
+      setKlinik(found.klinik ?? "");
+      setDoktor(found.doktor ?? "");
+      // note: keep user's existing note
+    } catch {
+      setError(t.failed);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const patch = async (temujanji: Temujanji | null) => {
+    const res = await fetch(`/api/rekod/${rekod.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        extraction: { ...rekod.extraction, temujanji },
+        jadual: rekod.jadual,
+      }),
+    });
+    if (!res.ok) throw new Error("save failed");
+  };
+
+  const save = async () => {
+    if (!tarikh) {
+      setError(lang === "bm" ? "Tarikh diperlukan." : "Date is required.");
+      return;
+    }
+    setBusy("save");
+    setError(null);
+    try {
+      await patch({
+        tarikh,
+        masa: masa || null,
+        klinik: klinik || null,
+        doktor: doktor || null,
+        nota: nota || null,
+      });
+      onDone();
+    } catch {
+      setError(t.failed);
+      setBusy(null);
+    }
+  };
+
+  const remove = async () => {
+    setBusy("remove");
+    setError(null);
+    try {
+      await patch(null);
+      onDone();
+    } catch {
+      setError(t.failed);
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-teal-50 p-5 sm:rounded-2xl">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-teal-900">📅 {t.temujanjiTitle}</h2>
+          <button
+            type="button"
+            onClick={onDone}
+            className="rounded-full border border-teal-300 bg-white px-3 py-1 text-sm font-semibold text-teal-800"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+
+        {error && (
+          <p className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>
+        )}
+
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={() => fileRef.current?.click()}
+          className="mt-4 flex w-full flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-teal-400 bg-white px-4 py-5 text-center hover:bg-teal-100/50 disabled:opacity-40"
+        >
+          <span className="text-2xl">📷</span>
+          <span className="text-sm font-semibold text-teal-900">
+            {busy === "scan" ? t.reading : t.imbasKad}
+          </span>
+          <span className="text-xs text-gray-500">{t.imbasKadHint}</span>
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => scanCard(e.target.files?.[0])}
+        />
+
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelCls}>{t.date}</label>
+            <input type="date" className={inputCls} value={tarikh} onChange={(e) => setTarikh(e.target.value)} />
+          </div>
+          <div>
+            <label className={labelCls}>{t.time}</label>
+            <input type="time" className={inputCls} value={masa} onChange={(e) => setMasa(e.target.value)} />
+          </div>
+          <div>
+            <label className={labelCls}>{t.clinic}</label>
+            <input className={inputCls} value={klinik} onChange={(e) => setKlinik(e.target.value)} />
+          </div>
+          <div>
+            <label className={labelCls}>{t.doctor}</label>
+            <input className={inputCls} value={doktor} onChange={(e) => setDoktor(e.target.value)} />
+          </div>
+          <div className="col-span-2">
+            <label className={labelCls}>{t.notes}</label>
+            <input className={inputCls} value={nota} onChange={(e) => setNota(e.target.value)} />
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={save}
+            className="flex-1 rounded-xl bg-teal-600 px-5 py-3 text-base font-semibold text-white hover:bg-teal-700 disabled:opacity-40"
+          >
+            {busy === "save" ? "…" : t.simpanTemujanji}
+          </button>
+          {existing && (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={remove}
+              className="rounded-xl border border-red-300 bg-white px-5 py-3 text-base font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40"
+            >
+              {busy === "remove" ? "…" : t.buangTemujanji}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

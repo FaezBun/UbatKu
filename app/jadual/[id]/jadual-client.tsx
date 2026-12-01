@@ -1,11 +1,13 @@
 "use client";
 
 // UbatKu — daily schedule view + exports (.ics, WhatsApp, print) + record delete.
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { NavBar } from "@/components/nav-bar";
+import { TemujanjiForm } from "@/components/temujanji-form";
 import type { Rekod } from "@/shared/types";
 
 export function JadualClient({ id, userName }: { id: string; userName: string | null }) {
@@ -13,17 +15,22 @@ export function JadualClient({ id, userName }: { id: string; userName: string | 
   const { lang, t } = useLang();
   const [rekod, setRekod] = useState<Rekod | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showTemujanji, setShowTemujanji] = useState(false);
 
-  useEffect(() => {
-    fetch(`/api/rekod/${id}`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error((await r.json())?.error?.message ?? t.failed);
-        return r.json();
-      })
-      .then((data) => setRekod(data as Rekod))
-      .catch((e) => setError(e instanceof Error ? e.message : t.failed));
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/rekod/${id}`);
+      if (!r.ok) throw new Error((await r.json())?.error?.message ?? t.failed);
+      setRekod((await r.json()) as Rekod);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t.failed);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const downloadIcs = async () => {
     if (!rekod) return;
@@ -150,6 +157,19 @@ export function JadualClient({ id, userName }: { id: string; userName: string | 
         )}
 
         <div className="mt-6 flex flex-wrap gap-3 print:hidden">
+          <Link
+            href={`/jadual/${id}/sunting`}
+            className="rounded-xl border border-teal-400 bg-white px-5 py-3 text-base font-semibold text-teal-800 hover:bg-teal-50"
+          >
+            {t.suntingBtn}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowTemujanji(true)}
+            className="rounded-xl bg-amber-500 px-5 py-3 text-base font-semibold text-white hover:bg-amber-600"
+          >
+            {t.temujanjiBtn}
+          </button>
           <button
             type="button"
             onClick={downloadIcs}
@@ -187,6 +207,16 @@ export function JadualClient({ id, userName }: { id: string; userName: string | 
           {rekod.jadual.disclaimer || t.disclaimer}
         </p>
       </footer>
+
+      {showTemujanji && (
+        <TemujanjiForm
+          rekod={rekod}
+          onDone={() => {
+            setShowTemujanji(false);
+            load();
+          }}
+        />
+      )}
 
       <NavBar />
     </div>

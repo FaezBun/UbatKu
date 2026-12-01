@@ -3,9 +3,10 @@
 // UbatKu — in-app medicine calendar (no .ics import needed — elderly-friendly).
 // Daily recurring schedule shown on every day; the clinic appointment day is
 // highlighted. Tap a day to see that day's full schedule.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { NavBar } from "@/components/nav-bar";
+import { TemujanjiForm } from "@/components/temujanji-form";
 import type { Rekod } from "@/shared/types";
 
 function isoDate(d: Date): string {
@@ -19,8 +20,9 @@ export function KalendarClient() {
   const [rekodId, setRekodId] = useState<string | null>(null);
   const [cursor, setCursor] = useState(() => new Date()); // first of displayed month
   const [selectedDay, setSelectedDay] = useState<string>(isoDate(new Date()));
+  const [showTemujanji, setShowTemujanji] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     fetch("/api/rekod")
       .then((r) => (r.ok ? r.json() : []))
       .then((data: Rekod[]) => {
@@ -29,6 +31,10 @@ export function KalendarClient() {
       })
       .catch(() => setRekods([]));
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const rekod = useMemo(
     () => rekods?.find((r) => r.id === rekodId) ?? null,
@@ -94,6 +100,14 @@ export function KalendarClient() {
                 </select>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={() => setShowTemujanji(true)}
+              className="mb-4 w-full rounded-xl bg-amber-500 px-5 py-3 text-base font-semibold text-white hover:bg-amber-600"
+            >
+              {t.temujanjiBtn}
+            </button>
 
             {/* Month header */}
             <div className="mb-3 flex items-center justify-between">
@@ -213,6 +227,16 @@ export function KalendarClient() {
           </>
         )}
       </main>
+
+      {showTemujanji && rekod && (
+        <TemujanjiForm
+          rekod={rekod}
+          onDone={() => {
+            setShowTemujanji(false);
+            load();
+          }}
+        />
+      )}
 
       <NavBar />
     </div>

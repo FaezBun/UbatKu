@@ -1,0 +1,131 @@
+"use client";
+
+// UbatKu — edit a saved record: medicine items + appointment via the shared
+// RekodEditor, then regenerate the schedule (/api/analyze) and PATCH.
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { signOut } from "next-auth/react";
+import { LangToggle, useLang } from "@/components/lang-provider";
+import { NavBar } from "@/components/nav-bar";
+import { RekodEditor } from "@/components/rekod-editor";
+import type { ExtractionResult, Rekod } from "@/shared/types";
+
+export function SuntingClient({ id, userName }: { id: string; userName: string | null }) {
+  const router = useRouter();
+  const { lang, t } = useLang();
+  const [rekod, setRekod] = useState<Rekod | null>(null);
+  const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/rekod/${id}`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error((await r.json())?.error?.message ?? t.failed);
+        return r.json();
+      })
+      .then((data: Rekod) => {
+        setRekod(data);
+        setExtraction(data.extraction);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : t.failed));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  const saveAndRegenerate = async () => {
+    if (!extraction) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const analyzeRes = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ extraction, lang }),
+      });
+      const analyzeData = await analyzeRes.json();
+      if (!analyzeRes.ok) {
+        setError(analyzeData?.error?.message ?? t.failed);
+        setSaving(false);
+        return;
+      }
+
+      const saved = await fetch(`/api/rekod/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          extraction: analyzeData.extraction ?? extraction,
+          jadual: analyzeData,
+        }),
+      });
+      if (!saved.ok) throw new Error("save failed");
+
+      router.push(`/jadual/${id}`);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t.failed);
+      setSaving(false);
+    }
+  };
+
+  if (error && !rekod) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
+        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">{error}</div>
+      </div>
+    );
+  }
+
+  if (!rekod || !extraction) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-teal-50">
+        <p className="text-teal-800">…</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
+      <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3">
+        <button
+          type="button"
+          onClick={() => router.push(`/jadual/${id}`)}
+          className="text-sm font-semibold text-teal-800"
+        >
+          ← {t.jadualTitle}
+        </button>
+        <div className="flex items-center gap-3">
+          {userName && <span className="hidden text-sm text-gray-600 sm:inline">{userName}</span>}
+          <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="text-sm font-medium text-red-700">
+            {t.logout}
+          </button>
+          <LangToggle />
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
+        <h1 className="text-xl font-bold text-teal-900">
+          ✏️ {t.suntingTitle} — {rekod.nama}
+        </h1>
+
+        {error && (
+          <p className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>
+        )}
+
+        <div className="mt-6 space-y-6">
+          <RekodEditor extraction={extraction} onChange={setExtraction} />
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={saveAndRegenerate}
+            className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 disabled:opacity-40"
+          >
+            {saving ? t.generating : t.simpanJana}
+          </button>
+        </div>
+      </main>
+
+      <NavBar />
+    </div>
+  );
+}
