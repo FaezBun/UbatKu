@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "id": "mock-u1",
+      "namaLabel": "Amlodipine 5mg",
+      "warnaBentuk": "putih bulat",
+      "dos": "1 biji",
+      "kekerapan": "sekali sehari",
+      "masaCadangan": ["pagi"],
+      "arahan": "lepas sarapan",
+      "tempoh": "30 hari",
+      "confidence": "high"
+    },
+    {
+      "id": "mock-u2",
+      "namaLabel": "Metformin 500mg",
+      "warnaBentuk": "putih bujur",
+      "dos": "1 biji",
+      "kekerapan": "dua kali sehari",
+      "masaCadangan": ["pagi", "malam"],
+      "arahan": "selepas makan",
+      "tempoh": "30 hari",
+      "confidence": "high"
+    },
+    {
+      "id": "mock-u3",
+      "namaLabel": "Simvastatin 20mg",
+      "warnaBentuk": "putih bujur",
+      "dos": "1 biji",
+      "kekerapan": "sekali sehari",
+      "masaCadangan": ["malam"],
+      "arahan": "sebelum tidur",
+      "tempoh": "30 hari",
+      "confidence": "high"
+    },
+    {
+      "id": "mock-u4",
+      "namaLabel": "Aspirin 100mg",
+      "warnaBentuk": "putih bulat kecil",
+      "dos": "1 biji",
+      "kekerapan": "sekali sehari",
+      "masaCadangan": ["pagi"],
+      "arahan": "selepas makan",
+      "tempoh": "30 hari",
+      "confidence": "low"
+    }
+  ],
+  "temujanji": {
+    "tarikh": "2026-12-15",
+    "masa": "09:30",
+    "klinik": "Klinik Kesihatan Puchong",
+    "doktor": "Dr. Siti",
+    "nota": "Bawa buku rekod ubat"
+  },
+  "amaranKabur": [
+    "Bahagian arahan pada label Aspirin kurang jelas — sila semak dengan farmasi"
+  ],
+  "perluSemak": true
+}
