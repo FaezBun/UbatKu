@@ -8,8 +8,9 @@ services:
     environment:
       # SQLite lives in the Docker volume (design.md §9.1), not the repo.
       DATABASE_URL: file:/data/ubatku.db
+    # Host port 3100 — port 3000 is already used by another app on this server.
     ports:
-      - "3000:3000"
+      - "3100:3000"
     volumes:
       - ubatku-data:/data
 

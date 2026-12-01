@@ -2,11 +2,16 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+COPY prisma ./prisma
+# Generate the Prisma client (schema must be present for @prisma/client's postinstall).
+RUN npm ci && npx prisma generate
 
 FROM node:22-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
+# Dummy URL so PrismaClient's constructor passes during page-data collection;
+# no database is touched at build time. Real URL comes from compose at runtime.
+ENV DATABASE_URL="file:/tmp/ubatku-build.db"
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

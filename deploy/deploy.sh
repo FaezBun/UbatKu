@@ -14,7 +14,7 @@ set -euo pipefail
 
 REPO_DIR="${REPO_DIR:-/DATA/Media/kunfayakun/cod/ubatku}"
 BRANCH="${BRANCH:-main}"
-HEALTH_URL="${HEALTH_URL:-http://localhost:3000/api/health}"
+HEALTH_URL="${HEALTH_URL:-http://localhost:3100/api/health}"
 
 cd "$REPO_DIR"
 
