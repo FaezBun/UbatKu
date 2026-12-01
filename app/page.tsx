@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { LangToggle, useLang } from "@/components/lang-provider";
+import { NavBar } from "@/components/nav-bar";
 import type { Rekod } from "@/shared/types";
 
 export default function Home() {
@@ -27,7 +28,7 @@ export default function Home() {
   }, [loggedIn]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-teal-50">
+    <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
       <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3 print:hidden">
         <div className="flex items-center gap-2">
           <span className="text-2xl">💊</span>
@@ -131,6 +132,8 @@ export default function Home() {
           {t.disclaimer}
         </p>
       </footer>
+
+      <NavBar />
     </div>
   );
 }

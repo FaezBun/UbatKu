@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 import { LangToggle, useLang } from "@/components/lang-provider";
+import { NavBar } from "@/components/nav-bar";
 import type { ExtractionResult, Temujanji, UbatItem } from "@/shared/types";
 
 const SLOT_KEYS = ["pagi", "tengah hari", "petang", "malam"] as const;
@@ -183,7 +184,7 @@ export function ScanClient({ userName }: { userName: string | null }) {
   const labelCls = "mb-1 block text-sm font-medium text-teal-900";
 
   return (
-    <div className="flex min-h-screen flex-col bg-teal-50">
+    <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
       <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3">
         <button type="button" onClick={() => router.push("/")} className="text-sm font-semibold text-teal-800">
           ← {t.back}
@@ -440,6 +441,8 @@ export function ScanClient({ userName }: { userName: string | null }) {
           )
         )}
       </main>
+
+      <NavBar />
     </div>
   );
 }
