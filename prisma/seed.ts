@@ -9,8 +9,13 @@ const DISCLAIMER_BM =
   "UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.";
 
 async function main() {
-  // Idempotent: wipe the demo record and recreate it.
-  await prisma.rekod.deleteMany({ where: { id: DEMO_ID } });
+  // Idempotent and non-destructive: skip if the demo record already exists,
+  // so container restarts never wipe real usage data (T&C 9.1.4 Real User proof).
+  const existing = await prisma.rekod.findUnique({ where: { id: DEMO_ID } });
+  if (existing) {
+    console.log("Demo record already present — skipping seed.");
+    return;
+  }
 
   await prisma.rekod.create({
     data: {

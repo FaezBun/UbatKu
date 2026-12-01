@@ -1,4 +1,4 @@
-# UbatKu — production image (Next.js 16 standalone output)
+# UbatKu — production image (Next.js 16 standalone output + Prisma tooling)
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -17,10 +17,20 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3000
-RUN addgroup -S nodejs -g 1001 && adduser -S nextjs -u 1001
+# Prisma CLI + tsx for migrations and seeding at startup (entrypoint.sh)
+RUN npm install -g prisma@6 tsx@4 \
+    && addgroup -S nodejs -g 1001 \
+    && adduser -S nextjs -u 1001
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=build --chown=nextjs:nodejs /app/public ./public
+COPY --from=build --chown=nextjs:nodejs /app/prisma ./prisma
+COPY --from=build --chown=nextjs:nodejs /app/package.json ./package.json
+COPY --chown=nextjs:nodejs deploy/entrypoint.sh ./entrypoint.sh
+RUN chmod +x ./entrypoint.sh \
+    && mkdir -p /data \
+    && chown nextjs:nodejs /data
 USER nextjs
 EXPOSE 3000
-CMD ["node", "server.js"]
+VOLUME /data
+ENTRYPOINT ["./entrypoint.sh"]
