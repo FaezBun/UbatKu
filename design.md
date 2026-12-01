@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Product | UbatKu — Medicine & Clinic Appointment Assistant |
-| Version | 1.0 (Draft for hackathon) |
-| Date | 2026-12-01 |
-| Stack | Next.js (App Router) + TypeScript + Tailwind, deployed via Docker Compose |
+| Hackathon | ILMUcode: Jom Bina (YTL AI Labs) — Build Week 1–8 Dec 2026 |
+| Version | 2.0 (updated: SQLite+Prisma database, public live URL, ILMUcode API workflow) |
+| Stack | Next.js 16 (App Router) + TypeScript + Tailwind v4 + Prisma + SQLite |
 | AI Platform | ILMU API (YTL AI Labs) — `https://api.ilmu.ai/v1` (OpenAI-compatible) |
 | Companion doc | `prd.md` (requirements; this doc implements them) |
 
@@ -14,60 +14,82 @@
 ## 1. Architecture Overview
 
 ```
-┌───────────────────────────┐        ┌────────────────────────────────────────┐
-│  Browser (phone/desktop)  │        │  Team server (tailnet only)            │
-│                           │        │                                        │
-│  Next.js client (React)   │  HTTPS │  Next.js standalone (Docker container) │
-│  - Scan / Upload          │◄──────►│  ├─ app/  (UI server + static)         │
-│  - Review & Confirm       │        │  └─ app/api/*  (route handlers)        │
-│  - Schedule / Chat / Export        │        │                               │
-│  localStorage (records)   │        │        │ server-side only             │
-└───────────────────────────┘        │        ▼                               │
-                                     │  ILMU API (api.ilmu.ai, hosted in MY)  │
-                                     │  - ilmu-mini-v3.3  (extract, chat)     │
-                                     │  - ilmu-v3.1       (schedule/analysis) │
-                                     │  - ilmu-vision-v1.3 (OCR fallback)     │
-                                     └────────────────────────────────────────┘
-GitHub (main) ──push──► GitHub Actions (self-hosted runner on the server)
-                        └──► docker compose build && up ──► app restarted
+┌───────────────────────────┐        ┌────────────────────────────────────────────┐
+│  Browser (phone/desktop)  │        │  Team server "seb" (Docker Compose)        │
+│                           │  HTTPS │                                            │
+│  Next.js client (React)   │◄──────►│  Next.js 16 standalone (container)         │
+│  - Scan / Upload          │        │  ├─ app/          (UI + server)            │
+│  - Review & Confirm       │        │  ├─ app/api/*     (route handlers)         │
+│  - Schedule / Chat / Export        │  └─ lib/          (ilmu, llm-json, ics, db)│
+└───────────────────────────┘        │        │                   │              │
+        ▲                            │        │ ILMU API          │ Prisma        │
+        │ public HTTPS               │        ▼                   ▼              │
+   Tailscale Funnel                  │  api.ilmu.ai        SQLite (Docker volume)│
+   https://ubatku...ts.net           │  ilmu-mini-v3.3     rekod/ubat/jadual/    │
+   (judges + Real User access)       │  ilmu-v3.1          temujanji + seed data │
+                                     │  ilmu-vision-v1.3                          │
+                                     └────────────────────────────────────────────┘
+GitHub (FaezBun/UbatKu) ──push──► both devs ──► server pulls main ──► docker compose up
 ```
 
-Key decisions:
+Key decisions (updated):
 
-- **Single Next.js repo** — one deployable, two owners (backend owns `app/api/**` +
-  `lib/**` core, frontend owns pages/components). Simplest for a 2-person team.
-- **API key never reaches the browser.** All ILMU calls go through Next.js route
-  handlers on the server.
-- **User records live in `localStorage`** — no database, no accounts (P0). The server is
-  stateless. (If records must survive devices later, add SQLite — P2.)
-- **Tailnet-only access** — the server is not exposed to the public internet; teammates
-  and demo devices join the tailnet (Tailscale).
+- **Next.js single repo, two owners** — backend owns `app/api/**` + `lib/**` + `prisma/**`,
+  frontend owns pages/components.
+- **SQLite + Prisma database** (per team decision) — records persist server-side in a
+  Docker volume; realistic **dummy seed data** ("Mak Aisyah" demo profile) for
+  development and demos. Photos are processed transiently and never persisted.
+- **API key never reaches the browser** — all ILMU calls go through route handlers.
+- **Public live URL via Tailscale Funnel** on the server (T&C 9.1.1 requires a URL
+  judges can access; must stay live until 14 Dec 2026, and Finals Day if shortlisted).
+- **Code generation via the ILMUcode API** (T&C 8.2) — see §2.
 
-## 2. Tech Stack
+## 2. Tooling & Compliance (T&C 8.2 / 8.3 / 9.4)
+
+- **ILMUcode has no Linux desktop build**, so the team uses **ILMUcode as an API**
+  (T&C 1.3: ILMUcode "offers APIs for coding platforms, development environments or code
+  generation tools"). Coding agents on Linux (e.g. Cline/KiloCode or any OpenAI-compatible
+  agent) are pointed at the ILMUcode endpoint:
+  - `baseURL: https://api.ilmu.ai/v1`
+  - coding models: `ilmu-glm-5.3` (agentic/coding) and `ilmu-glm-5.3-flash`
+  - auth: personal ILMUcode API key via env var (never committed — T&C 17.6)
+- **All substantial product code is generated through ILMUcode**; session transcripts /
+  screenshots are retained as usage evidence (T&C 8.3 allows the Organiser to request it).
+- **Commit discipline:** every commit dated 1–8 Dec 2026; history intact; no backdating.
+- **Third-party components credited** in README (Next.js, React, Tailwind, Prisma, ILMU
+  models, icons/fonts) per 9.4.
+- Other tooling (git, Docker, GitHub, editors, planning assistants) is permitted under
+  8.2's second sentence as long as 9.4 is met.
+
+## 3. Tech Stack
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Framework | Next.js 15 (App Router) + TypeScript | `output: "standalone"` for Docker |
-| Styling | Tailwind CSS | Large-font, high-contrast defaults (NFR-03) |
+| Framework | Next.js 16 (App Router) + TypeScript | `output: "standalone"` for Docker (Cache Components enabled) |
+| Styling | Tailwind CSS v4 | Large-font, high-contrast defaults (NFR-03) |
 | AI SDK | `openai` npm package | `baseURL: https://api.ilmu.ai/v1` |
-| State | React state + context (no Redux) | `lang`, `records`, current extraction |
+| Database | **SQLite + Prisma** | Single file in Docker volume; `prisma migrate deploy` + `db seed` on deploy |
+| State | React state + context | `lang`, current extraction; records fetched from API |
 | Validation | `zod` | Validate ILMU output shapes at the boundary |
-| Storage | `localStorage` (JSON, versioned key) | Key: `ubatku:records:v1` |
-| Deploy | Docker Compose + GitHub Actions (self-hosted runner) | See §10 |
-| Tests | Vitest (parser, ics, zod schemas) + fixture images | See §11 |
+| Deploy | Docker Compose on `seb` + pull-based deploy script | Public URL via Tailscale Funnel |
+| Tests | Vitest (parser, ics, schemas) + fixture images | See §11 |
 
-## 3. Repository Structure & Ownership
+## 4. Repository Structure & Ownership
 
 ```
 ubatku/
 ├── prd.md / design.md              # shared — this document pair
 ├── shared/
-│   └── types.ts                    # SHARED CONTRACT — change only by agreement
+│   ├── types.ts                    # SHARED CONTRACT — change only by agreement
+│   └── mocks/                      # extraction.json, jadual.json for parallel dev
 ├── app/
 │   ├── layout.tsx, page.tsx        # frontend — landing + record list
 │   ├── scan/page.tsx               # frontend — upload/capture + review flow
-│   ├── jadual/[id]/page.tsx        # frontend — schedule + medicine detail + chat
+│   ├── jadual/[id]/page.tsx        # frontend — schedule + detail + chat
 │   └── api/                        # BACKEND
+│       ├── health/route.ts         #   liveness (no LLM call)
+│       ├── rekod/route.ts          #   GET list / POST create
+│       ├── rekod/[id]/route.ts     #   GET / PATCH / DELETE one record
 │       ├── extract/route.ts        #   image → structured extraction
 │       ├── analyze/route.ts        #   extraction → schedule + explanations
 │       ├── ask/route.ts            #   follow-up chat
@@ -77,327 +99,230 @@ ubatku/
 │   ├── ilmu.ts                     # backend — ILMU client + model constants
 │   ├── llm-json.ts                 # backend — fence-stripping JSON parser + retry
 │   ├── ics.ts                      # backend — .ics generator
+│   ├── db.ts                       # backend — Prisma client singleton
 │   ├── i18n.ts                     # frontend — BM/EN string dictionary
-│   └── storage.ts                  # frontend — localStorage record store
-├── shared/mocks/                   # shared — extraction.json, jadual.json for parallel dev
-├── test/fixtures/                  # backend — sample label photos for tests
-├── Dockerfile, docker-compose.yml  # backend
-├── .github/workflows/deploy.yml    # backend
+│   └── storage.ts                  # frontend — API client for records
+├── prisma/
+│   ├── schema.prisma               # backend — data model (§5)
+│   ├── migrations/                 # backend — committed migrations
+│   └── seed.ts                     # backend — dummy "Mak Aisyah" demo data
+├── test/fixtures/                  # backend — sample label photos
+├── Dockerfile, docker-compose.yml  # backend — includes SQLite volume
+├── deploy/deploy.sh                # backend — server pull + migrate + seed + up
 ├── .env.example                    # ILMU_API_KEY= (real .env git-ignored)
 └── .gitignore
 ```
 
-**Parallel-dev rule:** frontend builds against `shared/mocks/*.json`; backend keeps mock
-shape identical to live API responses so the switch is a one-line change.
+**Parallel-dev rule:** frontend builds against `shared/mocks/*.json` (shape identical to
+live API responses); switching to live APIs is a one-line change.
 
-## 4. Data Model (`shared/types.ts`)
+## 5. Data Model
 
-```typescript
-export type Lang = "bm" | "en";
-export type Confidence = "high" | "low";
+### 5.1 Prisma schema (SQLite)
 
-export interface UbatItem {
-  id: string;                       // uuid generated server-side
-  namaLabel: string;                // text as printed on the label ("Amlodipine 5mg")
-  warnaBentuk: string | null;       // "putih bulat"
-  dos: string;                      // "1 biji"
-  kekerapan: string;                // "sekali sehari"
-  masaCadangan: string[];           // ["pagi"] — pagi|tengah hari|petang|malam
-  arahan: string | null;            // "lepas sarapan"
-  tempoh: string | null;            // "30 hari"
-  confidence: Confidence;
+```prisma
+model Rekod {
+  id        String     @id @default(cuid())
+  nama      String                    // "Mak Aisyah"
+  lang      String     @default("bm")
+  ringkasan String     @default("")   // generated summary (WhatsApp text)
+  disclaimer String    @default("")   // language-specific disclaimer used
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  ubat      UbatItem[]
+  temujanji Temujanji?
+  slot      SlotMasa[]
 }
 
-export interface Temujanji {
-  tarikh: string;                   // ISO date "2026-12-15" (null → unknown field omitted)
-  masa: string | null;              // "09:30"
-  klinik: string | null;
-  doktor: string | null;
-  nota: string | null;
+model UbatItem {
+  id           String  @id @default(cuid())
+  rekodId      String
+  rekod        Rekod   @relation(fields: [rekodId], references: [id], onDelete: Cascade)
+  namaLabel    String                    // "Amlodipine 5mg" (as printed)
+  warnaBentuk  String?
+  dos          String                    // "1 biji"
+  kekerapan    String                    // "sekali sehari"
+  masaCadangan String                    // JSON array string ["pagi","malam"]
+  arahan       String?
+  tempoh       String?
+  confidence   String                    // "high" | "low"
+  fungsiMudah  String    @default("")
+  tips         String    @default("")
+  amaran       String    @default("")
 }
 
-export interface ExtractionResult {
-  items: UbatItem[];
-  temujanji: Temujanji | null;
-  amaranKabur: string[];            // human-readable warnings about unclear label parts
-  perluSemak: boolean;              // true if any confidence === "low" or amaranKabur non-empty
+model SlotMasa {
+  id             String @id @default(cuid())
+  rekodId        String
+  rekod          Rekod  @relation(fields: [rekodId], references: [id], onDelete: Cascade)
+  slot           String                 // "Pagi" | "Tengah hari" | "Petang" | "Malam"
+  waktuCadangan  String
+  peringatan     String
+  ubatIds        String                 // JSON array of UbatItem.id
+  urutan         Int    @default(0)
 }
 
-export interface SlotMasa {
-  slot: string;                     // "Pagi" | "Tengah hari" | "Petang" | "Malam"
-  waktuCadangan: string;            // "7:00–8:00 pagi, selepas sarapan"
-  ubat: { id: string; namaLabel: string; warnaBentuk: string | null; dos: string }[];
-  peringatan: string;               // plain-language action line for this slot
-}
-
-export interface TeranganUbat {
-  fungsiMudah: string;              // "Ubat ini membantu menurunkan tekanan darah..."
-  tips: string;
-  amaran: string;                   // "Jangan berhenti makan ubat tanpa cakap dengan doktor."
-}
-
-export interface Jadual {
-  jadualHarian: SlotMasa[];
-  teranganUbat: Record<string, TeranganUbat>;  // keyed by UbatItem.id
-  ringkasan: string;                // short summary used for WhatsApp text
-  disclaimer: string;
-}
-
-export interface ChatMessage { role: "user" | "assistant"; content: string; }
-
-export interface ApiError {
-  error: {
-    code: "IMAGE_TOO_LARGE" | "IMAGE_FORMAT" | "OCR_GAGAL" | "PARSE_GAGAL"
-        | "RATE_LIMITED" | "INTERNAL";
-    message: string;                // safe to show; localized later on the client
-  };
+model Temujanji {
+  id      String  @id @default(cuid())
+  rekodId String  @unique
+  rekod   Rekod   @relation(fields: [rekodId], references: [id], onDelete: Cascade)
+  tarikh  String                       // ISO date "2026-12-15"
+  masa    String?
+  klinik  String?
+  doktor  String?
+  nota    String?
 }
 ```
 
-**localStorage record** (`ubatku:records:v1`):
+Notes:
+- Photos are **never stored** — only the extracted, user-confirmed fields (16.2).
+- `prisma/seed.ts` creates the "Mak Aisyah" demo profile (4 medicines + 1 appointment)
+  matching `shared/mocks/*` so demos work on a fresh deploy.
 
-```typescript
-export interface Rekod {
-  id: string;
-  nama: string;                     // e.g. "Mak Aisyah"
-  lang: Lang;
-  extraction: ExtractionResult;     // user-confirmed version
-  jadual: Jadual;
-  createdAt: string; updatedAt: string;
-}
-```
+### 5.2 Shared TypeScript contract (`shared/types.ts`)
 
-## 5. API Contract
+Unchanged from v1 (`UbatItem`, `Temujanji`, `ExtractionResult`, `SlotMasa`, `TeranganUbat`,
+`Jadual`, `ChatMessage`, `ApiError`, request/response payloads) — these are the wire
+format for API responses. `Rekod` (storage) is now the Prisma-backed aggregate; the API
+returns it shaped as `{ id, nama, lang, extraction: ExtractionResult, jadual: Jadual, ... }`
+so the frontend contract from v1 stays valid.
 
-All endpoints: `POST`, `Content-Type: application/json`, no auth (tailnet-only).
-Errors always returned as `ApiError` with an appropriate HTTP status.
+## 6. API Contract
 
-### 5.1 `POST /api/extract`
+All endpoints: JSON, no auth (public URL; see §9 hardening). Errors use `ApiError`.
 
-Turns a photo into a structured extraction draft.
+| Endpoint | Request | Response | Notes |
+|---|---|---|---|
+| `GET /api/health` | — | `{ status: "ok", ... }` | No LLM/DB cost; used by deploy script |
+| `GET /api/rekod` | — | `Rekod[]` (summaries) | Record list |
+| `POST /api/rekod` | `{ nama, lang }` | `Rekod` | Create empty record |
+| `GET /api/rekod/[id]` | — | `Rekod` | Full record |
+| `PATCH /api/rekod/[id]` | partial `ExtractionResult` or `Jadual` | `Rekod` | Save user-confirmed edits |
+| `DELETE /api/rekod/[id]` | — | `{ ok: true }` | Remove record |
+| `POST /api/extract` | `{ imageBase64, mimeType }` | `ExtractionResult` | Stateless; 400 `IMAGE_TOO_LARGE`/`IMAGE_FORMAT`, 422 `OCR_GAGAL`, 502 `PARSE_GAGAL`, 429 `RATE_LIMITED` |
+| `POST /api/analyze` | `{ extraction, lang }` | `Jadual` | Generated from confirmed data |
+| `POST /api/ask` | `{ question, context, history, lang }` | `{ answer }` | P1; refuses clinical advice |
+| `POST /api/export/ics` | `{ jadual, temujanji, tarikhMula, lang }` | `.ics` file | WhatsApp link generated client-side from `jadual.ringkasan` |
 
-```typescript
-req: { imageBase64: string; mimeType: "image/jpeg" | "image/png" | "image/webp" }
-res: 200 → ExtractionResult
-     400 → IMAGE_TOO_LARGE (base64 payload > ~7 MB / decoded > 5 MB)
-     400 → IMAGE_FORMAT
-     422 → OCR_GAGAL   (model could not read anything useful)
-     502 → PARSE_GAGAL (LLM output invalid JSON after retry)
-     429 → RATE_LIMITED
-```
-
-Behaviour:
-1. Validate size/format (frontend also compresses to max 1600px before upload).
-2. Call `ilmu-mini-v3.3` with image + `response_format: {"type":"json_object"}`.
-3. Parse via `lib/llm-json.ts` (fence-stripping, one retry). On second failure →
-   fallback single attempt with `ilmu-vision-v1.3` for raw text, then `ilmu-mini-v3.3`
-   text-only structuring. Still failing → `PARSE_GAGAL`.
-4. Server generates `id` per item and sets `perluSemak`.
-
-### 5.2 `POST /api/analyze`
-
-Generates the friendly schedule + explanations from *user-confirmed* extraction.
-
-```typescript
-req: { extraction: ExtractionResult; lang: Lang }
-res: 200 → Jadual
-     400 → PARSE_GAGAL / 429 → RATE_LIMITED / 500 → INTERNAL
-```
-
-Behaviour: `ilmu-v3.1` (JSON mode) with a BM/EN system prompt; output validated with
-zod; `disclaimer` appended server-side (never model-generated).
-
-### 5.3 `POST /api/ask` (P1)
-
-```typescript
-req: { question: string; context: Jadual; history: ChatMessage[]; lang: Lang }
-res: 200 → { answer: string }
-```
-
-Behaviour: `ilmu-mini-v3.3`, schedule embedded as context. System prompt **must** refuse
-diagnosis/drug-interaction questions with "sila tanya farmasi/doktor" redirect
-(FR-12 + §10 Safety).
-
-### 5.4 `POST /api/export/ics` (P0)
-
-```typescript
-req: { jadual: Jadual; temujanji: Temujanji | null; tarikhMula: string; lang: Lang }
-res: 200 → text/calendar (.ics attachment)
-```
-
-One all-day "Medication schedule" event + one timed event per appointment.
-Frontend downloads the file; WhatsApp share is generated client-side from
-`jadual.ringkasan` via `https://wa.me/?text=...` (no backend needed).
-
-## 6. ILMU Integration Pipeline
+## 7. ILMU Integration Pipeline
 
 | Stage | Model | Why | Params |
 |---|---|---|---|
-| Extract (image → JSON) | `ilmu-mini-v3.3` | cheap (RM 0.20/1M), fast, image input + JSON mode supported | `temperature: 0`, `response_format: json_object`, `max_tokens: 2000` |
-| OCR fallback | `ilmu-vision-v1.3` | specialised OCR for messy labels | text output, then re-structured |
-| Analyze (schedule + explanations) | `ilmu-v3.1` | flagship reasoning — dosing/timing correctness matters | `temperature: 0.3`, `response_format: json_object` |
-| Chat follow-up (P1) | `ilmu-mini-v3.3` | high-volume conversational | `temperature: 0.5` |
+| Extract (image → JSON) | `ilmu-mini-v3.3` | cheap (RM 0.20/1M), fast, image input + JSON mode | `temperature: 0`, `response_format: json_object` |
+| OCR fallback | `ilmu-vision-v1.3` | specialised OCR for messy labels | text → re-structured |
+| Analyze (schedule + explanations) | `ilmu-v3.1` | flagship reasoning — dosing correctness matters | `temperature: 0.3`, JSON mode |
+| Chat follow-up (P1) | `ilmu-mini-v3.3` | conversational | `temperature: 0.5` |
 
-Known quirks and how we handle them (from ILMU docs + measurement):
+Known quirks (from ILMU docs): JSON may arrive wrapped in markdown fences even in JSON
+mode — `lib/llm-json.ts` strips fences, takes the first balanced `{...}`, retries once,
+falls back to the OCR model. `json_schema` is not guaranteed — we validate with zod.
 
-- **JSON may arrive wrapped in markdown** (```` ```json ... ``` ````) even in JSON mode —
-  `lib/llm-json.ts` strips fences and takes the first balanced `{...}` block before
-  `JSON.parse`. Every parse failure triggers **exactly one** retry with an explicit
-  "return raw JSON only" reminder.
-- **GLM models only support `tool_choice: "auto"`** — we don't use forced tool calls.
-- **`json_schema` is not guaranteed** — we validate with zod client-side of the model
-  instead of relying on the API.
-- **Timeouts:** requests without streaming stop at ~110s; our targets are far below, and
-  route handlers set a 60s abort with a friendly error.
+### Prompt strategy (templates in Appendix A)
 
-### Prompt strategy (summary; full templates in Appendix A)
+- Extract: "read Malaysian clinic medicine labels; extract only what is printed; never
+  guess doses — set confidence 'low'"; teaches BM shorthand (`1x1`, `b.d.`, `p.c.`, ...).
+- Analyze: plain language (primary-school level) in `lang`, grouped by time of day,
+  colour/shape cues for pill identification.
+- Chat: schedule-context only; refuse diagnosis/interaction questions.
 
-- Extract system prompt: *"You read Malaysian clinic medicine labels. Extract exactly
-  what is printed. If unclear, set confidence 'low' — never guess the dose."*
-  BM abbreviations taught in-prompt: `1x1` = once daily, `b.d.` = twice daily,
-  `p.c.` = after meals, `a.c.` = before meals, etc.
-- Analyze system prompt: plain language, primary-school reading level, output in the
-  requested `lang`, morning-first ordering, colour/appearance cues ("warna putih")
-  to help elderly users identify pills.
-
-## 7. Frontend Design
-
-### Pages
+## 8. Frontend Design
 
 | Route | Purpose | Key components |
 |---|---|---|
-| `/` | Record list + "Scan ubat" CTA + disclaimer | `RecordCard`, `LangToggle` |
+| `/` | Record list + "Scan ubat" CTA + disclaimer/privacy note | `RecordCard`, `LangToggle` |
 | `/scan` | Upload/camera → preview → review & confirm | `ImagePicker`, `ExtractionTable`, `ConfidenceBadge`, `UnclearAlert` |
-| `/jadual/[id]` | Schedule + per-medicine detail + chat (P1) | `ScheduleTimeline`, `UbatCard`, `ChatPanel`, `ExportBar` |
+| `/jadual/[id]` | Schedule + medicine detail + chat (P1) | `ScheduleTimeline`, `UbatCard`, `ChatPanel`, `ExportBar` |
 
-### State & i18n
+- `LangContext` (default `bm`) drives UI strings and the `lang` sent to analyze/ask.
+- Records fetched/saved through `/api/rekod*` (`lib/storage.ts` client).
+- Accessibility: ≥18px base font, ≥44px tap targets, high contrast, print stylesheet.
+- Loading states: "Sedang membaca label ubat..." skeleton during extraction.
 
-- `LangContext` (default `bm`) drives both UI strings (`lib/i18n.ts`) and the `lang`
-  sent to `/api/analyze` & `/api/ask`.
-- Records loaded/saved through `lib/storage.ts`; re-analysis on edit (debounced "jana
-  semula" button rather than automatic calls).
+## 9. Deployment & Infrastructure
 
-### Accessibility & elderly-first defaults
+**Topology:** one team server `seb` (tailnet `100.124.41.46`), Docker Compose, SQLite
+volume. **Public access via Tailscale Funnel** (T&C 9.1.1) — judges and the Real User
+reach `https://ubatku.<node>.ts.net`; the app itself listens on port 3000 in-container.
 
-- Base font 18px+, schedule action lines 20px+, high-contrast palette, tap targets ≥ 44px,
-  minimal steps per screen, icons paired with words.
-- Print stylesheet: black-on-white, 16pt+, one page per day.
+### 9.1 Containerisation
 
-### Loading / error states
+- `Dockerfile`: multi-stage `node:22-alpine`, `npm ci`, `npm run build` (Next standalone),
+  copy `public` + `.next/static` into standalone, non-root user.
+- `docker-compose.yml`:
+  - `ubatku` service (port 3000), `env_file: .env`
+  - named volume `ubatku-data` mounted for the SQLite file (path configured via
+    `DATABASE_URL=file:/data/ubatku.db`)
 
-- Extraction: progress skeleton + reassurance text ("Sedang membaca label ubat... 30 saat").
-- Every `ApiError.code` maps to a friendly BM/EN message with a retry action.
+### 9.2 Deploy flow (pull-based, GitHub → server)
 
-## 8. Error Handling Strategy
+`deploy/deploy.sh` on the server:
+1. `git fetch origin main && git reset --hard origin/main`
+2. `docker compose build && docker compose up -d`
+3. `docker compose run --rm ubatku npx prisma migrate deploy`
+4. `docker compose run --rm ubatku npx prisma db seed` (idempotent — demo profile only)
+5. Health check `curl http://localhost:3000/api/health`
 
-| Layer | Strategy |
-|---|---|
-| Client | Compress/validate images before upload; friendly messages per error code; retry button |
-| Route handlers | try/catch → typed `ApiError`; never leak stack traces or the API key |
-| LLM output | zod validation + fence stripping + one retry + model fallback (§6) |
-| Rate limit | Surface `RATE_LIMITED` with "cuba lagi dalam 1 minit" |
+Run manually or via cron (every 5 min) during Build Week. **Requirement:** the server
+needs read access to `git@github.com-faezbun:FaezBun/UbatKu.git` (register the server's
+public key on GitHub — one-time setup).
 
-## 9. Security & Secrets
+### 9.3 Live URL (Tailscale Funnel)
 
-- `ILMU_API_KEY` lives only in the server's `.env` (mounted into the container); added to
-  `.gitignore`; never referenced in client bundles (`NEXT_PUBLIC_*` is never used for it).
-- ⚠️ Two keys have already been pasted into chat history during planning — **rotate both
-  in the ILMU dashboard after the hackathon.**
-- Tailnet-only exposure (§10) means no public attack surface; still keep the container
-  non-root and the dependency lockfile committed.
-- No auth in MVP (assumption: private tailnet). If exposed publicly later: add auth
-  before anything else.
-
-## 10. Deployment & Infrastructure
-
-**Topology:** one team server on the tailnet. Access via Tailscale (MagicDNS or
-Tailscale Serve for HTTPS). Nothing is published to the public internet.
-
-### 10.1 Containerisation
-
-```dockerfile
-# Dockerfile (sketch)
-FROM node:22-alpine AS deps
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-FROM node:22-alpine AS build
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-RUN npm run build          # next.config: output: "standalone"
-FROM node:22-alpine
-WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
-COPY --from=build /app/public ./public
-EXPOSE 3000
-CMD ["node", "server.js"]
+```bash
+tailscale serve --bg --https=443 http://localhost:3000   # proxy
+tailscale funnel --bg 443                                # publish publicly
 ```
 
-```yaml
-# docker-compose.yml (sketch)
-services:
-  ubatku:
-    build: .
-    restart: unless-stopped
-    env_file: .env            # ILMU_API_KEY=... (server-local, never committed)
-    ports:
-      - "3000:3000"
-```
+- Uptime requirement: live from 6 Dec until **14 Dec 2026** (and Finals Day if Top 10).
+- Monitor with the deploy script's health check + a simple uptime ping.
 
-Optional HTTPS nicety: `tailscale serve` on the server proxies
-`https://ubatku.<machine>.<tailnet>.ts.net` → `localhost:3000` so demo devices just open
-a normal URL while on the tailnet.
-
-### 10.2 CI/CD — GitHub → server (pull-based)
-
-**Chosen approach (updated 2026-12-01):** GitHub is the code hub only — both developers
-push there (the frontend owner pushes directly). The **server drives deployment**: it
-pulls the latest `main` from GitHub and rebuilds with Docker Compose. No GitHub Actions
-is required.
-
-- On the server: `deploy/deploy.sh` → `git fetch` + `git reset --hard origin/main` +
-  `docker compose build` + `docker compose up -d` + health check (`/api/health`).
-- Run manually (`./deploy/deploy.sh`) or automatically via cron (every 5 minutes) for
-  hands-off deploys during the hackathon.
-- **Requirement:** the server needs read access to `git@github.com-faezbun:FaezBun/UbatKu.git`
-  — register the server's `~/.ssh/id_faezbun.pub` on the GitHub account (SSH keys or
-  repo deploy key).
-
-> Historical note: an earlier draft used a GitHub Actions self-hosted runner. The
-> pull-based script above replaces it — simpler, and nothing is exposed outside the tailnet.
-
-### 10.3 Environment & ops
+### 9.4 Environment & ops
 
 | Item | Value |
 |---|---|
-| Env vars (server `.env`) | `ILMU_API_KEY=sk-...` |
-| Health endpoint | `GET /api/health` → `{ status: "ok" }` (cheap, no LLM call) |
-| Logs | `docker compose logs -f` — no request/response bodies with images logged |
+| Env vars (server `.env`) | `ILMU_API_KEY=`, `DATABASE_URL=file:/data/ubatku.db` |
+| Health endpoint | `GET /api/health` (no LLM call) |
+| Logs | `docker compose logs -f` — never log image contents or extracted personal data |
 | Rollback | `git checkout <sha> && docker compose up -d --build` |
-| Backups | None needed (state is client-side); `shared/` + repo is the source of truth |
+| Backup | Copy `ubatku-data` volume (demo data only; cheap) |
+
+## 10. Security, Privacy & Compliance
+
+- **Secrets:** `ILMU_API_KEY` only in server `.env` (T&C 17.6 — no keys in the repo).
+  Two keys exposed in team chat during planning are **replaced** in the ILMU dashboard
+  (T&C 14.3 — credentials are personal).
+- **Privacy-by-design (T&C 16.2):** no photo persistence; only user-confirmed extracted
+  fields stored; **all submission materials (demo video, screenshots, proof) use the
+  dummy seed profile**; Real User session only with written consent (16.1); no personal
+  data in logs; short in-app privacy statement.
+- **Public hardening:** security headers (CSP, X-Frame-Options, nosniff), request body
+  size limits (~7MB base64), rate-limit `/api/extract` lightly, keep DB unreachable
+  except through the app.
+- **Clinical safety:** disclaimer everywhere; confirmation gate; chat refuses clinical
+  advice (prompt-enforced).
 
 ## 11. Testing Strategy
 
 | Kind | Scope | Owner |
 |---|---|---|
-| Unit (Vitest) | `llm-json.ts` fence stripping & malformed JSON, `ics.ts` output format, zod schemas | Backend |
-| Fixture tests | Run `/api/extract` against `test/fixtures/*.jpg` (real clinic bags & appointment cards) and assert field accuracy | Backend |
-| Contract tests | Mock responses in `shared/mocks/` match zod schemas exactly | Both |
-| Manual demo test | Full flow on 2 phones + laptop over tailnet, incl. print view | Frontend |
-| Demo fallback | 3–5 prepared sample photos wired to a "Cuba contoh" button | Both |
+| Unit (Vitest) | `llm-json.ts` fence stripping, `ics.ts` output, zod schemas | Backend |
+| Fixture tests | `/api/extract` against `test/fixtures/*.jpg` (real clinic bags & cards) | Backend |
+| Seed/db tests | `prisma db seed` idempotent; record CRUD round-trip | Backend |
+| Contract tests | `shared/mocks/*.json` match zod schemas exactly | Both |
+| Manual demo test | Full flow on 2 phones + laptop via public URL; print view | Frontend |
+| Real User session | Scripted session 5 Dec, bug list same day | Both |
+| Demo fallback | 3–5 prepared sample photos ("Cuba contoh" button) | Both |
 
 ## 12. Technical Risks & Mitigations
 
 | Risk | Mitigation |
 |---|---|
-| Model wraps/validates JSON badly | Fence stripping + retry + fallback model + zod (§6) |
-| OCR reads wrong dose | `perluSemak` gate, `confidence: "low"` flags, user edit screen (PRD FR-03/04) |
-| Image payload too large | Client-side compression to 1600px / 5 MB hard limit |
-| Server unreachable in demo | Tailnet pre-checked; phone hotspot + tailscale exit; demo on laptop too |
-| Docker build slow on server | `node:22-alpine`, npm cache layer, `standalone` output |
+| Model wraps/validates JSON badly | Fence stripping + retry + fallback + zod |
+| OCR reads wrong dose | `perluSemak` gate, confidence flags, user edit screen |
+| Public URL exposes data | Demo-only data in video/proof; hardening (§10); no personal data in logs |
+| GitHub push blocked (SHA-256 repo vs GitHub SHA-1) | Re-create server checkout as SHA-1 clone; keep commit history on GitHub (9.1.2) |
+| Server unreachable during judging window | Health ping; keep Funnel up to 14 Dec; quick restart script |
+| Docker build slow on server | `node:22-alpine`, npm cache layer, standalone output |
 
 ## Appendix A — Prompt Templates (draft)
 
@@ -405,9 +330,8 @@ is required.
 > You read medicine labels and appointment cards from Malaysian clinics. Extract ONLY
 > what is printed in the image into the required JSON. Never guess: if text is unclear,
 > set that field's confidence to "low" and describe the problem in `amaranKabur`.
-> Understand local shorthand: 1x1 = once daily, 1x2 = twice daily, 2x1 = one tablet twice
-> daily, b.d. = twice daily, t.d.s. = three times daily, p.c. = after meals,
-> a.c. = before meals, "sebelum tidur" = at night before sleep.
+> Understand local shorthand: 1x1 = once daily, 1x2 = twice daily, b.d. = twice daily,
+> t.d.s. = three times daily, p.c. = after meals, a.c. = before meals.
 
 **Analyze (system):**
 > You are a careful medication-schedule helper for elderly Malaysian patients. Build a
@@ -427,8 +351,16 @@ is required.
 | `ilmu-mini-v3.3` | extract, chat | 200K | 0.20 / 1.20 |
 | `ilmu-v3.1` | schedule analysis | 200K | 4.00 / 16.00 |
 | `ilmu-vision-v1.3` | OCR fallback | 128K | 1.60 / 4.80 |
-| `ilmu-glm-5.3` / `-flash` | reserved (agentic/coding) | 1M | 5.15/16.05 · 0.55/1.85 |
-| `ilmu-embedding-v1`, `bge-m3`, `bge-reranker` | P2 RAG only | — | see ILMU pricing |
+| `ilmu-glm-5.3` / `-flash` | ILMUcode API — code generation (T&C 8.2) | 1M | 5.15/16.05 · 0.55/1.85 |
 
-- Base URL: `https://api.ilmu.ai/v1` (OpenAI SDK compatible).
+- Product inference base URL: `https://api.ilmu.ai/v1` (OpenAI SDK compatible).
+- ILMUcode coding agents use the same endpoint with the coding models.
 - Data residency: Malaysia. BM/Manglish corpus trained — good fit for our prompts.
+
+## Appendix C — Submission Checklist (T&C 9.1)
+
+- [ ] Live URL (public, up until 14 Dec 2026 / Finals Day)
+- [ ] GitHub repo link with commit history intact (public or judging account)
+- [ ] Demo video ≤ 2 minutes (English or BM)
+- [ ] Proof of Real User use + written consent (16.1)
+- [ ] Submit via Hackathon Site before **11:59am MYT, 8 Dec 2026**

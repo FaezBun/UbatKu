@@ -3,7 +3,8 @@
 | | |
 |---|---|
 | Product | UbatKu — Pembantu Rekod Ubat & Temujanji Klinik (Medicine & Clinic Appointment Assistant) |
-| Version | 1.0 (Draft for hackathon) |
+| Hackathon | ILMUcode: Jom Bina (YTL AI Labs) — Build Week 1–8 Dec 2026 |
+| Version | 2.0 (updated for T&C compliance + database architecture) |
 | Date | 2026-12-01 |
 | Status | Approved for build |
 | Team | 2 people — 1 Backend, 1 Frontend |
@@ -21,8 +22,8 @@ conditions) and parents managing family medication often leave the clinic confus
 - Dosage shorthand ("1x1", "b.d.", "p.c.") is not understood by laypeople.
 - Follow-up appointment cards get lost or forgotten.
 
-The result: missed doses, wrong timing (e.g. taking a night pill in the morning),
-double dosing, and missed appointments — real health risks for our own families.
+The result: missed doses, wrong timing, double dosing, and missed appointments — real
+health risks for our own families.
 
 **UbatKu** turns a photo of a medicine bag/label or a clinic appointment card into:
 
@@ -31,7 +32,20 @@ double dosing, and missed appointments — real health risks for our own familie
 2. Simple explanations of what each medicine does (BM/English),
 3. One-tap export of reminders to a calendar (`.ics`) or WhatsApp message for family.
 
-## 2. Product Vision & Goals
+## 2. Hackathon Context (ILMUcode: Jom Bina)
+
+| Requirement | Source | How we comply |
+|---|---|---|
+| Builds must be made using ILMUcode | T&C 8.2 | All product code is generated through the **ILMUcode API** (`https://api.ilmu.ai/v1`, coding models `ilmu-glm-5.3` / `-flash`) driven by a coding agent on Linux (ILMUcode has no Linux desktop build; T&C 1.3 explicitly provides ILMUcode as an API "for coding platforms, development environments or code generation tools"). Usage evidence (session transcripts/screenshots) is retained. Other tools (Next.js, Prisma, Docker, GitHub) are permitted under 8.2's second sentence and credited per 9.4. |
+| Substantial code written during Build Week only | T&C 8.3 | All commits dated 1–8 Dec 2026. Commit history kept intact; no backdating. |
+| Real User must use the Build | T&C 8.1, 9.1.4, 16 | Real User = a parent with chronic illness managing multiple medicines. Written consent (16.1) obtained before use/recording; proof of use captured (screen recording / screenshots / statement). |
+| Live URL accessible to judges | T&C 9.1.1 | Public HTTPS URL via **Tailscale Funnel** on team server `seb`, live until 14 Dec 2026 (and until Finals Day if shortlisted). |
+| GitHub repo with intact commit history | T&C 9.1.2 | `github.com-faezbun:FaezBun/UbatKu` — public or shared with the judging account. |
+| Demo video ≤ 2 minutes | T&C 9.1.3 | Filmed 7 Dec; BM or English (9.3). |
+| Submission deadline | T&C 7, 9.1 | **8 Dec 2026, before 11:59am MYT** (submit early; 9.1 states 11:59am). |
+| Judging criteria | T&C 10.1 | Working product 40% · Real-world usefulness 30% · Creativity 20% · Demo 10% |
+
+## 3. Product Vision & Goals
 
 **Vision:** Every family can safely understand and follow the medication instructions
 they bring home from the clinic — in their own language.
@@ -44,23 +58,26 @@ they bring home from the clinic — in their own language.
 - G3 — Never present unverified OCR output as fact: the user always reviews and confirms
   before a schedule is finalised.
 - G4 — Make reminders shareable: calendar file, WhatsApp text, printable view.
+- G5 — Get the Real User (parent) actually using it before submission (30% of judging).
 
-## 3. Success Metrics
+## 4. Success Metrics
 
 | Metric | Target (MVP) |
 |---|---|
 | Extraction accuracy on clean printed labels | ≥ 90% of fields correct (name, dose, frequency) |
 | Time from photo → first schedule draft | < 60 seconds (p95) |
-| Time from photo → verified schedule (incl. user review) | < 3 minutes |
+| Real User completed at least one full session | Yes — with recorded proof (9.1.4) |
 | Follow-up question answered usefully (spot check) | ≥ 8/10 sample questions |
 | Demo reliability | 100% on prepared sample images |
 
-## 4. Target Users & Personas
+## 5. Target Users & Personas
 
 **Primary:** Elderly chronic patients and parents managing multiple medicines.
 **Secondary:** Adult children / caregivers who organise medication for their parents.
+**Real User (T&C 8.1):** one parent with chronic illness (hypertension/diabetes) who
+takes multiple daily medicines — must genuinely use the Build before submission.
 
-### Persona A — "Mak Aisyah", 62
+### Persona A — "Mak Aisyah", 62 (mirrors the Real User)
 - Hypertension + diabetes, takes 6 medicines daily, low tech confidence.
 - Reads BM; struggles with small printed labels and English drug names.
 - Needs: large text, simple words, step-by-step guidance, paper printout.
@@ -69,7 +86,7 @@ they bring home from the clinic — in their own language.
 - Visits parents weekly, lives elsewhere; wants to set up reminders remotely.
 - Comfortable with apps; wants fast scanning and easy sharing via WhatsApp.
 
-## 5. User Journey (MVP Flow)
+## 6. User Journey (MVP Flow)
 
 ```
 Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Schedule view]
@@ -91,26 +108,27 @@ Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Sched
 4. **Medicine detail** — what the medicine is for, tips, and warnings in simple words.
 5. **Export** — calendar `.ics` file, WhatsApp-ready text (wa.me link), print-friendly
    page for the elderly user.
-6. **Follow-up chat** — ask anything about the schedule ("Boleh makan ubat ni dengan
-   panadol?") with the schedule as context.
+6. **Follow-up chat** — ask anything about the schedule with the schedule as context.
 
-## 6. Scope
+## 7. Scope
 
-### P0 — MVP (must ship)
+### P0 — MVP (must ship by 8 Dec)
 - Upload/capture photo (JPEG/PNG/WebP, max 5 MB).
 - Vision extraction to structured data (medicines + appointment).
 - Review & edit screen with uncertainty highlighting.
 - Daily schedule generation in BM and English (toggle).
 - Plain-language explanation per medicine (BM/EN).
 - Export: `.ics` calendar file + WhatsApp share text (wa.me link).
-- Persistent local storage of records (per-device, no account).
-- Medical disclaimer shown throughout.
+- **Server-side database (SQLite + Prisma)** storing records, with **dummy/seed data**
+  ("Mak Aisyah" profile) for development and demos.
+- Medical disclaimer + short privacy statement shown throughout.
+- Live public URL (Tailscale Funnel) + `/api/health`.
 
 ### P1 — If time allows
 - Follow-up chat with schedule context.
 - Print-friendly view (large fonts) + share-text generator for family.
 - Confidence indicators per field + "what's unclear" warnings.
-- Multiple saved records (e.g. one profile per family member).
+- Multiple saved records (profiles per family member).
 
 ### P2 — Post-hackathon
 - Voice input (ILMU ASR) and read-aloud (ILMU TTS) for low-literacy users.
@@ -122,7 +140,7 @@ Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Sched
 - Doctor/prescriber verification, drug-interaction database, e-pharmacy ordering,
   real appointment booking, user accounts/login.
 
-## 7. Functional Requirements
+## 8. Functional Requirements
 
 | ID | Requirement | Priority |
 |---|---|---|
@@ -135,98 +153,104 @@ Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Sched
 | FR-07 | Show plain-language explanation of each medicine's function, tips, and cautions | P0 |
 | FR-08 | Export schedule + appointment to a standard `.ics` calendar file | P0 |
 | FR-09 | Generate WhatsApp share text (wa.me deep link) containing the summary | P0 |
-| FR-10 | Store records locally (localStorage/IndexedDB) and reload them on return | P0 |
-| FR-11 | Display medical disclaimer in scan, schedule, and detail views | P0 |
-| FR-12 | Follow-up chat answering questions using the confirmed schedule as context | P1 |
-| FR-13 | Print-friendly view with large typography | P1 |
-| FR-14 | Copy-ready plain-text summary for family sharing | P1 |
-| FR-15 | Support multiple records/profiles per device | P1 |
-| FR-16 | Handle unreadable/failed extraction gracefully with retry guidance | P0 |
+| FR-10 | Persist records in the server database (SQLite/Prisma); list/reopen saved records | P0 |
+| FR-11 | Display medical disclaimer + privacy statement in scan, schedule, and detail views | P0 |
+| FR-12 | Seed script provides realistic dummy data (demo profile) for development and demos | P0 |
+| FR-13 | Follow-up chat answering questions using the confirmed schedule as context | P1 |
+| FR-14 | Print-friendly view with large typography | P1 |
+| FR-15 | Copy-ready plain-text summary for family sharing | P1 |
+| FR-16 | Support multiple records/profiles per device | P1 |
+| FR-17 | Handle unreadable/failed extraction gracefully with retry guidance | P0 |
 
-## 8. Non-Functional Requirements
+## 9. Non-Functional Requirements
 
 | ID | Category | Requirement |
 |---|---|---|
 | NFR-01 | Performance | Extraction draft in < 60s p95; UI feedback within 200ms |
 | NFR-02 | Localization | All UI strings and AI output available in BM and EN; BM supports casual phrasing |
 | NFR-03 | Accessibility | Large base font (≥ 18px), high contrast, touch targets ≥ 44px, works on cheap Android phones |
-| NFR-04 | Privacy | Photos processed server-side via ILMU (hosted in Malaysia); records stored on-device only; no third-party analytics |
-| NFR-05 | Security | API key server-side only; never shipped to the client; secrets not committed to git |
+| NFR-04 | Privacy (16.2) | Privacy-by-design: collect the minimum; **demo video and submission proof use dummy/anonymised data only**; Real User data only with written consent (16.1); no personal data in logs; short privacy statement in-app |
+| NFR-05 | Security | API key server-side only (`.env`, never committed — T&C 17.6); DB not exposed publicly beyond the app |
 | NFR-06 | Reliability | OCR/JSON failures retried once with fallback model; clear user-facing error states |
-| NFR-07 | Deployability | Deployed on team server (Docker Compose) reachable over Tailscale only; auto-deploy from GitHub main |
+| NFR-07 | Deployability | Docker Compose on team server `seb` (SQLite volume); auto-pull deploy from GitHub; public HTTPS via Tailscale Funnel; stays live until 14 Dec (Finals Day if shortlisted) |
 | NFR-08 | Safety | Never present unverified extraction as medical advice; user confirmation gate enforced |
+| NFR-09 | Compliance | Builds made via ILMUcode API (8.2); commits dated 1–8 Dec only (8.3); third-party components credited (9.4) |
 
-## 9. Localization Strategy
+## 10. Localization Strategy
 
 - UI strings: dictionary file (`lib/i18n.ts`) with `bm` / `en` keys; single `lang` state
   at app level (default: BM).
 - AI output: `lang` parameter passed to `/api/analyze` and `/api/ask`; system prompt
-  instructs the model to answer in the selected language using simple words
-  (target reading level: primary school).
+  instructs the model to answer in the selected language using simple words.
 - Numbers/dates: formatted per language (e.g. "1 Dis 2026" vs "1 Dec 2026").
 
-## 10. Safety, Medical Disclaimer & Liability
+## 11. Safety, Medical Disclaimer & Privacy (T&C 16)
 
-- UbatKu is **not a medical device** and does **not provide medical advice**.
-- A persistent disclaimer is shown on scan, schedule, and detail views:
-  *"UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat
-  perubatan. Sahkan jadual dengan farmasi atau klinik anda."* / EN equivalent.
-- The Review & Confirm screen is mandatory; the schedule is only created from
-  user-confirmed data.
-- The follow-up chat must refuse drug-interaction or diagnosis questions with a
-  redirect to a pharmacist/doctor (prompt-enforced).
-- Uncertain OCR content is labelled as uncertain, never silently "fixed" by the model.
-
-## 11. Privacy & Compliance
-
-- All inference runs on ILMU (YTL AI Labs), hosted in Malaysia — data residency
-  aligned with PDPA expectations.
-- Photos are transmitted only to our backend → ILMU for processing; not stored on the
-  server after processing (only the extracted, user-confirmed record is kept, and only
-  on the user's device).
-- No user accounts in MVP; no tracking scripts.
+- UbatKu is **not a medical device** and **does not provide medical advice**.
+- Persistent disclaimer on scan, schedule, and detail views (BM/EN).
+- Review & Confirm is mandatory; schedules are only created from user-confirmed data.
+- The follow-up chat refuses diagnosis/drug-interaction questions with a redirect to a
+  pharmacist/doctor (prompt-enforced).
+- **Privacy-by-design (16.2 mitigation):**
+  - Only the extracted, user-confirmed record is stored in our database — photos are
+    processed transiently for OCR and never persisted.
+  - Demo video, screenshots and submission proof use **dummy seed data** ("Mak Aisyah"
+    sample profile) — no real personal data is shown.
+  - Real User participation follows 16.1: informed agreement (incl. recording/screenshot
+    consent) captured in writing before their session; proof of use anonymised where
+    possible.
+  - No analytics, no third-party trackers; ILMU inference is the only external service
+    (hosted in Malaysia — PDPA-aligned data residency).
+- **Credentials (14.3):** ILMU/ILMUcode accounts are personal — never shared. Two keys
+  exposed in team chat during planning are replaced in the ILMU dashboard; real keys
+  live only in the server's `.env` (17.6).
 
 ## 12. Assumptions & Constraints
 
-- Team of 2 (1 backend, 1 frontend), ~7 days to demo-ready.
-- ILMU API key provided by hackathon organiser (pay-as-you-go balance managed by team).
-- Demo will use prepared sample photos of real medicine bags and appointment cards
-  ("Cuba contoh" button) as a fallback to live camera.
-- Single-region single-server deployment; no HA required.
+- Team of 2 (1 backend, 1 frontend), Build Week 1–8 Dec 2026; submission before
+  11:59am MYT, 8 Dec.
+- ILMUcode is used through its API on Linux (no Linux desktop build); coding agents
+  (e.g. Cline/KiloCode) point at the ILMUcode endpoint and coding models.
+- ILMU API key provided via hackathon onboarding (PAYG balance managed by team).
+- Demo uses prepared sample photos ("Cuba contoh" button) as fallback to live camera.
+- Single server (`seb`) hosting app + SQLite database; no HA required.
 
 ## 13. Risks & Mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
 | OCR misreads dose/frequency on messy labels | High (safety) | Mandatory review screen, confidence flags, fallback OCR model, disclaimer |
+| 16.2 sensitive-health-data tension | High (compliance) | Privacy-by-design (§11): dummy data in all submission materials, written Real User consent, minimum collection, no photo persistence |
+| Live URL exposed publicly with a health app | Medium | No personal data in demo materials; DB holds demo data; simple hardening (headers, no directory listing) |
 | Model returns JSON wrapped in markdown | Medium | Fence-stripping parser + one retry (known ILMU quirk) |
 | Live camera demo fails on stage | Medium | Prepared sample images + "try sample" button |
-| API latency during demo | Medium | Fast model for extraction, streaming-free short outputs, polished loading states |
-| Scope creep (chat, voice, accounts) | High | Strict P0/P1/P2 split; P1 only after P0 demo-ready |
-| API key leaked in chat history | Low/Med | Store in server `.env` only; rotate key after the hackathon |
+| API latency during demo | Medium | Fast model for extraction, polished loading states |
+| ILMUcode-compliance evidence questioned (8.2/8.3) | Medium | Coding via ILMUcode API with retained transcripts; commits dated within Build Week; README credits tooling |
+| Scope creep | High | Strict P0/P1/P2 split; P1 only after P0 demo-ready |
 
-## 14. Milestones & Timeline (7 days)
+## 14. Milestones & Timeline (Build Week — MYT)
 
-| Day | Backend | Frontend |
-|---|---|---|
-| 1 | Agree `shared/types.ts`, scaffold, mocks | Scaffold, layout, design tokens |
-| 2–3 | `/api/extract` + `/api/analyze` (ILMU), JSON parser, errors | Scan + Review/Edit screens on mocks |
-| 4 | `/api/ask` + `/api/export/ics`, unit tests | Dashboard, schedule view, chat UI |
-| 5 | Prompt tuning (BM quality), edge cases | Wire real APIs, loading/error states |
-| 6 | Real-image testing, fixes | Polish, print view, deploy |
-| 7 | Demo support | Demo script, sample data, rehearsal |
+| Date | Backend | Frontend | Compliance / Real User |
+|---|---|---|---|
+| 1 Dec | Fix GitHub push (SHA-256→SHA-1 repo), Prisma schema + seed, start ILMUcode API pipeline | Layout + design tokens | Draft Real User consent text; replace exposed API keys |
+| 2–3 Dec | `/api/extract` + `/api/analyze` (ILMUcode-generated), JSON parser, record CRUD | Scan + Review/Edit screens (mocks) | — |
+| 4 Dec | `/api/ask` + `/api/export/ics`, unit tests | Dashboard, schedule view, chat UI | — |
+| 5 Dec | Fixes from testing | Wire real APIs | **Real User session** (consent first) + capture proof |
+| 6 Dec | Stabilise, seed demo data | Polish, print view | Setup Tailscale Funnel → **live URL** |
+| 7 Dec | Demo rehearsal | Demo script | **Record demo video ≤ 2 min** |
+| **8 Dec (before 11:59am)** | Support | Support | **Submit**: live URL + repo + video + Real User proof |
 
 ## 15. Team Split & Interface
 
-- **Backend owner:** `app/api/**`, `lib/ilmu.ts`, `lib/ics.ts`, parsing/validation,
-  tests, server deployment config.
+- **Backend owner:** `app/api/**`, `lib/ilmu.ts`, `lib/llm-json.ts`, `lib/ics.ts`,
+  `lib/db.ts`, `prisma/**`, tests, server deployment config.
 - **Frontend owner:** `app/**` pages (except `app/api`), `components/**`, `lib/i18n.ts`,
   UI state, styling, print view.
-- **Shared contract:** `shared/types.ts` — single source of truth. Any change is agreed
-  by both before implementation. Full contract in `design.md` §4–5.
+- **Shared contract:** `shared/types.ts` — single source of truth; changes by agreement.
+- **Tooling (8.2):** both members generate product code through the ILMUcode API and keep
+  usage evidence.
 
 ## 16. Open Questions
 
-- Should the WhatsApp export include per-medicine details or just the daily summary?
-  *(MVP: summary + appointment; details as P1.)*
-- Sample photo consent for demo images. *(Use team's own clinic bags only.)*
+- WhatsApp export: per-medicine details or daily summary? *(MVP: summary + appointment.)*
+- Final demo-video language: BM or English? *(Decide on 7 Dec based on Real User voice.)*
