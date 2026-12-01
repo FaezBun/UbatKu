@@ -1,0 +1,184 @@
+"use client";
+
+// UbatKu — daily schedule view + exports (.ics, WhatsApp, print) + record delete.
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { LangToggle, useLang } from "@/components/lang-provider";
+import type { Rekod } from "@/shared/types";
+
+export function JadualClient({ id }: { id: string }) {
+  const router = useRouter();
+  const { lang, t } = useLang();
+  const [rekod, setRekod] = useState<Rekod | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/rekod/${id}`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error((await r.json())?.error?.message ?? t.failed);
+        return r.json();
+      })
+      .then((data) => setRekod(data as Rekod))
+      .catch((e) => setError(e instanceof Error ? e.message : t.failed));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  const downloadIcs = async () => {
+    if (!rekod) return;
+    try {
+      const res = await fetch("/api/export/ics", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jadual: rekod.jadual,
+          temujanji: rekod.extraction.temujanji,
+          tarikhMula: new Date().toISOString().slice(0, 10),
+          lang,
+        }),
+      });
+      if (!res.ok) throw new Error(t.failed);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ubatku-jadual.ics";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError(t.failed);
+    }
+  };
+
+  const deleteRekod = async () => {
+    if (!rekod) return;
+    if (!window.confirm(lang === "bm" ? `Padam rekod ${rekod.nama}?` : `Delete record ${rekod.nama}?`)) return;
+    await fetch(`/api/rekod/${id}`, { method: "DELETE" });
+    router.push("/");
+  };
+
+  if (error) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
+        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">{error}</div>
+      </div>
+    );
+  }
+
+  if (!rekod) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-teal-50">
+        <p className="text-teal-800">…</p>
+      </div>
+    );
+  }
+
+  const waText = encodeURIComponent(
+    `${rekod.nama} — ${rekod.jadual.ringkasan || rekod.jadual.jadualHarian.map((s) => `${s.slot}: ${s.peringatan}`).join(" | ")}`,
+  );
+
+  return (
+    <div className="flex min-h-screen flex-col bg-teal-50">
+      <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3 print:hidden">
+        <button type="button" onClick={() => router.push("/")} className="text-sm font-semibold text-teal-800">
+          ← {t.back}
+        </button>
+        <LangToggle />
+      </header>
+
+      <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
+        <h1 className="text-2xl font-bold text-teal-900">💊 {rekod.nama}</h1>
+        <p className="mt-1 text-sm text-gray-600">{t.jadualTitle}</p>
+
+        {rekod.jadual.jadualHarian.length === 0 ? (
+          <p className="mt-6 rounded-xl border border-teal-200 bg-white p-4 text-teal-900">
+            {lang === "bm" ? "Jadual belum dijana." : "Schedule not generated yet."}
+          </p>
+        ) : (
+          <ol className="mt-6 space-y-4">
+            {rekod.jadual.jadualHarian.map((slot, i) => (
+              <li key={i} className="rounded-2xl border border-teal-200 bg-white p-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="text-xl font-bold text-teal-900">{slot.slot}</h2>
+                  <span className="text-xs text-gray-500">{slot.waktuCadangan}</span>
+                </div>
+                <ul className="mt-3 space-y-2">
+                  {slot.ubat.map((u) => (
+                    <li key={u.id} className="rounded-lg bg-teal-50 px-4 py-3">
+                      <p className="text-base font-semibold text-teal-900">
+                        {u.namaLabel} <span className="text-gray-600">· {u.dos}</span>
+                      </p>
+                      {u.warnaBentuk && <p className="text-sm text-gray-600">{u.warnaBentuk}</p>}
+                      {rekod.jadual.teranganUbat[u.id]?.fungsiMudah && (
+                        <p className="mt-1 text-sm leading-relaxed text-gray-700">
+                          {rekod.jadual.teranganUbat[u.id].fungsiMudah}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-base leading-relaxed text-teal-900">✅ {slot.peringatan}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {rekod.extraction.temujanji?.tarikh && (
+          <section className="mt-6 rounded-2xl border border-teal-200 bg-white p-5">
+            <h2 className="text-lg font-bold text-teal-900">📅 {t.appointment}</h2>
+            <p className="mt-2 text-base text-gray-800">
+              {rekod.extraction.temujanji.tarikh}
+              {rekod.extraction.temujanji.masa ? ` · ${rekod.extraction.temujanji.masa}` : ""}
+            </p>
+            {rekod.extraction.temujanji.klinik && (
+              <p className="text-sm text-gray-600">{rekod.extraction.temujanji.klinik}</p>
+            )}
+            {rekod.extraction.temujanji.doktor && (
+              <p className="text-sm text-gray-600">{rekod.extraction.temujanji.doktor}</p>
+            )}
+            {rekod.extraction.temujanji.nota && (
+              <p className="text-sm text-gray-500">{rekod.extraction.temujanji.nota}</p>
+            )}
+          </section>
+        )}
+
+        <div className="mt-6 flex flex-wrap gap-3 print:hidden">
+          <button
+            type="button"
+            onClick={downloadIcs}
+            className="rounded-xl bg-teal-600 px-5 py-3 text-base font-semibold text-white hover:bg-teal-700"
+          >
+            📅 {t.exportIcs}
+          </button>
+          <a
+            href={`https://wa.me/?text=${waText}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-xl bg-green-600 px-5 py-3 text-base font-semibold text-white hover:bg-green-700"
+          >
+            💬 {t.exportWa}
+          </a>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="rounded-xl border border-teal-400 bg-white px-5 py-3 text-base font-semibold text-teal-800 hover:bg-teal-50"
+          >
+            🖨️ {t.print}
+          </button>
+          <button
+            type="button"
+            onClick={deleteRekod}
+            className="rounded-xl border border-red-300 bg-white px-5 py-3 text-base font-semibold text-red-700 hover:bg-red-50"
+          >
+            🗑️ {t.delete}
+          </button>
+        </div>
+      </main>
+
+      <footer className="px-5 pb-6">
+        <p className="mx-auto max-w-2xl text-center text-xs leading-relaxed text-gray-500">
+          {rekod.jadual.disclaimer || t.disclaimer}
+        </p>
+      </footer>
+    </div>
+  );
+}
