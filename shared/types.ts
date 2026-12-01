@@ -82,6 +82,8 @@ export interface ApiError {
       | "OCR_GAGAL"
       | "PARSE_GAGAL"
       | "RATE_LIMITED"
+      | "BAD_REQUEST"
+      | "NOT_FOUND"
       | "INTERNAL";
     message: string;
   };

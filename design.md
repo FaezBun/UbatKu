@@ -266,15 +266,14 @@ Run manually or via cron (every 5 min) during Build Week. **Requirement:** the s
 needs read access to `git@github.com-faezbun:FaezBun/UbatKu.git` (register the server's
 public key on GitHub — one-time setup).
 
-### 9.3 Live URL (Tailscale Funnel)
+### 9.3 Live URL (team subdomain)
 
-```bash
-tailscale serve --bg --https=443 http://localhost:3000   # proxy
-tailscale funnel --bg 443                                # publish publicly
-```
-
+- The team lead registers a **subdomain** (e.g. `ubatku.<domain>`) pointing at server
+  `seb`, fronted by a reverse proxy (Caddy/Nginx) with HTTPS. This is the **live URL**
+  submitted under T&C 9.1.1.
+- Fallback option if the domain is not ready: `tailscale funnel --bg 443` publishes
+  `https://<node>.ts.net` from the same server.
 - Uptime requirement: live from 6 Dec until **14 Dec 2026** (and Finals Day if Top 10).
-- Monitor with the deploy script's health check + a simple uptime ping.
 
 ### 9.4 Environment & ops
 

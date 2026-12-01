@@ -1,0 +1,63 @@
+// UbatKu — Prisma schema (SQLite). See design.md §5.
+// Photos are NEVER stored: only user-confirmed extracted fields (T&C 16.2).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Rekod {
+  id         String     @id @default(cuid())
+  nama       String
+  lang       String     @default("bm")
+  ringkasan  String     @default("")
+  disclaimer String     @default("")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  ubat       UbatItem[]
+  temujanji  Temujanji?
+  slot       SlotMasa[]
+}
+
+model UbatItem {
+  id           String  @id @default(cuid())
+  rekodId      String
+  rekod        Rekod   @relation(fields: [rekodId], references: [id], onDelete: Cascade)
+  namaLabel    String
+  warnaBentuk  String?
+  dos          String
+  kekerapan    String
+  masaCadangan String  @default("[]") // JSON array: ["pagi","malam"]
+  arahan       String?
+  tempoh       String?
+  confidence   String  @default("high") // "high" | "low"
+  fungsiMudah  String  @default("")
+  tips         String  @default("")
+  amaran       String  @default("")
+}
+
+model SlotMasa {
+  id            String @id @default(cuid())
+  rekodId       String
+  rekod         Rekod  @relation(fields: [rekodId], references: [id], onDelete: Cascade)
+  slot          String // "Pagi" | "Tengah hari" | "Petang" | "Malam"
+  waktuCadangan String
+  peringatan    String
+  ubatIds       String @default("[]") // JSON array of UbatItem.id
+  urutan        Int    @default(0)
+}
+
+model Temujanji {
+  id      String  @id @default(cuid())
+  rekodId String  @unique
+  rekod   Rekod   @relation(fields: [rekodId], references: [id], onDelete: Cascade)
+  tarikh  String // ISO date "2026-12-15"
+  masa    String?
+  klinik  String?
+  doktor  String?
+  nota    String?
+}
