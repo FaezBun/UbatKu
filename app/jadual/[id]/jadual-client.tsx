@@ -3,10 +3,11 @@
 // UbatKu — daily schedule view + exports (.ics, WhatsApp, print) + record delete.
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { signOut } from "next-auth/react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import type { Rekod } from "@/shared/types";
 
-export function JadualClient({ id }: { id: string }) {
+export function JadualClient({ id, userName }: { id: string; userName: string | null }) {
   const router = useRouter();
   const { lang, t } = useLang();
   const [rekod, setRekod] = useState<Rekod | null>(null);
@@ -82,7 +83,13 @@ export function JadualClient({ id }: { id: string }) {
         <button type="button" onClick={() => router.push("/")} className="text-sm font-semibold text-teal-800">
           ← {t.back}
         </button>
-        <LangToggle />
+        <div className="flex items-center gap-3">
+          {userName && <span className="hidden text-sm text-gray-600 sm:inline">{userName}</span>}
+          <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="text-sm font-medium text-red-700">
+            {t.logout}
+          </button>
+          <LangToggle />
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">

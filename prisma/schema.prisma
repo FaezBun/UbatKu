@@ -10,8 +10,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String? // null when signed up via Google
+  googleSub    String? @unique // null when signed up via email
+  createdAt    DateTime @default(now())
+  rekod        Rekod[]
+}
+
 model Rekod {
   id         String     @id @default(cuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   nama       String
   lang       String     @default("bm")
   ringkasan  String     @default("")

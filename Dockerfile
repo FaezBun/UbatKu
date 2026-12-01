@@ -12,6 +12,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Dummy URL so PrismaClient's constructor passes during page-data collection;
 # no database is touched at build time. Real URL comes from compose at runtime.
 ENV DATABASE_URL="file:/tmp/ubatku-build.db"
+# Inlined into the client bundle at build time (compose passes it from the server env).
+ARG NEXT_PUBLIC_GOOGLE_ENABLED=0
+ENV NEXT_PUBLIC_GOOGLE_ENABLED=${NEXT_PUBLIC_GOOGLE_ENABLED}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

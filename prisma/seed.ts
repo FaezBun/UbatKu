@@ -1,14 +1,30 @@
-// UbatKu — dummy seed data for development and demos (PRD §7 FR-12).
+// UbatKu — dummy seed data for development and demos (PRD §7 FR-12, FR-20).
 // Demo materials (video, submission proof) use this profile only — T&C 16.2.
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 const DEMO_ID = "demo-mak-aisyah";
+const DEMO_USER_ID = "demo-user-ubatku";
+const DEMO_EMAIL = "demo@ubatku.my";
+const DEMO_PASSWORD = "ubatku-demo"; // shown on the landing page for judges (FR-20)
 const DISCLAIMER_BM =
   "UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.";
 
 async function main() {
+  // Demo account for judges (idempotent).
+  const demoUser = await prisma.user.upsert({
+    where: { email: DEMO_EMAIL },
+    update: {},
+    create: {
+      id: DEMO_USER_ID,
+      email: DEMO_EMAIL,
+      name: "Demo Hakim (UbatKu)",
+      passwordHash: bcrypt.hashSync(DEMO_PASSWORD, 10),
+    },
+  });
+
   // Idempotent and non-destructive: skip if the demo record already exists,
   // so container restarts never wipe real usage data (T&C 9.1.4 Real User proof).
   const existing = await prisma.rekod.findUnique({ where: { id: DEMO_ID } });
@@ -20,6 +36,7 @@ async function main() {
   await prisma.rekod.create({
     data: {
       id: DEMO_ID,
+      userId: demoUser.id,
       nama: "Mak Aisyah (Demo)",
       lang: "bm",
       ringkasan:

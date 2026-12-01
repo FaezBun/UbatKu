@@ -84,6 +84,7 @@ export interface ApiError {
       | "RATE_LIMITED"
       | "BAD_REQUEST"
       | "NOT_FOUND"
+      | "UNAUTHORIZED"
       | "INTERNAL";
     message: string;
   };

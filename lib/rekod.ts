@@ -88,23 +88,30 @@ export function toWireRekod(rek: RekodWithRelations): Rekod {
   };
 }
 
-export async function listRekods(namaFilter?: string | null) {
+export async function listRekods(userId: string, namaFilter?: string | null) {
   const rows = await db.rekod.findMany({
-    where: namaFilter ? { nama: { contains: namaFilter } } : undefined,
+    where: {
+      userId,
+      ...(namaFilter ? { nama: { contains: namaFilter } } : {}),
+    },
     include,
     orderBy: { updatedAt: "desc" },
   });
   return rows.map((r) => toWireRekod(r));
 }
 
-export async function getRekod(id: string) {
-  const row = await db.rekod.findUnique({ where: { id }, include });
+export async function getRekod(id: string, userId: string) {
+  const row = await db.rekod.findFirst({
+    where: { id, userId },
+    include,
+  });
   return row ? toWireRekod(row) : null;
 }
 
 /** Replace a record's children from the confirmed extraction + generated jadual. */
 export async function saveRekodContent(
   id: string,
+  userId: string,
   data: {
     nama?: string;
     lang?: "bm" | "en";
@@ -112,7 +119,7 @@ export async function saveRekodContent(
     jadual?: JadualIn;
   },
 ) {
-  const existing = await db.rekod.findUnique({ where: { id } });
+  const existing = await db.rekod.findFirst({ where: { id, userId } });
   if (!existing) return null;
 
   await db.$transaction([
@@ -176,7 +183,7 @@ export async function saveRekodContent(
     });
   }
 
-  return getRekod(id);
+  return getRekod(id, userId);
 }
 
 // Re-exported for convenience so routes can import wire types alongside helpers.
