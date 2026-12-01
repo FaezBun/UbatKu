@@ -25,8 +25,10 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3000
-# Prisma CLI + tsx for migrations and seeding at startup (entrypoint.sh)
-RUN npm install -g prisma@6 tsx@4 \
+# Prisma CLI + tsx + bcryptjs for migrations and seeding at startup (entrypoint.sh).
+# bcryptjs is installed globally because the standalone trace may not include it
+# for the seed script's import context.
+RUN npm install -g prisma@6 tsx@4 bcryptjs \
     && addgroup -S nodejs -g 1001 \
     && adduser -S nextjs -u 1001
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
