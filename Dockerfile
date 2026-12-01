@@ -25,10 +25,10 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3000
-# Prisma CLI + tsx + bcryptjs for migrations and seeding at startup (entrypoint.sh).
-# bcryptjs is installed globally because the standalone trace may not include it
-# for the seed script's import context.
-RUN npm install -g prisma@6 tsx@4 bcryptjs \
+# Prisma CLI + tsx for migrations and seeding at startup (entrypoint.sh).
+# bcryptjs is installed into /app/node_modules below because require() does not
+# resolve global modules, and the standalone trace may not include it.
+RUN npm install -g prisma@6 tsx@4 \
     && addgroup -S nodejs -g 1001 \
     && adduser -S nextjs -u 1001
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
@@ -37,7 +37,9 @@ COPY --from=build --chown=nextjs:nodejs /app/public ./public
 COPY --from=build --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=build --chown=nextjs:nodejs /app/package.json ./package.json
 COPY --chown=nextjs:nodejs deploy/entrypoint.sh ./entrypoint.sh
-RUN chmod +x ./entrypoint.sh \
+RUN cd /app \
+    && npm install --no-save --no-package-lock bcryptjs \
+    && chmod +x ./entrypoint.sh \
     && mkdir -p /data \
     && chown nextjs:nodejs /data
 USER nextjs
