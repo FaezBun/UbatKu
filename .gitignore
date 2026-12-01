@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# secrets (API keys — never commit, T&C 17.6)
+.secrets/
+
 # vercel
 .vercel
 
