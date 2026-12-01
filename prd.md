@@ -4,7 +4,7 @@
 |---|---|
 | Product | UbatKu — Pembantu Rekod Ubat & Temujanji Klinik (Medicine & Clinic Appointment Assistant) |
 | Hackathon | ILMUcode: Jom Bina (YTL AI Labs) — Build Week 1–8 Dec 2026 |
-| Version | 2.0 (updated for T&C compliance + database architecture) |
+| Version | 2.1 (added user accounts & record binding — see §7, FR-18–21) |
 | Date | 2026-12-01 |
 | Status | Approved for build |
 | Team | 2 people — 1 Backend, 1 Frontend |
@@ -121,6 +121,12 @@ Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Sched
 - Export: `.ics` calendar file + WhatsApp share text (wa.me link).
 - **Server-side database (SQLite + Prisma)** storing records, with **dummy/seed data**
   ("Mak Aisyah" profile) for development and demos.
+- **User accounts (v2.1):** signup with email+password or Google; every record is
+  bound to its owner's account, so each user only sees their own records — required
+  now that the live URL is public (judges, 9.1.1).
+- **Demo account for judges:** seeded `demo@ubatku.my` account owning the demo
+  record; credentials shown on the landing page so judges can try the Build without
+  touching real data.
 - Medical disclaimer + short privacy statement shown throughout.
 - Live public URL (Tailscale Funnel) + `/api/health`.
 
@@ -134,11 +140,11 @@ Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Sched
 - Voice input (ILMU ASR) and read-aloud (ILMU TTS) for low-literacy users.
 - Scheduled reminders (push/email/WhatsApp Business API).
 - RAG over trusted drug info sources (ILMU embeddings + reranker).
-- Family sharing/sync accounts.
+- Family sharing: multiple accounts viewing/managing the same record.
 
 ### Out of scope (MVP)
 - Doctor/prescriber verification, drug-interaction database, e-pharmacy ordering,
-  real appointment booking, user accounts/login.
+  real appointment booking, email verification/password reset flows.
 
 ## 8. Functional Requirements
 
@@ -161,6 +167,10 @@ Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Sched
 | FR-15 | Copy-ready plain-text summary for family sharing | P1 |
 | FR-16 | Support multiple records/profiles per device | P1 |
 | FR-17 | Handle unreadable/failed extraction gracefully with retry guidance | P0 |
+| FR-18 | Signup/login with email + password (hashed with bcrypt) or Google OAuth; JWT cookie session | P0 |
+| FR-19 | Every record is bound to its owner's account; users only see and edit their own records | P0 |
+| FR-20 | Seeded demo account (`demo@ubatku.my`) owns the demo record; credentials shown on the landing page for judges | P0 |
+| FR-21 | Protected pages redirect unauthenticated visitors to login; log-out ends the session | P0 |
 
 ## 9. Non-Functional Requirements
 
@@ -170,11 +180,12 @@ Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Sched
 | NFR-02 | Localization | All UI strings and AI output available in BM and EN; BM supports casual phrasing |
 | NFR-03 | Accessibility | Large base font (≥ 18px), high contrast, touch targets ≥ 44px, works on cheap Android phones |
 | NFR-04 | Privacy (16.2) | Privacy-by-design: collect the minimum; **demo video and submission proof use dummy/anonymised data only**; Real User data only with written consent (16.1); no personal data in logs; short privacy statement in-app |
-| NFR-05 | Security | API key server-side only (`.env`, never committed — T&C 17.6); DB not exposed publicly beyond the app |
+| NFR-05 | Security | API key server-side only (`.env`, never committed — T&C 17.6); DB not exposed publicly beyond the app; passwords hashed (bcrypt), sessions via signed HTTP-only JWT cookie (`AUTH_SECRET`) |
 | NFR-06 | Reliability | OCR/JSON failures retried once with fallback model; clear user-facing error states |
 | NFR-07 | Deployability | Docker Compose on team server `seb` (SQLite volume); auto-pull deploy from GitHub; public HTTPS via Tailscale Funnel; stays live until 14 Dec (Finals Day if shortlisted) |
 | NFR-08 | Safety | Never present unverified extraction as medical advice; user confirmation gate enforced |
 | NFR-09 | Compliance | Builds made via ILMUcode API (8.2); commits dated 1–8 Dec only (8.3); third-party components credited (9.4) |
+| NFR-10 | Auth (v2.1) | Minimal PII per account (email + display name only); no email verification (hackathon trade-off, stated in-app); Auth.js v5 with Google + credentials providers |
 
 ## 10. Localization Strategy
 
@@ -201,6 +212,10 @@ Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Sched
     possible.
   - No analytics, no third-party trackers; ILMU inference is the only external service
     (hosted in Malaysia — PDPA-aligned data residency).
+  - **Accounts (v2.1):** an account stores only email + optional display name
+    (passwords hashed, never stored in plain text). Binding records to accounts is
+    what keeps them private on the public URL; the in-app privacy statement mentions
+    accounts. Google sign-in sends only the email/name scope.
 - **Credentials (14.3):** ILMU/ILMUcode accounts are personal — never shared. Two keys
   exposed in team chat during planning are replaced in the ILMU dashboard; real keys
   live only in the server's `.env` (17.6).
@@ -226,14 +241,16 @@ Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Sched
 | Live camera demo fails on stage | Medium | Prepared sample images + "try sample" button |
 | API latency during demo | Medium | Fast model for extraction, polished loading states |
 | ILMUcode-compliance evidence questioned (8.2/8.3) | Medium | Coding via ILMUcode API with retained transcripts; commits dated within Build Week; README credits tooling |
+| Auth.js v5 (beta) incompatible with Next 16 | Medium | Fallback: hand-rolled auth (bcrypt + JWT + manual Google OAuth, ~150 lines) — same schema, no contract change |
+| Account binding ties identity to health data (16.2) | Medium | Minimal PII (email only), self-hosted Auth.js (no third-party sees data), privacy statement updated |
 | Scope creep | High | Strict P0/P1/P2 split; P1 only after P0 demo-ready |
 
 ## 14. Milestones & Timeline (Build Week — MYT)
 
 | Date | Backend | Frontend | Compliance / Real User |
 |---|---|---|---|
-| 1 Dec | Fix GitHub push (SHA-256→SHA-1 repo), Prisma schema + seed, start ILMUcode API pipeline | Layout + design tokens | Draft Real User consent text; replace exposed API keys |
-| 2–3 Dec | `/api/extract` + `/api/analyze` (ILMUcode-generated), JSON parser, record CRUD | Scan + Review/Edit screens (mocks) | — |
+| 1 Dec | Fix GitHub push (SHA-256→SHA-1 repo), Prisma schema + seed, ILMUcode API pipeline, deploy to server | Layout + design tokens | Draft Real User consent text; replace exposed API keys |
+| 2 Dec | **Auth.js v5: User model + binding + protected APIs + demo account (v2.1)**; finish record CRUD | Scan + Review/Edit screens (mocks) | Google OAuth client setup (team lead) |
 | 4 Dec | `/api/ask` + `/api/export/ics`, unit tests | Dashboard, schedule view, chat UI | — |
 | 5 Dec | Fixes from testing | Wire real APIs | **Real User session** (consent first) + capture proof |
 | 6 Dec | Stabilise, seed demo data | Polish, print view | Setup Tailscale Funnel → **live URL** |
@@ -242,8 +259,8 @@ Landing → [Scan / Upload photo] → [Review & Confirm screen] → [Daily Sched
 
 ## 15. Team Split & Interface
 
-- **Backend owner:** `app/api/**`, `lib/ilmu.ts`, `lib/llm-json.ts`, `lib/ics.ts`,
-  `lib/db.ts`, `prisma/**`, tests, server deployment config.
+- **Backend owner:** `app/api/**` (incl. `/api/auth/**`), `lib/ilmu.ts`, `lib/llm-json.ts`,
+  `lib/ics.ts`, `lib/db.ts`, `lib/auth.ts`, `prisma/**`, tests, server deployment config.
 - **Frontend owner:** `app/**` pages (except `app/api`), `components/**`, `lib/i18n.ts`,
   UI state, styling, print view.
 - **Shared contract:** `shared/types.ts` — single source of truth; changes by agreement.

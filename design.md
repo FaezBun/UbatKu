@@ -4,7 +4,7 @@
 |---|---|
 | Product | UbatKu — Medicine & Clinic Appointment Assistant |
 | Hackathon | ILMUcode: Jom Bina (YTL AI Labs) — Build Week 1–8 Dec 2026 |
-| Version | 2.0 (updated: SQLite+Prisma database, public live URL, ILMUcode API workflow) |
+| Version | 2.1 (added user accounts: Auth.js v5, User model, record binding, demo account) |
 | Stack | Next.js 16 (App Router) + TypeScript + Tailwind v4 + Prisma + SQLite |
 | AI Platform | ILMU API (YTL AI Labs) — `https://api.ilmu.ai/v1` (OpenAI-compatible) |
 | Companion doc | `prd.md` (requirements; this doc implements them) |
@@ -71,6 +71,7 @@ Key decisions (updated):
 | Database | **SQLite + Prisma** | Single file in Docker volume; `prisma migrate deploy` + `db seed` on deploy |
 | State | React state + context | `lang`, current extraction; records fetched from API |
 | Validation | `zod` | Validate ILMU output shapes at the boundary |
+| Auth (v2.1) | **Auth.js v5 (next-auth@beta)** + `bcryptjs` | Google OAuth + email/password credentials, JWT cookie session, fully self-hosted |
 | Deploy | Docker Compose on `seb` + pull-based deploy script | Public URL via Tailscale Funnel |
 | Tests | Vitest (parser, ics, schemas) + fixture images | See §11 |
 
@@ -86,9 +87,12 @@ ubatku/
 │   ├── layout.tsx, page.tsx        # frontend — landing + record list
 │   ├── scan/page.tsx               # frontend — upload/capture + review flow
 │   ├── jadual/[id]/page.tsx        # frontend — schedule + detail + chat
+│   ├── login/page.tsx              # frontend — email/password + Google sign-in (v2.1)
+│   ├── signup/page.tsx             # frontend — create account (v2.1)
 │   └── api/                        # BACKEND
+│       ├── auth/[...nextauth]/route.ts  # Auth.js handlers (v2.1)
 │       ├── health/route.ts         #   liveness (no LLM call)
-│       ├── rekod/route.ts          #   GET list / POST create
+│       ├── rekod/route.ts          #   GET list / POST create (session-scoped)
 │       ├── rekod/[id]/route.ts     #   GET / PATCH / DELETE one record
 │       ├── extract/route.ts        #   image → structured extraction
 │       ├── analyze/route.ts        #   extraction → schedule + explanations
@@ -100,12 +104,13 @@ ubatku/
 │   ├── llm-json.ts                 # backend — fence-stripping JSON parser + retry
 │   ├── ics.ts                      # backend — .ics generator
 │   ├── db.ts                       # backend — Prisma client singleton
+│   ├── auth.ts                     # backend — Auth.js config + session helpers (v2.1)
 │   ├── i18n.ts                     # frontend — BM/EN string dictionary
 │   └── storage.ts                  # frontend — API client for records
 ├── prisma/
-│   ├── schema.prisma               # backend — data model (§5)
+│   ├── schema.prisma               # backend — data model (§5, incl. User v2.1)
 │   ├── migrations/                 # backend — committed migrations
-│   └── seed.ts                     # backend — dummy "Mak Aisyah" demo data
+│   └── seed.ts                     # backend — demo user + "Mak Aisyah" demo data
 ├── test/fixtures/                  # backend — sample label photos
 ├── Dockerfile, docker-compose.yml  # backend — includes SQLite volume
 ├── deploy/deploy.sh                # backend — server pull + migrate + seed + up
@@ -121,8 +126,20 @@ live API responses); switching to live APIs is a one-line change.
 ### 5.1 Prisma schema (SQLite)
 
 ```prisma
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String?            // null when signed up via Google
+  googleSub    String?  @unique   // null when signed up via email
+  createdAt    DateTime @default(now())
+  rekod        Rekod[]
+}
+
 model Rekod {
   id        String     @id @default(cuid())
+  userId    String                    // owner binding (v2.1)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   nama      String                    // "Mak Aisyah"
   lang      String     @default("bm")
   ringkasan String     @default("")   // generated summary (WhatsApp text)
@@ -177,7 +194,9 @@ model Temujanji {
 Notes:
 - Photos are **never stored** — only the extracted, user-confirmed fields (16.2).
 - `prisma/seed.ts` creates the "Mak Aisyah" demo profile (4 medicines + 1 appointment)
-  matching `shared/mocks/*` so demos work on a fresh deploy.
+  matching `shared/mocks/*` so demos work on a fresh deploy, **bound to the seeded demo
+  user** `demo@ubatku.my` (password in the seed + shown on the landing page for judges).
+- Every `Rekod` row is owned by exactly one `User`; all queries filter by session user.
 
 ### 5.2 Shared TypeScript contract (`shared/types.ts`)
 
@@ -189,16 +208,22 @@ so the frontend contract from v1 stays valid.
 
 ## 6. API Contract
 
-All endpoints: JSON, no auth (public URL; see §9 hardening). Errors use `ApiError`.
+All endpoints: JSON. **Authentication (v2.1):** `/api/rekod*` require a session
+(HTTP-only JWT cookie via Auth.js) and only touch the session user's records;
+unauthenticated calls get `401 { error: { code: "UNAUTHORIZED", ... } }` (new
+`ApiError` code in `shared/types.ts`). `/api/health`, `/api/extract`, `/api/analyze`,
+`/api/ask`, `/api/export/ics` stay session-optional (stateless LLM helpers).
+Auth endpoints live under `/api/auth/*` (handled by Auth.js: signup/login,
+Google callback, session, signout).
 
 | Endpoint | Request | Response | Notes |
 |---|---|---|---|
 | `GET /api/health` | — | `{ status: "ok", ... }` | No LLM/DB cost; used by deploy script |
-| `GET /api/rekod` | — | `Rekod[]` (summaries) | Record list |
-| `POST /api/rekod` | `{ nama, lang }` | `Rekod` | Create empty record |
-| `GET /api/rekod/[id]` | — | `Rekod` | Full record |
-| `PATCH /api/rekod/[id]` | partial `ExtractionResult` or `Jadual` | `Rekod` | Save user-confirmed edits |
-| `DELETE /api/rekod/[id]` | — | `{ ok: true }` | Remove record |
+| `GET /api/rekod` | — (session) | `Rekod[]` (summaries) | 401 if unauthenticated; only session user's records |
+| `POST /api/rekod` | `{ nama, lang }` (session) | `Rekod` | Create empty record owned by session user |
+| `GET /api/rekod/[id]` | — (session) | `Rekod` | Full record; 404 if not owner |
+| `PATCH /api/rekod/[id]` | partial `ExtractionResult` or `Jadual` (session) | `Rekod` | Save user-confirmed edits |
+| `DELETE /api/rekod/[id]` | — (session) | `{ ok: true }` | Remove record (owner only) |
 | `POST /api/extract` | `{ imageBase64, mimeType }` | `ExtractionResult` | Stateless; 400 `IMAGE_TOO_LARGE`/`IMAGE_FORMAT`, 422 `OCR_GAGAL`, 502 `PARSE_GAGAL`, 429 `RATE_LIMITED` |
 | `POST /api/analyze` | `{ extraction, lang }` | `Jadual` | Generated from confirmed data |
 | `POST /api/ask` | `{ question, context, history, lang }` | `{ answer }` | P1; refuses clinical advice |
@@ -229,12 +254,15 @@ falls back to the OCR model. `json_schema` is not guaranteed — we validate wit
 
 | Route | Purpose | Key components |
 |---|---|---|
-| `/` | Record list + "Scan ubat" CTA + disclaimer/privacy note | `RecordCard`, `LangToggle` |
-| `/scan` | Upload/camera → preview → review & confirm | `ImagePicker`, `ExtractionTable`, `ConfidenceBadge`, `UnclearAlert` |
-| `/jadual/[id]` | Schedule + medicine detail + chat (P1) | `ScheduleTimeline`, `UbatCard`, `ChatPanel`, `ExportBar` |
+| `/` | Record list + "Scan ubat" CTA + disclaimer/privacy note + demo-account hint; unauthenticated visitors see landing + login CTA | `RecordCard`, `LangToggle`, `HeaderUser` |
+| `/login` | Email+password form + Google button (v2.1) | `AuthForm` |
+| `/signup` | Create account: name, email, password + Google button (v2.1) | `AuthForm` |
+| `/scan` | Upload/camera → preview → review & confirm (protected) | `ImagePicker`, `ExtractionTable`, `ConfidenceBadge`, `UnclearAlert` |
+| `/jadual/[id]` | Schedule + medicine detail + chat (P1) (protected) | `ScheduleTimeline`, `UbatCard`, `ChatPanel`, `ExportBar` |
 
 - `LangContext` (default `bm`) drives UI strings and the `lang` sent to analyze/ask.
 - Records fetched/saved through `/api/rekod*` (`lib/storage.ts` client).
+- Protected pages check the session server-side and redirect to `/login` when missing.
 - Accessibility: ≥18px base font, ≥44px tap targets, high contrast, print stylesheet.
 - Loading states: "Sedang membaca label ubat..." skeleton during extraction.
 
@@ -279,7 +307,8 @@ public key on GitHub — one-time setup).
 
 | Item | Value |
 |---|---|
-| Env vars (server `.env`) | `ILMU_API_KEY=`, `DATABASE_URL=file:/data/ubatku.db` |
+| Env vars (server `.env`) | `ILMU_API_KEY=`, `DATABASE_URL=file:/data/ubatku.db`, `AUTH_SECRET=` (random, `openssl rand -base64 32`), `AUTH_GOOGLE_ID=` + `AUTH_GOOGLE_SECRET=` (OAuth client; email/password works without them) |
+| Google OAuth redirect URIs | `https://<subdomain>/api/auth/callback/google` + `http://seb:3100/api/auth/callback/google` (dev) |
 | Health endpoint | `GET /api/health` (no LLM call) |
 | Logs | `docker compose logs -f` — never log image contents or extracted personal data |
 | Rollback | `git checkout <sha> && docker compose up -d --build` |
@@ -290,6 +319,12 @@ public key on GitHub — one-time setup).
 - **Secrets:** `ILMU_API_KEY` only in server `.env` (T&C 17.6 — no keys in the repo).
   Two keys exposed in team chat during planning are **replaced** in the ILMU dashboard
   (T&C 14.3 — credentials are personal).
+- **Auth (v2.1):** passwords hashed with bcrypt (never plain text); sessions are signed
+  HTTP-only JWT cookies (`AUTH_SECRET`); accounts store minimal PII (email + display
+  name); no email verification (hackathon trade-off, stated in-app); Google sign-in
+  requests only the email/profile scope; all Auth.js flows run on our own server —
+  no third-party auth service sees user data. Fallback if next-auth@beta breaks on
+  Next 16: hand-rolled bcrypt+JWT auth (~150 lines, same schema and contract).
 - **Privacy-by-design (T&C 16.2):** no photo persistence; only user-confirmed extracted
   fields stored; **all submission materials (demo video, screenshots, proof) use the
   dummy seed profile**; Real User session only with written consent (16.1); no personal
