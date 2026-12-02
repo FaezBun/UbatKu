@@ -182,6 +182,21 @@ export function ScanClient({ userName }: { userName: string | null }) {
             >
               {stage === "reading" ? t.reading : t.readLabel}
             </button>
+
+            <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setExtraction({ items: [], temujanji: null, amaranKabur: [], perluSemak: false });
+                  setStage("review");
+                  setError(null);
+                }}
+                className="w-full rounded-xl border border-teal-400 bg-white px-6 py-3 text-base font-semibold text-teal-800 hover:bg-teal-50"
+              >
+                {t.isiManual}
+              </button>
+              <p className="mt-2 text-xs text-gray-500">{t.manualHint}</p>
+            </div>
           </div>
         ) : (
           extraction && (

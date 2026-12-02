@@ -50,6 +50,8 @@ export const dict = {
     disclaimer:
       "UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.",
     failed: "Gagal. Cuba lagi.",
+    isiManual: "✍️ Isi Manual",
+    manualHint: "Imbas tak dapat baca? Isi sendiri ubat & temujanji.",
     loginTitle: "Log Masuk",
     signupTitle: "Daftar Akaun",
     email: "Email",
@@ -137,6 +139,8 @@ export const dict = {
     disclaimer:
       "UbatKu helps read and organise your medication information. It is not medical advice. Confirm the schedule with your pharmacist or clinic.",
     failed: "Failed. Please try again.",
+    isiManual: "✍️ Manual Entry",
+    manualHint: "Scan not working? Enter the medicines & appointment yourself.",
     loginTitle: "Log In",
     signupTitle: "Create Account",
     email: "Email",
