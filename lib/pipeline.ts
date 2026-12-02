@@ -23,14 +23,22 @@ export class PipelineError extends Error {
   }
 }
 
-const EXTRACT_SYSTEM = `You read medicine labels and appointment cards from Malaysian clinics.
-Extract ONLY what is printed in the image into JSON with this shape:
+const EXTRACT_SYSTEM = `You read medicine labels, clinic appointment cards, and MySejahtera appointment screenshots from Malaysian clinics.
+Extract ONLY what is shown into JSON with this shape:
 {"items":[{"namaLabel":"","warnaBentuk":null,"dos":"","kekerapan":"","masaCadangan":["pagi"],"arahan":null,"tempoh":null,"confidence":"high"}],"temujanji":null,"amaranKabur":[]}
 Rules:
 - NEVER guess. If text is unclear, set that item's "confidence" to "low" and describe the problem in "amaranKabur".
 - Understand local shorthand: 1x1 = once daily, 1x2 = twice daily, 2x1 = one tablet twice daily, b.d. = twice daily, t.d.s. = three times daily, p.c. = after meals, a.c. = before meals, "sebelum tidur" = night before sleep.
 - "masaCadangan" values: "pagi", "tengah hari", "petang", "malam".
-- "temujanji": {"tarikh":"YYYY-MM-DD","masa":null,"klinik":null,"doktor":null,"nota":null} if an appointment card is present, else null.
+- "temujanji" (from an appointment card OR a MySejahtera screenshot):
+  {"tarikh":"YYYY-MM-DD","masa":"HH:MM","klinik":"","doktor":null,"nota":null}
+  - "tarikh" is ALWAYS YYYY-MM-DD. Convert any shown format: "03 December 2026" or "03 Dec 2026" or "03/12/2026" or "03-12-2026" → "2026-12-03".
+  - "masa" is 24-hour HH:MM. Convert "08:30 AM" → "08:30", "2:30 PM" → "14:30". If none shown, null.
+  - "klinik": the clinic/facility name, e.g. "Klinik Kesihatan Merlimau" (MySejahtera shows it under "Health Facility"; use the name only, not the address).
+  - "doktor": doctor name if present, else null.
+  - "nota": for MySejahtera screenshots include the patient name and service, e.g. "Nama: Muhammad ... · Perkhidmatan: Outpatient Treatment". For cards, any useful note, else null.
+  - MySejahtera "Appointments" screens show: a date-time line like "03 December 2026, 08:30 AM", then "Patient Name", "Service", and "Health Facility" fields.
+  - Medicine labels and appointment data may appear in the same image; extract both. A MySejahtera screenshot usually has NO medicines — set "items" to [].
 - If nothing readable is present, return {"items":[],"temujanji":null,"amaranKabur":["No readable text found in the image."]}.
 Output JSON only.`;
 
