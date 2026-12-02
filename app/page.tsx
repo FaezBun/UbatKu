@@ -7,6 +7,7 @@ import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { NavBar } from "@/components/nav-bar";
+import { formatTarikh } from "@/lib/format";
 import type { Rekod } from "@/shared/types";
 
 export default function Home() {
@@ -93,7 +94,7 @@ export default function Home() {
                           {r.extraction.items.length} {t.medicine.toLowerCase()} ·{" "}
                           {r.jadual.jadualHarian.length} {t.timing.toLowerCase()}
                           {r.extraction.temujanji
-                            ? ` · ${t.appointment}: ${r.extraction.temujanji.tarikh}`
+                            ? ` · ${t.appointment}: ${formatTarikh(r.extraction.temujanji.tarikh)}`
                             : ""}
                         </p>
                       </Link>

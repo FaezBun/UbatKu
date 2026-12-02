@@ -8,6 +8,7 @@ import { signOut } from "next-auth/react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { NavBar } from "@/components/nav-bar";
 import { TemujanjiForm } from "@/components/temujanji-form";
+import { formatTarikh } from "@/lib/format";
 import type { Rekod } from "@/shared/types";
 
 export function JadualClient({ id, userName }: { id: string; userName: string | null }) {
@@ -141,7 +142,7 @@ export function JadualClient({ id, userName }: { id: string; userName: string | 
           <section className="mt-6 rounded-2xl border border-teal-200 bg-white p-5">
             <h2 className="text-lg font-bold text-teal-900">📅 {t.appointment}</h2>
             <p className="mt-2 text-base text-gray-800">
-              {rekod.extraction.temujanji.tarikh}
+              {formatTarikh(rekod.extraction.temujanji.tarikh)}
               {rekod.extraction.temujanji.masa ? ` · ${rekod.extraction.temujanji.masa}` : ""}
             </p>
             {rekod.extraction.temujanji.klinik && (

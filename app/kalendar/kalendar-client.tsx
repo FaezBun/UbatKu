@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { NavBar } from "@/components/nav-bar";
 import { TemujanjiForm } from "@/components/temujanji-form";
+import { formatTarikh } from "@/lib/format";
 import type { Rekod } from "@/shared/types";
 
 function isoDate(d: Date): string {
@@ -193,7 +194,7 @@ export function KalendarClient() {
                   </p>
                   <p className="text-sm text-amber-800">
                     {temujanji?.masa ? `${temujanji.masa} · ` : ""}
-                    {temujanji?.klinik}
+                    {formatTarikh(temujanji?.tarikh)} · {temujanji?.klinik}
                     {temujanji?.doktor ? ` (${temujanji.doktor})` : ""}
                   </p>
                   <p className="mt-1 text-xs font-medium text-amber-700">{t.jumpaDoktor}</p>
