@@ -4,6 +4,7 @@
 // Used by the scan flow (before first save) and the sunting flow (editing a saved
 // record). Human-in-the-loop is mandatory (FR-03/04): every field is editable.
 import type { ExtractionResult, Temujanji, UbatItem } from "@/shared/types";
+import { newId } from "@/lib/id";
 import { useLang } from "./lang-provider";
 
 const SLOT_KEYS = ["pagi", "tengah hari", "petang", "malam"] as const;
@@ -50,7 +51,7 @@ export function RekodEditor({
       items: [
         ...extraction.items,
         {
-          id: crypto.randomUUID(),
+          id: newId(),
           namaLabel: "",
           warnaBentuk: null,
           dos: "",

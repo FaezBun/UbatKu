@@ -8,6 +8,8 @@ import { signOut } from "next-auth/react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { NavBar } from "@/components/nav-bar";
 import { TemujanjiForm } from "@/components/temujanji-form";
+import { formatTarikh } from "@/lib/format";
+import { buildWhatsAppText } from "@/lib/whatsapp";
 import type { Rekod } from "@/shared/types";
 
 export function JadualClient({ id, userName }: { id: string; userName: string | null }) {
@@ -32,32 +34,6 @@ export function JadualClient({ id, userName }: { id: string; userName: string | 
     load();
   }, [load]);
 
-  const downloadIcs = async () => {
-    if (!rekod) return;
-    try {
-      const res = await fetch("/api/export/ics", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          jadual: rekod.jadual,
-          temujanji: rekod.extraction.temujanji,
-          tarikhMula: new Date().toISOString().slice(0, 10),
-          lang,
-        }),
-      });
-      if (!res.ok) throw new Error(t.failed);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "ubatku-jadual.ics";
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setError(t.failed);
-    }
-  };
-
   const deleteRekod = async () => {
     if (!rekod) return;
     if (!window.confirm(lang === "bm" ? `Padam rekod ${rekod.nama}?` : `Delete record ${rekod.nama}?`)) return;
@@ -81,9 +57,22 @@ export function JadualClient({ id, userName }: { id: string; userName: string | 
     );
   }
 
-  const waText = encodeURIComponent(
-    `${rekod.nama} — ${rekod.jadual.ringkasan || rekod.jadual.jadualHarian.map((s) => `${s.slot}: ${s.peringatan}`).join(" | ")}`,
-  );
+  const waText = encodeURIComponent(buildWhatsAppText(rekod, lang));
+
+  // Remove one time-of-day slot (e.g. doctor stopped the night dose).
+  const deleteSlot = async (index: number) => {
+    if (!window.confirm(t.buangSlot)) return;
+    const jadualBaru = {
+      ...rekod.jadual,
+      jadualHarian: rekod.jadual.jadualHarian.filter((_, i) => i !== index),
+    };
+    const res = await fetch(`/api/rekod/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ extraction: rekod.extraction, jadual: jadualBaru }),
+    });
+    if (res.ok) load();
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
@@ -114,7 +103,17 @@ export function JadualClient({ id, userName }: { id: string; userName: string | 
               <li key={i} className="rounded-2xl border border-teal-200 bg-white p-5">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="text-xl font-bold text-teal-900">{slot.slot}</h2>
-                  <span className="text-xs text-gray-500">{slot.waktuCadangan}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-gray-500">{slot.waktuCadangan}</span>
+                    <button
+                      type="button"
+                      onClick={() => deleteSlot(i)}
+                      title={t.buangSlot}
+                      className="rounded-full border border-red-200 px-2 py-0.5 text-xs font-semibold text-red-600 hover:bg-red-50 print:hidden"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
                 <ul className="mt-3 space-y-2">
                   {slot.ubat.map((u) => (
@@ -141,7 +140,7 @@ export function JadualClient({ id, userName }: { id: string; userName: string | 
           <section className="mt-6 rounded-2xl border border-teal-200 bg-white p-5">
             <h2 className="text-lg font-bold text-teal-900">📅 {t.appointment}</h2>
             <p className="mt-2 text-base text-gray-800">
-              {rekod.extraction.temujanji.tarikh}
+              {formatTarikh(rekod.extraction.temujanji.tarikh)}
               {rekod.extraction.temujanji.masa ? ` · ${rekod.extraction.temujanji.masa}` : ""}
             </p>
             {rekod.extraction.temujanji.klinik && (
@@ -169,13 +168,6 @@ export function JadualClient({ id, userName }: { id: string; userName: string | 
             className="rounded-xl bg-amber-500 px-5 py-3 text-base font-semibold text-white hover:bg-amber-600"
           >
             {t.temujanjiBtn}
-          </button>
-          <button
-            type="button"
-            onClick={downloadIcs}
-            className="rounded-xl bg-teal-600 px-5 py-3 text-base font-semibold text-white hover:bg-teal-700"
-          >
-            📅 {t.exportIcs}
           </button>
           <a
             href={`https://wa.me/?text=${waText}`}
