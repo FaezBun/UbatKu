@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { LangToggle, useLang } from "@/components/lang-provider";
+import { inputCls, labelCls } from "@/lib/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,14 +18,16 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "1";
-  const inputCls =
-    "w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-base text-gray-900 focus:border-teal-500 focus:outline-none";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const res = await signIn("credentials", { email, password, redirect: false });
+    const res = await signIn("credentials", {
+      email,
+      password,
+      redirect: false,
+    });
     setBusy(false);
     if (res?.error) {
       setError(t.invalidCreds);
@@ -42,17 +45,23 @@ export default function LoginPage() {
 
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-8">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-teal-600 text-2xl">💊</div>
-          <h1 className="text-2xl font-bold text-teal-900">{t.loginTitle}</h1>
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-teal-600 text-2xl">
+            💊
+          </div>
+          <h1 className="font-display text-2xl font-bold text-teal-900 sm:text-3xl">
+            {t.loginTitle}
+          </h1>
         </div>
 
         {error && (
-          <p className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>
+          <p className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+            {error}
+          </p>
         )}
 
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-teal-900" htmlFor="email">
+            <label className={labelCls} htmlFor="email">
               {t.email}
             </label>
             <input
@@ -66,7 +75,7 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-teal-900" htmlFor="password">
+            <label className={labelCls} htmlFor="password">
               {t.password}
             </label>
             <div className="relative">
@@ -92,7 +101,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-xl bg-teal-600 px-6 py-3 text-base font-semibold text-white hover:bg-teal-700 disabled:opacity-40"
+            className="w-full rounded-xl bg-teal-600 px-6 py-3 text-lg font-semibold text-white hover:bg-teal-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
             {t.loginBtn}
           </button>
@@ -112,12 +121,15 @@ export default function LoginPage() {
         )}
 
         <p className="mt-6 text-center text-sm text-gray-600">
-          <Link href="/signup" className="font-semibold text-teal-700 hover:underline">
+          <Link
+            href="/signup"
+            className="font-semibold text-teal-700 hover:underline"
+          >
             {t.noAccount}
           </Link>
         </p>
 
-        <p className="mt-4 rounded-lg border border-teal-200 bg-white p-3 text-center text-xs text-gray-600">
+        <p className="mt-4 rounded-lg border border-teal-200 bg-white p-3 text-center text-sm text-gray-600">
           {t.demoHint}
         </p>
       </main>

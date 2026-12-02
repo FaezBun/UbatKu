@@ -5,6 +5,7 @@
 // unless the card scan is used).
 import { useRef, useState } from "react";
 import { fileToCompressedBase64 } from "@/lib/image";
+import { inputCls, labelCls } from "@/lib/ui";
 import { useLang } from "./lang-provider";
 import type { Rekod, Temujanji } from "@/shared/types";
 
@@ -27,10 +28,6 @@ export function TemujanjiForm({
   const [busy, setBusy] = useState<"scan" | "save" | "remove" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const inputCls =
-    "w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-base text-gray-900 focus:border-teal-500 focus:outline-none";
-  const labelCls = "mb-1 block text-sm font-medium text-teal-900";
-
   const scanCard = async (file: File | undefined) => {
     if (!file) return;
     setBusy("scan");
@@ -40,7 +37,10 @@ export function TemujanjiForm({
       const res = await fetch("/api/extract", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ imageBase64: image.imageBase64, mimeType: image.mimeType }),
+        body: JSON.stringify({
+          imageBase64: image.imageBase64,
+          mimeType: image.mimeType,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -114,7 +114,9 @@ export function TemujanjiForm({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6">
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-teal-50 p-5 sm:rounded-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-teal-900">📅 {t.temujanjiTitle}</h2>
+          <h2 className="font-display text-lg font-bold text-teal-900">
+            📅 {t.temujanjiTitle}
+          </h2>
           <button
             type="button"
             onClick={onDone}
@@ -126,7 +128,9 @@ export function TemujanjiForm({
         </div>
 
         {error && (
-          <p className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>
+          <p className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+            {error}
+          </p>
         )}
 
         <button
@@ -139,7 +143,7 @@ export function TemujanjiForm({
           <span className="text-sm font-semibold text-teal-900">
             {busy === "scan" ? t.reading : t.imbasKad}
           </span>
-          <span className="text-xs text-gray-500">{t.imbasKadHint}</span>
+          <span className="text-sm text-gray-500">{t.imbasKadHint}</span>
         </button>
         <input
           ref={fileRef}
@@ -150,26 +154,48 @@ export function TemujanjiForm({
           onChange={(e) => scanCard(e.target.files?.[0])}
         />
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className={labelCls}>{t.date}</label>
-            <input type="date" className={inputCls} value={tarikh} onChange={(e) => setTarikh(e.target.value)} />
+            <input
+              type="date"
+              className={inputCls}
+              value={tarikh}
+              onChange={(e) => setTarikh(e.target.value)}
+            />
           </div>
           <div>
             <label className={labelCls}>{t.time}</label>
-            <input type="time" className={inputCls} value={masa} onChange={(e) => setMasa(e.target.value)} />
+            <input
+              type="time"
+              className={inputCls}
+              value={masa}
+              onChange={(e) => setMasa(e.target.value)}
+            />
           </div>
           <div>
             <label className={labelCls}>{t.clinic}</label>
-            <input className={inputCls} value={klinik} onChange={(e) => setKlinik(e.target.value)} />
+            <input
+              className={inputCls}
+              value={klinik}
+              onChange={(e) => setKlinik(e.target.value)}
+            />
           </div>
           <div>
             <label className={labelCls}>{t.doctor}</label>
-            <input className={inputCls} value={doktor} onChange={(e) => setDoktor(e.target.value)} />
+            <input
+              className={inputCls}
+              value={doktor}
+              onChange={(e) => setDoktor(e.target.value)}
+            />
           </div>
           <div className="col-span-2">
             <label className={labelCls}>{t.notes}</label>
-            <input className={inputCls} value={nota} onChange={(e) => setNota(e.target.value)} />
+            <input
+              className={inputCls}
+              value={nota}
+              onChange={(e) => setNota(e.target.value)}
+            />
           </div>
         </div>
 

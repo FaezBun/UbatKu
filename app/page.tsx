@@ -65,17 +65,19 @@ export default function Home() {
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-8">
         {loggedIn ? (
           <>
-            <h1 className="text-2xl font-bold text-teal-900">{t.tagline}</h1>
+            <h1 className="font-display text-2xl font-bold text-teal-900 sm:text-3xl">
+              {t.tagline}
+            </h1>
 
             <Link
               href="/scan"
-              className="mt-6 block rounded-2xl bg-teal-600 px-6 py-5 text-center text-lg font-semibold text-white shadow hover:bg-teal-700"
+              className="mt-6 block rounded-2xl bg-teal-600 px-6 py-5 text-center text-lg font-semibold text-white shadow hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
             >
               📷 {t.scanCta}
             </Link>
 
             <section className="mt-10">
-              <h2 className="text-lg font-semibold text-teal-900">
+              <h2 className="font-display text-xl font-semibold text-teal-900">
                 {t.recordsTitle}
               </h2>
               {rekods === null ? (
@@ -126,7 +128,7 @@ export default function Home() {
             </div>
 
             <LiquidGlass radius={28} contentClassName="p-6 sm:p-8">
-              <h1 className="text-2xl font-bold text-teal-900 sm:text-3xl">
+              <h1 className="font-display text-2xl font-bold text-teal-900 sm:text-3xl">
                 {t.tagline}
               </h1>
               <p className="text-lg leading-relaxed text-teal-900">
@@ -155,7 +157,7 @@ export default function Home() {
       </main>
 
       <footer className="px-5 pb-6">
-        <p className="mx-auto max-w-2xl text-center text-xs leading-relaxed text-gray-500">
+        <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-gray-500">
           {t.disclaimer}
         </p>
       </footer>

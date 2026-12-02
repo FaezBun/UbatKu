@@ -40,7 +40,7 @@ export function LangToggle() {
     <button
       type="button"
       onClick={() => setLang(lang === "bm" ? "en" : "bm")}
-      className="rounded-full border border-teal-300 bg-white px-4 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-50"
+      className="rounded-full border border-teal-300 bg-white px-4 py-2.5 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
       aria-label="Toggle language"
     >
       {lang === "bm" ? "EN" : "BM"}

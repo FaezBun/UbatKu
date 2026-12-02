@@ -11,6 +11,7 @@ import { LangToggle, useLang } from "@/components/lang-provider";
 import { NavBar } from "@/components/nav-bar";
 import { RekodEditor } from "@/components/rekod-editor";
 import { fileToCompressedBase64, type ImageData } from "@/lib/image";
+import { hintCls, inputCls, labelCls } from "@/lib/ui";
 import type { ExtractionResult, Rekod } from "@/shared/types";
 
 const DRAFT_KEY = "ubatku:scan-draft";
@@ -23,7 +24,9 @@ export function ScanClient({ userName }: { userName: string | null }) {
   const [nama, setNama] = useState("");
   const [pesakitNames, setPesakitNames] = useState<string[]>([]);
   const [image, setImage] = useState<ImageData | null>(null);
-  const [stage, setStage] = useState<"pick" | "reading" | "review" | "saving">("pick");
+  const [stage, setStage] = useState<"pick" | "reading" | "review" | "saving">(
+    "pick",
+  );
   const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
@@ -68,7 +71,10 @@ export function ScanClient({ userName }: { userName: string | null }) {
           JSON.stringify({ stage: "review", nama, extraction }),
         );
       } else if (stage === "pick" && nama) {
-        window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ stage: "pick", nama }));
+        window.localStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({ stage: "pick", nama }),
+        );
       }
     } catch {
       // storage full/unavailable — drafts are best-effort
@@ -93,7 +99,11 @@ export function ScanClient({ userName }: { userName: string | null }) {
     try {
       const data = await fileToCompressedBase64(file);
       if (data.imageBase64.length > 6_900_000) {
-        setError(lang === "bm" ? "Fail terlalu besar (maks ~5MB)." : "File too large (max ~5MB).");
+        setError(
+          lang === "bm"
+            ? "Fail terlalu besar (maks ~5MB)."
+            : "File too large (max ~5MB).",
+        );
         return;
       }
       setImage(data);
@@ -111,7 +121,10 @@ export function ScanClient({ userName }: { userName: string | null }) {
       const res = await fetch("/api/extract", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ imageBase64: image.imageBase64, mimeType: image.mimeType }),
+        body: JSON.stringify({
+          imageBase64: image.imageBase64,
+          mimeType: image.mimeType,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -129,7 +142,11 @@ export function ScanClient({ userName }: { userName: string | null }) {
 
   const confirmAndGenerate = async () => {
     if (!extraction || !nama.trim()) {
-      setError(lang === "bm" ? "Isi nama pesakit dahulu." : "Fill in the patient name first.");
+      setError(
+        lang === "bm"
+          ? "Isi nama pesakit dahulu."
+          : "Fill in the patient name first.",
+      );
       return;
     }
     setStage("saving");
@@ -155,7 +172,8 @@ export function ScanClient({ userName }: { userName: string | null }) {
         body: JSON.stringify({ nama: nama.trim(), lang }),
       });
       const created = await createRes.json();
-      if (!createRes.ok) throw new Error(created?.error?.message ?? "create failed");
+      if (!createRes.ok)
+        throw new Error(created?.error?.message ?? "create failed");
 
       const saved = await fetch(`/api/rekod/${created.id}`, {
         method: "PATCH",
@@ -178,10 +196,6 @@ export function ScanClient({ userName }: { userName: string | null }) {
     }
   };
 
-  const inputCls =
-    "w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-base text-gray-900 focus:border-teal-500 focus:outline-none";
-  const labelCls = "mb-1 block text-sm font-medium text-teal-900";
-
   const pesakitInput = (id: string) => (
     <div>
       <label className={labelCls} htmlFor={id}>
@@ -200,19 +214,31 @@ export function ScanClient({ userName }: { userName: string | null }) {
           <option key={n} value={n} />
         ))}
       </datalist>
-      <p className="mt-1 text-xs text-gray-500">{t.pesakitAda}</p>
+      <p className={hintCls}>{t.pesakitAda}</p>
     </div>
   );
 
   return (
     <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
       <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3">
-        <button type="button" onClick={() => router.push("/")} className="text-sm font-semibold text-teal-800">
+        <button
+          type="button"
+          onClick={() => router.push("/")}
+          className="text-sm font-semibold text-teal-800"
+        >
           ← {t.back}
         </button>
         <div className="flex items-center gap-3">
-          {userName && <span className="hidden text-sm text-gray-600 sm:inline">{userName}</span>}
-          <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="text-sm font-medium text-red-700">
+          {userName && (
+            <span className="hidden text-sm text-gray-600 sm:inline">
+              {userName}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/" })}
+            className="text-sm font-medium text-red-700"
+          >
             {t.logout}
           </button>
           <LangToggle />
@@ -220,7 +246,9 @@ export function ScanClient({ userName }: { userName: string | null }) {
       </header>
 
       <main className="mx-auto w-full max-w-2xl px-5 py-6">
-        <h1 className="text-xl font-bold text-teal-900">📷 {t.scanCta}</h1>
+        <h1 className="font-display text-2xl font-bold text-teal-900">
+          📷 {t.scanCta}
+        </h1>
 
         {restored && stage === "review" && (
           <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-teal-300 bg-teal-100 p-3">
@@ -229,14 +257,20 @@ export function ScanClient({ userName }: { userName: string | null }) {
                 ? "Draf anda dipulihkan — data anda selamat."
                 : "Your draft was restored — your data is safe."}
             </p>
-            <button type="button" onClick={resetDraft} className="text-sm font-semibold text-teal-800 underline">
+            <button
+              type="button"
+              onClick={resetDraft}
+              className="text-sm font-semibold text-teal-800 underline"
+            >
               {t.buangDraf}
             </button>
           </div>
         )}
 
         {error && (
-          <p className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>
+          <p className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+            {error}
+          </p>
         )}
 
         {stage === "pick" || stage === "reading" ? (
@@ -249,12 +283,20 @@ export function ScanClient({ userName }: { userName: string | null }) {
               className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-teal-400 bg-white px-4 py-8 text-center hover:bg-teal-50"
             >
               {image ? (
-                <img src={image.preview} alt="preview" className="max-h-48 rounded-lg" />
+                <img
+                  src={image.preview}
+                  alt="preview"
+                  className="max-h-48 rounded-lg"
+                />
               ) : (
                 <span className="text-3xl">🖼️</span>
               )}
               <span className="text-base font-medium text-teal-900">
-                {image ? (lang === "bm" ? "Tukar gambar" : "Change photo") : t.pickImage}
+                {image
+                  ? lang === "bm"
+                    ? "Tukar gambar"
+                    : "Change photo"
+                  : t.pickImage}
               </span>
               <span className="text-xs text-gray-500">{t.imageHint}</span>
             </button>
@@ -271,7 +313,7 @@ export function ScanClient({ userName }: { userName: string | null }) {
               type="button"
               disabled={!image || stage === "reading"}
               onClick={readLabel}
-              className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 disabled:opacity-40"
+              className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
             >
               {stage === "reading" ? t.reading : t.readLabel}
             </button>
@@ -279,7 +321,7 @@ export function ScanClient({ userName }: { userName: string | null }) {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="w-full rounded-xl border border-amber-400 bg-amber-50 px-6 py-3 text-base font-semibold text-amber-800 hover:bg-amber-100"
+              className="w-full rounded-xl border-2 border-amber-400 bg-amber-50 px-6 py-3 text-base font-semibold text-amber-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
             >
               {t.scanTemujanji}
             </button>
@@ -288,15 +330,20 @@ export function ScanClient({ userName }: { userName: string | null }) {
               <button
                 type="button"
                 onClick={() => {
-                  setExtraction({ items: [], temujanji: null, amaranKabur: [], perluSemak: false });
+                  setExtraction({
+                    items: [],
+                    temujanji: null,
+                    amaranKabur: [],
+                    perluSemak: false,
+                  });
                   setStage("review");
                   setError(null);
                 }}
-                className="w-full rounded-xl border border-teal-400 bg-white px-6 py-3 text-base font-semibold text-teal-800 hover:bg-teal-50"
+                className="w-full rounded-xl border-2 border-teal-400 bg-white px-6 py-3 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
                 {t.isiManual}
               </button>
-              <p className="mt-2 text-xs text-gray-500">{t.manualHint}</p>
+              <p className="mt-2 text-sm text-gray-500">{t.manualHint}</p>
             </div>
           </div>
         ) : (

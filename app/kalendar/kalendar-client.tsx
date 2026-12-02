@@ -8,6 +8,7 @@ import { LangToggle, useLang } from "@/components/lang-provider";
 import { NavBar } from "@/components/nav-bar";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { formatTarikh } from "@/lib/format";
+import { inputCls } from "@/lib/ui";
 import type { Rekod } from "@/shared/types";
 
 function isoDate(d: Date): string {
@@ -49,7 +50,10 @@ export function KalendarClient() {
     const first = new Date(year, month, 1);
     const startOffset = first.getDay(); // 0 = Sunday
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const cells: (Date | null)[] = Array.from({ length: startOffset }, () => null);
+    const cells: (Date | null)[] = Array.from(
+      { length: startOffset },
+      () => null,
+    );
     for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d));
     while (cells.length % 7 !== 0) cells.push(null);
     return cells;
@@ -63,13 +67,12 @@ export function KalendarClient() {
   const selectedDate = new Date(selectedDay + "T00:00:00");
   const isToday = selectedDay === isoDate(new Date());
 
-  const inputCls =
-    "w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-base text-gray-900 focus:border-teal-500 focus:outline-none";
-
   return (
     <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
       <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3 print:hidden">
-        <h1 className="text-lg font-bold text-teal-900">📅 {t.kalendarTitle}</h1>
+        <h1 className="font-display text-xl font-bold text-teal-900">
+          📅 {t.kalendarTitle}
+        </h1>
         <LangToggle />
       </header>
 
@@ -84,7 +87,10 @@ export function KalendarClient() {
           <>
             {rekods.length > 1 && (
               <div className="mb-4">
-                <label className="mb-1 block text-sm font-medium text-teal-900" htmlFor="pesakit">
+                <label
+                  className="mb-1 block text-sm font-medium text-teal-900"
+                  htmlFor="pesakit"
+                >
                   {t.pilihPesakit}
                 </label>
                 <select
@@ -115,7 +121,9 @@ export function KalendarClient() {
               <button
                 type="button"
                 onClick={() =>
-                  setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))
+                  setCursor(
+                    new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1),
+                  )
                 }
                 className="rounded-lg border border-teal-300 bg-white px-4 py-2 text-lg font-bold text-teal-800"
                 aria-label="Previous month"
@@ -128,7 +136,9 @@ export function KalendarClient() {
               <button
                 type="button"
                 onClick={() =>
-                  setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))
+                  setCursor(
+                    new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1),
+                  )
                 }
                 className="rounded-lg border border-teal-300 bg-white px-4 py-2 text-lg font-bold text-teal-800"
                 aria-label="Next month"
@@ -145,7 +155,7 @@ export function KalendarClient() {
             </div>
 
             {/* Days */}
-            <div className="mt-1 grid grid-cols-7 gap-1">
+            <div className="tabular-nums mt-1 grid grid-cols-7 gap-1">
               {dayPerMonth.map((d, i) => {
                 if (!d) return <span key={`empty-${i}`} />;
                 const iso = isoDate(d);
@@ -176,7 +186,7 @@ export function KalendarClient() {
 
             {/* Selected day schedule */}
             <section className="mt-6 rounded-2xl border border-teal-200 bg-white p-5">
-              <h3 className="text-lg font-bold text-teal-900">
+              <h3 className="tabular-nums font-display text-lg font-bold text-teal-900">
                 {isToday ? "⭐ " : ""}
                 {selectedDate.getDate()} {t.months[selectedDate.getMonth()]}{" "}
                 {selectedDate.getFullYear()}
@@ -197,7 +207,9 @@ export function KalendarClient() {
                     {formatTarikh(temujanji?.tarikh)} · {temujanji?.klinik}
                     {temujanji?.doktor ? ` (${temujanji.doktor})` : ""}
                   </p>
-                  <p className="mt-1 text-xs font-medium text-amber-700">{t.jumpaDoktor}</p>
+                  <p className="mt-1 text-xs font-medium text-amber-700">
+                    {t.jumpaDoktor}
+                  </p>
                 </div>
               )}
 
@@ -219,7 +231,9 @@ export function KalendarClient() {
                       ))}
                     </ul>
                     {slot.peringatan && (
-                      <p className="mt-1 text-sm text-teal-800">✅ {slot.peringatan}</p>
+                      <p className="mt-1 text-sm text-teal-800">
+                        ✅ {slot.peringatan}
+                      </p>
                     )}
                   </li>
                 ))}
@@ -244,6 +258,9 @@ export function KalendarClient() {
   );
 }
 
-function hasTemujanjiOn(day: string, temujanji: { tarikh: string } | null): boolean {
+function hasTemujanjiOn(
+  day: string,
+  temujanji: { tarikh: string } | null,
+): boolean {
   return temujanji?.tarikh === day;
 }

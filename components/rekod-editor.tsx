@@ -5,6 +5,7 @@
 // record). Human-in-the-loop is mandatory (FR-03/04): every field is editable.
 import type { ExtractionResult, Temujanji, UbatItem } from "@/shared/types";
 import { newId } from "@/lib/id";
+import { inputCls, labelCls } from "@/lib/ui";
 import { useLang } from "./lang-provider";
 
 const SLOT_KEYS = ["pagi", "tengah hari", "petang", "malam"] as const;
@@ -42,7 +43,10 @@ export function RekodEditor({
   };
 
   const removeItem = (index: number) => {
-    onChange({ ...extraction, items: extraction.items.filter((_, i) => i !== index) });
+    onChange({
+      ...extraction,
+      items: extraction.items.filter((_, i) => i !== index),
+    });
   };
 
   const addItem = () => {
@@ -66,8 +70,13 @@ export function RekodEditor({
   };
 
   const updateTemujanji = (patch: Partial<Temujanji>) => {
-    const base: Temujanji =
-      extraction.temujanji ?? { tarikh: "", masa: null, klinik: null, doktor: null, nota: null };
+    const base: Temujanji = extraction.temujanji ?? {
+      tarikh: "",
+      masa: null,
+      klinik: null,
+      doktor: null,
+      nota: null,
+    };
     onChange({ ...extraction, temujanji: { ...base, ...patch } });
   };
 
@@ -75,14 +84,14 @@ export function RekodEditor({
     onChange({ ...extraction, temujanji: null });
   };
 
-  const inputCls =
-    "w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-base text-gray-900 focus:border-teal-500 focus:outline-none";
-  const labelCls = "mb-1 block text-sm font-medium text-teal-900";
-
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-bold text-teal-900">{t.reviewTitle}</h2>
-      <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{t.mustReview}</p>
+      <h2 className="font-display text-xl font-bold text-teal-900">
+        {t.reviewTitle}
+      </h2>
+      <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+        {t.mustReview}
+      </p>
 
       {extraction.amaranKabur.length > 0 && (
         <ul className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
@@ -100,7 +109,9 @@ export function RekodEditor({
           }`}
         >
           {item.confidence === "low" && (
-            <p className="text-sm font-semibold text-amber-700">{t.lowConfidence}</p>
+            <p className="text-sm font-semibold text-amber-700">
+              {t.lowConfidence}
+            </p>
           )}
           <div>
             <label className={labelCls}>{t.medicine}</label>
@@ -110,7 +121,7 @@ export function RekodEditor({
               onChange={(e) => updateItem(i, { namaLabel: e.target.value })}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={labelCls}>{t.appearance}</label>
               <input
@@ -160,7 +171,7 @@ export function RekodEditor({
                   key={slot}
                   type="button"
                   onClick={() => toggleSlot(i, slot)}
-                  className={`rounded-full px-4 py-2 text-sm font-medium ${
+                  className={`rounded-full px-4 py-3 text-base font-medium ${
                     item.masaCadangan.includes(slot)
                       ? "bg-teal-600 text-white"
                       : "border border-teal-300 bg-white text-teal-800"
@@ -191,7 +202,9 @@ export function RekodEditor({
 
       <div className="space-y-3 rounded-xl border border-teal-200 bg-white p-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-teal-900">📅 {t.temujanjiTitle}</h3>
+          <h3 className="font-display text-lg font-bold text-teal-900">
+            📅 {t.temujanjiTitle}
+          </h3>
           {extraction.temujanji && (
             <button
               type="button"

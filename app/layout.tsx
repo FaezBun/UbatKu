@@ -1,17 +1,26 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Fraunces } from "next/font/google";
 import "./globals.css";
 import { SessionProvider } from "next-auth/react";
 import { LangProvider } from "@/components/lang-provider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// FE-01 typography: body = Atkinson Hyperlegible Next (Braille Institute —
+// designed for low-vision letter distinction, slashed zero, tabular figures),
+// display = Fraunces (warm soft serif for headings). Both variable, OFL.
+const atkinson = Atkinson_Hyperlegible_Next({
   subsets: ["latin"],
+  display: "swap",
+  variable: "--font-atkinson",
+  // Font terlalu baharu untuk cache metrik next/font — fallback Arial dari
+  // globals.css stack digunakan semasa swap (font hanya 19KB, self-hosted).
+  adjustFontFallback: false,
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const fraunces = Fraunces({
   subsets: ["latin"],
+  display: "swap",
+  variable: "--font-fraunces",
+  axes: ["opsz", "SOFT", "WONK"],
 });
 
 export const metadata: Metadata = {
@@ -27,13 +36,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ms"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${atkinson.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-      <SessionProvider>
-        <LangProvider>{children}</LangProvider>
-      </SessionProvider>
-    </body>
+        <SessionProvider>
+          <LangProvider>{children}</LangProvider>
+        </SessionProvider>
+      </body>
     </html>
   );
 }

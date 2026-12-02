@@ -24,7 +24,7 @@ export function NavBar() {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex min-h-[64px] flex-1 flex-col items-center justify-center gap-0.5 pt-1 pb-2 text-xs font-semibold ${
+            className={`flex min-h-[64px] flex-1 flex-col items-center justify-center gap-0.5 pt-1 pb-2 text-sm font-semibold ${
               active ? "text-teal-700" : "text-gray-500 hover:text-teal-600"
             }`}
           >

@@ -10,7 +10,13 @@ import { NavBar } from "@/components/nav-bar";
 import { RekodEditor } from "@/components/rekod-editor";
 import type { ExtractionResult, Rekod } from "@/shared/types";
 
-export function SuntingClient({ id, userName }: { id: string; userName: string | null }) {
+export function SuntingClient({
+  id,
+  userName,
+}: {
+  id: string;
+  userName: string | null;
+}) {
   const router = useRouter();
   const { lang, t } = useLang();
   const [rekod, setRekod] = useState<Rekod | null>(null);
@@ -21,7 +27,8 @@ export function SuntingClient({ id, userName }: { id: string; userName: string |
   useEffect(() => {
     fetch(`/api/rekod/${id}`)
       .then(async (r) => {
-        if (!r.ok) throw new Error((await r.json())?.error?.message ?? t.failed);
+        if (!r.ok)
+          throw new Error((await r.json())?.error?.message ?? t.failed);
         return r.json();
       })
       .then((data: Rekod) => {
@@ -70,7 +77,9 @@ export function SuntingClient({ id, userName }: { id: string; userName: string |
   if (error && !rekod) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
-        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">{error}</div>
+        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">
+          {error}
+        </div>
       </div>
     );
   }
@@ -94,8 +103,16 @@ export function SuntingClient({ id, userName }: { id: string; userName: string |
           ← {t.jadualTitle}
         </button>
         <div className="flex items-center gap-3">
-          {userName && <span className="hidden text-sm text-gray-600 sm:inline">{userName}</span>}
-          <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="text-sm font-medium text-red-700">
+          {userName && (
+            <span className="hidden text-sm text-gray-600 sm:inline">
+              {userName}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/" })}
+            className="text-sm font-medium text-red-700"
+          >
             {t.logout}
           </button>
           <LangToggle />
@@ -103,12 +120,14 @@ export function SuntingClient({ id, userName }: { id: string; userName: string |
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
-        <h1 className="text-xl font-bold text-teal-900">
+        <h1 className="font-display text-2xl font-bold text-teal-900">
           ✏️ {t.suntingTitle} — {rekod.nama}
         </h1>
 
         {error && (
-          <p className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>
+          <p className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+            {error}
+          </p>
         )}
 
         <div className="mt-6 space-y-6">
@@ -118,7 +137,7 @@ export function SuntingClient({ id, userName }: { id: string; userName: string |
             type="button"
             disabled={saving}
             onClick={saveAndRegenerate}
-            className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 disabled:opacity-40"
+            className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
             {saving ? t.generating : t.simpanJana}
           </button>
