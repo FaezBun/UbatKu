@@ -12,6 +12,7 @@ export default function LoginPage() {
   const { t } = useLang();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -68,15 +69,25 @@ export default function LoginPage() {
             <label className="mb-1 block text-sm font-medium text-teal-900" htmlFor="password">
               {t.password}
             </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              className={inputCls}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div className="relative">
+              <input
+                id="password"
+                type={showPw ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                className={`${inputCls} pr-12`}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPw((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xl"
+                aria-label={showPw ? "Hide password" : "Show password"}
+              >
+                {showPw ? "🙈" : "👁️"}
+              </button>
+            </div>
           </div>
           <button
             type="submit"
