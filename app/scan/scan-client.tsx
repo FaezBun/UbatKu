@@ -10,16 +10,24 @@ import { signOut } from "next-auth/react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { NavBar } from "@/components/nav-bar";
 import { RekodEditor } from "@/components/rekod-editor";
+import { StepProgress } from "@/components/stepper";
 import { fileToCompressedBase64, type ImageData } from "@/lib/image";
 import { hintCls, inputCls, labelCls } from "@/lib/ui";
 import type { ExtractionResult, Rekod } from "@/shared/types";
 
 const DRAFT_KEY = "ubatku:scan-draft";
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const READ_TIMEOUT_MS = 90_000;
 
 export function ScanClient({ userName }: { userName: string | null }) {
   const router = useRouter();
   const { lang, t } = useLang();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+  // Ref guards: synchronous double-submit protection (button disabled is UI
+  // only — Enter key / rapid taps can still re-enter the handler).
+  const inFlightRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   const [nama, setNama] = useState("");
   const [pesakitNames, setPesakitNames] = useState<string[]>([]);
@@ -30,6 +38,17 @@ export function ScanClient({ userName }: { userName: string | null }) {
   const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [namaPrefilled, setNamaPrefilled] = useState(false);
+
+  // Elapsed-seconds counter during extraction — honest feedback instead of a
+  // fabricated progress percentage (NN/g: show real work / elapsed time).
+  useEffect(() => {
+    if (stage !== "reading") return;
+    setElapsed(0);
+    const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [stage]);
 
   // Restore draft + load existing patient names (once).
   useEffect(() => {
@@ -91,33 +110,58 @@ export function ScanClient({ userName }: { userName: string | null }) {
     setStage("pick");
     setError(null);
     setRestored(false);
+    setNamaPrefilled(false);
   };
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return;
     setError(null);
+    // accept is a hint only — validate type + size before any request.
+    // Empty type allowed through: iOS library files sometimes report "" and
+    // the canvas decode in fileToCompressedBase64 decides if it is readable.
+    if (
+      file.size === 0 ||
+      (!ALLOWED_TYPES.has(file.type) && file.type !== "")
+    ) {
+      setError(t.gambarTidakSah);
+      return;
+    }
     try {
       const data = await fileToCompressedBase64(file);
       if (data.imageBase64.length > 6_900_000) {
-        setError(
-          lang === "bm"
-            ? "Fail terlalu besar (maks ~5MB)."
-            : "File too large (max ~5MB).",
-        );
+        setError(t.failTerlaluBesar);
         return;
       }
       setImage(data);
       setStage("pick");
     } catch {
-      setError(t.failed);
+      setError(t.gambarTidakSah);
     }
   };
 
+  // Reset the input after handling so selecting the SAME file again still
+  // fires onChange (browsers skip duplicate selections otherwise).
+  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    await pickFile(file);
+  };
+
   const readLabel = async () => {
-    if (!image) return;
+    if (!image || inFlightRef.current) return;
+    inFlightRef.current = true;
+    const controller = new AbortController();
+    abortRef.current = controller;
     setStage("reading");
     setError(null);
     try {
+      // User-cancel + 90s timeout combined (AbortSignal.any when available).
+      const anySig = (
+        AbortSignal as { any?: (signals: AbortSignal[]) => AbortSignal }
+      ).any;
+      const signal = anySig
+        ? anySig([controller.signal, AbortSignal.timeout(READ_TIMEOUT_MS)])
+        : controller.signal;
       const res = await fetch("/api/extract", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -125,6 +169,7 @@ export function ScanClient({ userName }: { userName: string | null }) {
           imageBase64: image.imageBase64,
           mimeType: image.mimeType,
         }),
+        signal,
       });
       const data = await res.json();
       if (!res.ok) {
@@ -132,13 +177,30 @@ export function ScanClient({ userName }: { userName: string | null }) {
         setStage("pick");
         return;
       }
-      setExtraction(data as ExtractionResult);
+      const result = data as ExtractionResult;
+      setExtraction(result);
+      // Prefill the patient name from the card/label when the user has not
+      // typed one (transient field — the user reviews and can correct it).
+      if (!nama.trim() && result.temujanji?.namaPesakit) {
+        setNama(result.temujanji.namaPesakit);
+        setNamaPrefilled(true);
+      }
       setStage("review");
-    } catch {
-      setError(t.failed);
+    } catch (e) {
+      // Distinguish user cancel / timeout / network so the message tells the
+      // user what to DO, not what failed (no codes, no jargon).
+      const name = e instanceof DOMException ? e.name : "";
+      if (name === "AbortError") setError(t.dibatalkan);
+      else if (name === "TimeoutError") setError(t.terlaluLama);
+      else setError(t.masalahRangkaian);
       setStage("pick");
+    } finally {
+      inFlightRef.current = false;
+      abortRef.current = null;
     }
   };
+
+  const cancelReading = () => abortRef.current?.abort();
 
   const confirmAndGenerate = async () => {
     if (!extraction || !nama.trim()) {
@@ -215,6 +277,11 @@ export function ScanClient({ userName }: { userName: string | null }) {
         ))}
       </datalist>
       <p className={hintCls}>{t.pesakitAda}</p>
+      {namaPrefilled && (
+        <p className="mt-1 text-sm font-medium text-amber-800">
+          ✍️ {t.namaDariKad}
+        </p>
+      )}
     </div>
   );
 
@@ -250,6 +317,10 @@ export function ScanClient({ userName }: { userName: string | null }) {
           📷 {t.scanCta}
         </h1>
 
+        <StepProgress
+          current={stage === "pick" || stage === "reading" ? 1 : 2}
+        />
+
         {restored && stage === "review" && (
           <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-teal-300 bg-teal-100 p-3">
             <p className="text-sm text-teal-900">
@@ -277,50 +348,101 @@ export function ScanClient({ userName }: { userName: string | null }) {
           <div className="mt-6 space-y-5">
             {pesakitInput("nama")}
 
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-teal-400 bg-white px-4 py-8 text-center hover:bg-teal-50"
-            >
-              {image ? (
+            {image ? (
+              <div className="rounded-2xl border-2 border-teal-300 bg-white p-3">
                 <img
                   src={image.preview}
-                  alt="preview"
-                  className="max-h-48 rounded-lg"
+                  alt={t.altPreview}
+                  className="mx-auto max-h-48 rounded-lg"
                 />
-              ) : (
-                <span className="text-3xl">🖼️</span>
-              )}
-              <span className="text-base font-medium text-teal-900">
-                {image
-                  ? lang === "bm"
-                    ? "Tukar gambar"
-                    : "Change photo"
-                  : t.pickImage}
-              </span>
-              <span className="text-xs text-gray-500">{t.imageHint}</span>
-            </button>
+                <p className="mt-2 text-center text-base text-teal-900">
+                  {t.gambarSedia}
+                </p>
+              </div>
+            ) : (
+              <p className={hintCls}>{t.pickImage}</p>
+            )}
+
+            {/* Camera and gallery are separate actions: on Android 14+ a
+                capture-only input opens the camera without a library option,
+                and a plain input opens the photo picker without a camera —
+                only two inputs cover both (and desktop ignores capture). */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                disabled={stage === "reading"}
+                onClick={() => cameraRef.current?.click()}
+                className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                {t.ambilGambar}
+              </button>
+              <button
+                type="button"
+                disabled={stage === "reading"}
+                onClick={() => galleryRef.current?.click()}
+                className="w-full rounded-xl border-2 border-dashed border-teal-400 bg-white px-6 py-4 text-lg font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                {t.pilihGambar}
+              </button>
+            </div>
             <input
-              ref={fileRef}
+              ref={cameraRef}
               type="file"
               accept="image/jpeg,image/png,image/webp"
               capture="environment"
               className="hidden"
-              onChange={(e) => pickFile(e.target.files?.[0])}
+              onChange={onFileChange}
             />
+            <input
+              ref={galleryRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={onFileChange}
+            />
+            <p className={hintCls}>{t.imageHint}</p>
+
+            {stage === "reading" ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="rounded-xl border-2 border-teal-300 bg-white p-4"
+              >
+                <p className="text-lg font-semibold text-teal-900">
+                  {t.membacaLabel}{" "}
+                  <span className="tabular-nums text-gray-600">
+                    ({elapsed}s)
+                  </span>
+                </p>
+                {elapsed > 15 && (
+                  <p className="mt-1 text-base text-gray-600">
+                    {t.masihMembaca}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={cancelReading}
+                  className="mt-3 w-full rounded-xl border-2 border-amber-400 bg-amber-50 px-6 py-3 text-lg font-semibold text-amber-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+                >
+                  {t.batalkan}
+                </button>
+              </div>
+            ) : (
+              image && (
+                <button
+                  type="button"
+                  onClick={readLabel}
+                  className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                >
+                  {error ? t.cubaSemula : t.readLabel}
+                </button>
+              )
+            )}
 
             <button
               type="button"
-              disabled={!image || stage === "reading"}
-              onClick={readLabel}
-              className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-            >
-              {stage === "reading" ? t.reading : t.readLabel}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
+              disabled={stage === "reading"}
+              onClick={() => galleryRef.current?.click()}
               className="w-full rounded-xl border-2 border-amber-400 bg-amber-50 px-6 py-3 text-base font-semibold text-amber-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
             >
               {t.scanTemujanji}
@@ -329,6 +451,7 @@ export function ScanClient({ userName }: { userName: string | null }) {
             <div className="pt-1 text-center">
               <button
                 type="button"
+                disabled={stage === "reading"}
                 onClick={() => {
                   setExtraction({
                     items: [],

@@ -30,6 +30,13 @@ export interface Temujanji {
   klinik: string | null;
   doktor: string | null;
   nota: string | null;
+  /**
+   * Patient name as printed on the label/appointment card, if any.
+   * Transient: used by the scan flow to prefill the patient-name input;
+   * never persisted on Temujanji (the confirmed name is stored as
+   * Rekod.nama instead).
+   */
+  namaPesakit?: string | null;
 }
 
 /** Result of POST /api/extract — raw extraction draft, before user confirmation. */

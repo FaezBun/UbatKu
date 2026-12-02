@@ -31,12 +31,13 @@ Rules:
 - Understand local shorthand: 1x1 = once daily, 1x2 = twice daily, 2x1 = one tablet twice daily, b.d. = twice daily, t.d.s. = three times daily, p.c. = after meals, a.c. = before meals, "sebelum tidur" = night before sleep.
 - "masaCadangan" values: "pagi", "tengah hari", "petang", "malam".
 - "temujanji" (from an appointment card OR a MySejahtera screenshot):
-  {"tarikh":"YYYY-MM-DD","masa":"HH:MM","klinik":"","doktor":null,"nota":null}
+  {"tarikh":"YYYY-MM-DD","masa":"HH:MM","klinik":"","doktor":null,"nota":null,"namaPesakit":null}
   - "tarikh" is ALWAYS YYYY-MM-DD. Convert any shown format: "03 December 2026" or "03 Dec 2026" or "03/12/2026" or "03-12-2026" → "2026-12-03".
   - "masa" is 24-hour HH:MM. Convert "08:30 AM" → "08:30", "2:30 PM" → "14:30". If none shown, null.
   - "klinik": the clinic/facility name, e.g. "Klinik Kesihatan Merlimau" (MySejahtera shows it under "Health Facility"; use the name only, not the address).
   - "doktor": doctor name if present, else null.
-  - "nota": for MySejahtera screenshots include the patient name and service, e.g. "Nama: Muhammad ... · Perkhidmatan: Outpatient Treatment". For cards, any useful note, else null.
+  - "namaPesakit": the patient name EXACTLY as printed, if shown anywhere on the label, card or screenshot (e.g. under "Patient Name"). NEVER guess or construct a name; null if not shown. Titles like "BIN/BINTI" stay as printed.
+  - "nota": for MySejahtera screenshots include the service, e.g. "Perkhidmatan: Outpatient Treatment". For cards, any useful note, else null.
   - MySejahtera "Appointments" screens show: a date-time line like "03 December 2026, 08:30 AM", then "Patient Name", "Service", and "Health Facility" fields.
   - Medicine labels and appointment data may appear in the same image; extract both. A MySejahtera screenshot usually has NO medicines — set "items" to [].
 - If nothing readable is present, return {"items":[],"temujanji":null,"amaranKabur":["No readable text found in the image."]}.
@@ -75,11 +76,16 @@ pharmacist or doctor. You are not a medical advisor.`;
 function checkRateLimit(e: unknown): void {
   const status = (e as { status?: number })?.status;
   if (status === 429) {
-    throw new PipelineError("RATE_LIMITED", "ILMU rate limit reached — try again shortly.");
+    throw new PipelineError(
+      "RATE_LIMITED",
+      "ILMU rate limit reached — try again shortly.",
+    );
   }
 }
 
-function assignIds<T extends { id?: string }>(items: T[]): (T & { id: string })[] {
+function assignIds<T extends { id?: string }>(
+  items: T[],
+): (T & { id: string })[] {
   return items.map((item) => ({
     ...item,
     id: item.id && item.id.length > 0 ? item.id : crypto.randomUUID(),
@@ -139,7 +145,10 @@ export async function extractFromImage(
           role: "user",
           content: [
             { type: "image_url", image_url: { url: imageUrl } },
-            { type: "text", text: "Transcribe every piece of text visible in this image, line by line. Keep original spelling." },
+            {
+              type: "text",
+              text: "Transcribe every piece of text visible in this image, line by line. Keep original spelling.",
+            },
           ],
         },
       ],
@@ -150,7 +159,10 @@ export async function extractFromImage(
   }
 
   if (!transcribed.trim()) {
-    throw new PipelineError("OCR_GAGAL", "Could not read any text from the image. Try a sharper, well-lit photo.");
+    throw new PipelineError(
+      "OCR_GAGAL",
+      "Could not read any text from the image. Try a sharper, well-lit photo.",
+    );
   }
 
   try {
@@ -161,7 +173,10 @@ export async function extractFromImage(
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: EXTRACT_SYSTEM },
-        { role: "user", content: `Text transcribed from the label photo:\n\n${transcribed}\n\nExtract the data as JSON.` },
+        {
+          role: "user",
+          content: `Text transcribed from the label photo:\n\n${transcribed}\n\nExtract the data as JSON.`,
+        },
       ],
     });
     const parsed = extractionSchema.parse(
@@ -170,18 +185,24 @@ export async function extractFromImage(
     return normalize(parsed);
   } catch (e) {
     checkRateLimit(e);
-    throw new PipelineError("PARSE_GAGAL", "Could not structure the label data. Please enter the details manually.");
+    throw new PipelineError(
+      "PARSE_GAGAL",
+      "Could not structure the label data. Please enter the details manually.",
+    );
   }
 }
 
-function normalize(parsed: ReturnType<typeof extractionSchema.parse>): ExtractionResult {
+function normalize(
+  parsed: ReturnType<typeof extractionSchema.parse>,
+): ExtractionResult {
   const items = assignIds(parsed.items).map((item) => ({
     ...item,
     warnaBentuk: item.warnaBentuk ?? null,
     arahan: item.arahan ?? null,
     tempoh: item.tempoh ?? null,
   }));
-  const t = parsed.temujanji && parsed.temujanji.tarikh ? parsed.temujanji : null;
+  const t =
+    parsed.temujanji && parsed.temujanji.tarikh ? parsed.temujanji : null;
   const temujanji = t
     ? {
         tarikh: t.tarikh,
@@ -189,11 +210,14 @@ function normalize(parsed: ReturnType<typeof extractionSchema.parse>): Extractio
         klinik: t.klinik ?? null,
         doktor: t.doktor ?? null,
         nota: t.nota ?? null,
+        // Transient prefill field — not persisted (see shared/types.ts).
+        namaPesakit: t.namaPesakit?.trim() || null,
       }
     : null;
   const perluSemak =
     parsed.perluSemak ??
-    (items.some((i) => i.confidence === "low") || parsed.amaranKabur.length > 0);
+    (items.some((i) => i.confidence === "low") ||
+      parsed.amaranKabur.length > 0);
   return { items, temujanji, amaranKabur: parsed.amaranKabur, perluSemak };
 }
 
@@ -237,7 +261,9 @@ export async function analyzeExtraction(
       }
 
       // Slots: fall back to extraction ids by name; normalise nullish fields.
-      const idByNama = new Map(extraction.items.map((i) => [i.namaLabel, i.id]));
+      const idByNama = new Map(
+        extraction.items.map((i) => [i.namaLabel, i.id]),
+      );
       const jadualHarian = parsed.jadualHarian.map((s) => ({
         slot: s.slot,
         waktuCadangan: s.waktuCadangan,
@@ -260,7 +286,10 @@ export async function analyzeExtraction(
       checkRateLimit(e);
     }
   }
-  throw new PipelineError("PARSE_GAGAL", "Could not generate the schedule. Please try again.");
+  throw new PipelineError(
+    "PARSE_GAGAL",
+    "Could not generate the schedule. Please try again.",
+  );
 }
 
 /** Follow-up chat with schedule context (POST /api/ask, P1). */
@@ -287,6 +316,8 @@ export async function askQuestion(input: {
   });
   return (
     completion.choices[0]?.message?.content ??
-    (input.lang === "bm" ? "Maaf, tiada jawapan. Cuba tanya semula." : "Sorry, no answer. Please try again.")
+    (input.lang === "bm"
+      ? "Maaf, tiada jawapan. Cuba tanya semula."
+      : "Sorry, no answer. Please try again.")
   );
 }

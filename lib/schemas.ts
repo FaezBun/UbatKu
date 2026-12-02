@@ -22,6 +22,8 @@ export const temujanjiSchema = z.object({
   klinik: z.string().nullish(),
   doktor: z.string().nullish(),
   nota: z.string().nullish(),
+  // Transient prefill field — see shared/types.ts Temujanji.namaPesakit.
+  namaPesakit: z.string().nullish(),
 });
 
 export const extractionSchema = z.object({
