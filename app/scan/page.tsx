@@ -8,5 +8,10 @@ export const instant = false;
 export default async function ScanPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
-  return <ScanClient userName={session.user.name ?? null} />;
+  return (
+    <ScanClient
+      userName={session.user.name ?? null}
+      userId={session.user.id ?? null}
+    />
+  );
 }

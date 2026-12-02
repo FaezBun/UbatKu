@@ -3,11 +3,12 @@
 // UbatKu — edit a saved record: medicine items + appointment via the shared
 // RekodEditor, then regenerate the schedule (/api/analyze) and PATCH.
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 import { Pencil } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { RekodEditor } from "@/components/rekod-editor";
+import { reviewStatus } from "@/lib/review";
 import type { ExtractionResult, Rekod } from "@/shared/types";
 
 export function SuntingClient({
@@ -21,8 +22,10 @@ export function SuntingClient({
   const { lang, t } = useLang();
   const [rekod, setRekod] = useState<Rekod | null>(null);
   const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
+  const [acked, setAcked] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const saveRef = useRef(false);
 
   useEffect(() => {
     fetch(`/api/rekod/${id}`)
@@ -40,7 +43,23 @@ export function SuntingClient({
   }, [id]);
 
   const saveAndRegenerate = async () => {
-    if (!extraction) return;
+    if (!extraction || saveRef.current) return;
+    // FE-03 gate: regeneration also requires deliberate review of every
+    // medicine (name/dose/frequency) — same rule as the scan flow.
+    const st = reviewStatus(extraction, acked);
+    if (st.medsCount > 0 && (st.anyMissing || !st.allAcked)) {
+      setError(t.gateNeedReview);
+      return;
+    }
+    if (st.medsCount === 0 && !st.hasAppointment) {
+      setError(t.gateEmpty);
+      return;
+    }
+    if (st.hasAppointment && !st.appointmentDateValid) {
+      setError(t.gateApptDate);
+      return;
+    }
+    saveRef.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -71,6 +90,8 @@ export function SuntingClient({
     } catch (e) {
       setError(e instanceof Error ? e.message : t.failed);
       setSaving(false);
+    } finally {
+      saveRef.current = false;
     }
   };
 
@@ -130,13 +151,24 @@ export function SuntingClient({
         </h1>
 
         {error && (
-          <p className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+          <p
+            role="alert"
+            className="mt-4 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-base text-red-800"
+          >
             {error}
           </p>
         )}
 
         <div className="mt-6 space-y-6">
-          <RekodEditor extraction={extraction} onChange={setExtraction} />
+          <RekodEditor
+            extraction={extraction}
+            onChange={setExtraction}
+            acked={acked}
+            onAckChange={(key, value) =>
+              setAcked((prev) => ({ ...prev, [key]: value }))
+            }
+            disabled={saving}
+          />
 
           <button
             type="button"
