@@ -10,12 +10,42 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-atkinson);
   --font-display: var(--font-fraunces);
+
+  /* Aceternity signup-form input shadow (components/ui/input.tsx). */
+  --shadow-input:
+    0px 2px 3px -1px rgba(0, 0, 0, 0.1), 0px 1px 0px 0px rgba(25, 28, 33, 0.02),
+    0px 0px 0px 1px rgba(25, 28, 33, 0.08);
+
+  /* Aurora drift — teal washes (components/ui/aurora-background.tsx). */
+  --animate-aurora: aurora 40s linear infinite;
+  @keyframes aurora {
+    from {
+      background-position:
+        20% 30%,
+        80% 20%,
+        55% 85%;
+    }
+    to {
+      background-position:
+        320% 30%,
+        -140% 20%,
+        55% -185%;
+    }
+  }
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+  }
+}
+
+/* Respect users who prefer reduced motion: stop the aurora loop. */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-layer,
+  .aurora-layer::after {
+    animation: none !important;
   }
 }
 

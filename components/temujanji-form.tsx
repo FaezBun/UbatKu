@@ -4,6 +4,7 @@
 // camera → /api/extract → auto-fill for review. Saves via PATCH (no LLM cost
 // unless the card scan is used).
 import { useRef, useState } from "react";
+import { Calendar, Camera, X } from "lucide-react";
 import { fileToCompressedBase64 } from "@/lib/image";
 import { inputCls, labelCls } from "@/lib/ui";
 import { useLang } from "./lang-provider";
@@ -112,23 +113,28 @@ export function TemujanjiForm({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-teal-50 p-5 sm:rounded-2xl">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-teal-900">
-            📅 {t.temujanjiTitle}
+          <h2 className="font-display flex items-center gap-2 text-lg font-bold text-teal-900">
+            <Calendar
+              className="h-6 w-6 text-teal-700"
+              strokeWidth={2.5}
+              aria-hidden
+            />{" "}
+            {t.temujanjiTitle}
           </h2>
           <button
             type="button"
             onClick={onDone}
-            className="rounded-full border border-teal-300 bg-white px-3 py-1 text-sm font-semibold text-teal-800"
+            className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-teal-800/60 bg-white text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
             aria-label="Close"
           >
-            ✕
+            <X className="h-5 w-5" strokeWidth={2.5} aria-hidden />
           </button>
         </div>
 
         {error && (
-          <p className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+          <p className="mt-3 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-sm text-red-800">
             {error}
           </p>
         )}
@@ -139,7 +145,9 @@ export function TemujanjiForm({
           onClick={() => fileRef.current?.click()}
           className="mt-4 flex w-full flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-teal-400 bg-white px-4 py-5 text-center hover:bg-teal-100/50 disabled:opacity-40"
         >
-          <span className="text-2xl">📷</span>
+          <span className="text-2xl text-teal-700">
+            <Camera className="h-8 w-8" strokeWidth={2.5} aria-hidden />
+          </span>
           <span className="text-sm font-semibold text-teal-900">
             {busy === "scan" ? t.reading : t.imbasKad}
           </span>

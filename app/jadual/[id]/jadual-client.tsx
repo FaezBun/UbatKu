@@ -5,8 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
+import {
+  Calendar,
+  CircleCheck,
+  MessageCircle,
+  Pill,
+  Pencil,
+  Printer,
+  Trash2,
+  X,
+} from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
-import { NavBar } from "@/components/nav-bar";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { formatTarikh } from "@/lib/format";
 import { buildWhatsAppText } from "@/lib/whatsapp";
@@ -57,7 +66,7 @@ export function JadualClient({
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
-        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">
+        <div className="rounded-xl border-2 border-red-400 bg-red-50 p-4 text-red-800">
           {error}
         </div>
       </div>
@@ -93,8 +102,8 @@ export function JadualClient({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
-      <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3 print:hidden">
+    <div className="flex min-h-screen flex-col pb-20">
+      <header className="flex items-center justify-between border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
         <button
           type="button"
           onClick={() => router.push("/")}
@@ -120,13 +129,18 @@ export function JadualClient({
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
-        <h1 className="font-display text-2xl font-bold text-teal-900 sm:text-3xl">
-          💊 {rekod.nama}
+        <h1 className="font-display flex items-center gap-3 text-2xl font-bold text-teal-900 sm:text-3xl">
+          <Pill
+            className="h-8 w-8 text-teal-700"
+            strokeWidth={2.5}
+            aria-hidden
+          />{" "}
+          {rekod.nama}
         </h1>
         <p className="mt-1 text-base text-gray-600">{t.jadualTitle}</p>
 
         {rekod.jadual.jadualHarian.length === 0 ? (
-          <p className="mt-6 rounded-xl border border-teal-200 bg-white p-4 text-teal-900">
+          <p className="mt-6 rounded-xl border-2 border-teal-900/80 bg-white p-4 text-teal-900 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
             {lang === "bm"
               ? "Jadual belum dijana."
               : "Schedule not generated yet."}
@@ -136,7 +150,7 @@ export function JadualClient({
             {rekod.jadual.jadualHarian.map((slot, i) => (
               <li
                 key={i}
-                className="rounded-2xl border border-teal-200 bg-white p-5"
+                className="rounded-2xl border-2 border-teal-900/80 bg-white p-5 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]"
               >
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="font-display text-xl font-bold text-teal-900">
@@ -150,15 +164,19 @@ export function JadualClient({
                       type="button"
                       onClick={() => deleteSlot(i)}
                       title={t.buangSlot}
-                      className="rounded-full border border-red-200 px-2 py-0.5 text-xs font-semibold text-red-600 hover:bg-red-50 print:hidden"
+                      aria-label={t.buangSlot}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-red-400 text-red-600 hover:bg-red-50 print:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
                     >
-                      ✕
+                      <X className="h-5 w-5" strokeWidth={2.5} aria-hidden />
                     </button>
                   </div>
                 </div>
                 <ul className="mt-3 space-y-2">
                   {slot.ubat.map((u) => (
-                    <li key={u.id} className="rounded-lg bg-teal-50 px-4 py-3">
+                    <li
+                      key={u.id}
+                      className="rounded-lg border-2 border-teal-800/20 bg-teal-50 px-4 py-3"
+                    >
                       <p className="text-lg font-semibold text-teal-900">
                         {u.namaLabel}{" "}
                         <span className="tabular-nums text-gray-600">
@@ -176,8 +194,13 @@ export function JadualClient({
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-lg leading-relaxed text-teal-900">
-                  ✅ {slot.peringatan}
+                <p className="mt-3 flex items-start gap-2 text-lg leading-relaxed text-teal-900">
+                  <CircleCheck
+                    className="mt-1 h-6 w-6 shrink-0 text-teal-700"
+                    strokeWidth={2.5}
+                    aria-hidden
+                  />
+                  <span>{slot.peringatan}</span>
                 </p>
               </li>
             ))}
@@ -185,9 +208,14 @@ export function JadualClient({
         )}
 
         {rekod.extraction.temujanji?.tarikh && (
-          <section className="mt-6 rounded-2xl border border-teal-200 bg-white p-5">
-            <h2 className="font-display text-lg font-bold text-teal-900">
-              📅 {t.appointment}
+          <section className="mt-6 rounded-2xl border-2 border-teal-900/80 bg-white p-5 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
+            <h2 className="font-display flex items-center gap-2 text-lg font-bold text-teal-900">
+              <Calendar
+                className="h-6 w-6 text-teal-700"
+                strokeWidth={2.5}
+                aria-hidden
+              />{" "}
+              {t.appointment}
             </h2>
             <p className="tabular-nums mt-2 text-lg text-gray-800">
               {formatTarikh(rekod.extraction.temujanji.tarikh)}
@@ -216,38 +244,69 @@ export function JadualClient({
         <div className="mt-6 flex flex-wrap gap-3 print:hidden">
           <Link
             href={`/jadual/${id}/sunting`}
-            className="rounded-xl border border-teal-400 bg-white px-5 py-3 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
+            <Pencil className="inline h-5 w-5" strokeWidth={2.5} aria-hidden />{" "}
+            <Pencil
+              className="mr-1 inline h-5 w-5"
+              strokeWidth={2.5}
+              aria-hidden
+            />{" "}
             {t.suntingBtn}
           </Link>
           <button
             type="button"
             onClick={() => setShowTemujanji(true)}
-            className="rounded-xl bg-amber-500 px-5 py-3 text-base font-semibold text-white hover:bg-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
           >
+            <Calendar
+              className="inline h-5 w-5"
+              strokeWidth={2.5}
+              aria-hidden
+            />{" "}
+            <Calendar
+              className="mr-1 inline h-5 w-5"
+              strokeWidth={2.5}
+              aria-hidden
+            />{" "}
             {t.temujanjiBtn}
           </button>
           <a
             href={`https://wa.me/?text=${waText}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-xl bg-green-600 px-5 py-3 text-base font-semibold text-white hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="rounded-xl border-2 border-green-800 bg-green-600 px-5 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(22,101,52,0.4)] transition-transform hover:bg-green-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900"
           >
-            💬 {t.exportWa}
+            <MessageCircle
+              className="mr-1 inline h-5 w-5"
+              strokeWidth={2.5}
+              aria-hidden
+            />{" "}
+            {t.exportWa}
           </a>
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-xl border border-teal-400 bg-white px-5 py-3 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
-            🖨️ {t.print}
+            <Printer
+              className="mr-1 inline h-5 w-5"
+              strokeWidth={2.5}
+              aria-hidden
+            />{" "}
+            {t.print}
           </button>
           <button
             type="button"
             onClick={deleteRekod}
-            className="rounded-xl border border-red-300 bg-white px-5 py-3 text-base font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="rounded-xl border-2 border-red-800/80 bg-white px-5 py-3 text-base font-semibold text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
           >
-            🗑️ {t.delete}
+            <Trash2
+              className="mr-1 inline h-5 w-5"
+              strokeWidth={2.5}
+              aria-hidden
+            />{" "}
+            {t.delete}
           </button>
         </div>
       </main>
@@ -267,8 +326,6 @@ export function JadualClient({
           }}
         />
       )}
-
-      <NavBar />
     </div>
   );
 }

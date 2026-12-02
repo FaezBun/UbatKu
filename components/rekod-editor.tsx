@@ -6,6 +6,7 @@
 import type { ExtractionResult, Temujanji, UbatItem } from "@/shared/types";
 import { newId } from "@/lib/id";
 import { inputCls, labelCls } from "@/lib/ui";
+import { Calendar, TriangleAlert } from "lucide-react";
 import { useLang } from "./lang-provider";
 
 const SLOT_KEYS = ["pagi", "tengah hari", "petang", "malam"] as const;
@@ -89,14 +90,21 @@ export function RekodEditor({
       <h2 className="font-display text-xl font-bold text-teal-900">
         {t.reviewTitle}
       </h2>
-      <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+      <p className="rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-base text-amber-900">
         {t.mustReview}
       </p>
 
       {extraction.amaranKabur.length > 0 && (
-        <ul className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <ul className="space-y-1 rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-base text-amber-900">
           {extraction.amaranKabur.map((a, i) => (
-            <li key={i}>⚠ {a}</li>
+            <li key={i} className="flex items-start gap-2">
+              <TriangleAlert
+                className="mt-1 h-5 w-5 shrink-0 text-amber-600"
+                strokeWidth={2.5}
+                aria-hidden
+              />
+              <span>{a}</span>
+            </li>
           ))}
         </ul>
       )}
@@ -104,8 +112,10 @@ export function RekodEditor({
       {extraction.items.map((item, i) => (
         <div
           key={item.id}
-          className={`space-y-3 rounded-xl border bg-white p-4 ${
-            item.confidence === "low" ? "border-amber-400" : "border-teal-200"
+          className={`space-y-3 rounded-xl border-2 bg-white p-4 shadow-[3px_3px_0_0_rgba(19,78,74,0.1)] ${
+            item.confidence === "low"
+              ? "border-amber-500 bg-amber-50/60"
+              : "border-teal-800/70"
           }`}
         >
           {item.confidence === "low" && (
@@ -171,10 +181,10 @@ export function RekodEditor({
                   key={slot}
                   type="button"
                   onClick={() => toggleSlot(i, slot)}
-                  className={`rounded-full px-4 py-3 text-base font-medium ${
+                  className={`rounded-full border-2 px-4 py-3 text-base font-medium transition-transform active:translate-x-[1px] active:translate-y-[1px] ${
                     item.masaCadangan.includes(slot)
-                      ? "bg-teal-600 text-white"
-                      : "border border-teal-300 bg-white text-teal-800"
+                      ? "border-teal-800 bg-teal-600 text-white shadow-[2px_2px_0_0_rgba(19,78,74,0.4)]"
+                      : "border-teal-800/70 bg-white text-teal-900"
                   }`}
                 >
                   {t.slots[slot] ?? slot}
@@ -194,16 +204,21 @@ export function RekodEditor({
 
       <button
         type="button"
-        className="w-full rounded-xl border-2 border-dashed border-teal-400 bg-white px-4 py-3 text-sm font-medium text-teal-800"
+        className="w-full rounded-xl border-2 border-dashed border-teal-700 bg-white px-4 py-3 text-base font-medium text-teal-900"
         onClick={addItem}
       >
         {t.addUbat}
       </button>
 
-      <div className="space-y-3 rounded-xl border border-teal-200 bg-white p-4">
+      <div className="space-y-3 rounded-xl border-2 border-teal-800/70 bg-white p-4 shadow-[3px_3px_0_0_rgba(19,78,74,0.1)]">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-lg font-bold text-teal-900">
-            📅 {t.temujanjiTitle}
+          <h3 className="font-display flex items-center gap-2 text-lg font-bold text-teal-900">
+            <Calendar
+              className="h-5 w-5 text-teal-700"
+              strokeWidth={2.5}
+              aria-hidden
+            />{" "}
+            {t.temujanjiTitle}
           </h3>
           {extraction.temujanji && (
             <button

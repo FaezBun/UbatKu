@@ -7,8 +7,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
+import { Calendar, Camera, ImagePlus, Pencil } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
-import { NavBar } from "@/components/nav-bar";
 import { RekodEditor } from "@/components/rekod-editor";
 import { StepProgress } from "@/components/stepper";
 import { fileToCompressedBase64, type ImageData } from "@/lib/image";
@@ -279,15 +279,20 @@ export function ScanClient({ userName }: { userName: string | null }) {
       <p className={hintCls}>{t.pesakitAda}</p>
       {namaPrefilled && (
         <p className="mt-1 text-sm font-medium text-amber-800">
-          ✍️ {t.namaDariKad}
+          <Pencil
+            className="mr-1 inline h-4 w-4"
+            strokeWidth={2.5}
+            aria-hidden
+          />{" "}
+          {t.namaDariKad}
         </p>
       )}
     </div>
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
-      <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3">
+    <div className="flex min-h-screen flex-col pb-20">
+      <header className="flex items-center justify-between border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3">
         <button
           type="button"
           onClick={() => router.push("/")}
@@ -313,8 +318,13 @@ export function ScanClient({ userName }: { userName: string | null }) {
       </header>
 
       <main className="mx-auto w-full max-w-2xl px-5 py-6">
-        <h1 className="font-display text-2xl font-bold text-teal-900">
-          📷 {t.scanCta}
+        <h1 className="font-display flex items-center gap-3 text-2xl font-bold text-teal-900">
+          <Camera
+            className="h-8 w-8 text-teal-700"
+            strokeWidth={2.5}
+            aria-hidden
+          />{" "}
+          {t.scanCta}
         </h1>
 
         <StepProgress
@@ -322,7 +332,7 @@ export function ScanClient({ userName }: { userName: string | null }) {
         />
 
         {restored && stage === "review" && (
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-teal-300 bg-teal-100 p-3">
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border-2 border-teal-800/60 bg-teal-100 p-3">
             <p className="text-sm text-teal-900">
               {lang === "bm"
                 ? "Draf anda dipulihkan — data anda selamat."
@@ -339,7 +349,7 @@ export function ScanClient({ userName }: { userName: string | null }) {
         )}
 
         {error && (
-          <p className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+          <p className="mt-4 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-sm text-red-800">
             {error}
           </p>
         )}
@@ -349,7 +359,7 @@ export function ScanClient({ userName }: { userName: string | null }) {
             {pesakitInput("nama")}
 
             {image ? (
-              <div className="rounded-2xl border-2 border-teal-300 bg-white p-3">
+              <div className="rounded-2xl border-2 border-teal-900/80 bg-white p-3 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
                 <img
                   src={image.preview}
                   alt={t.altPreview}
@@ -372,16 +382,26 @@ export function ScanClient({ userName }: { userName: string | null }) {
                 type="button"
                 disabled={stage === "reading"}
                 onClick={() => cameraRef.current?.click()}
-                className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="w-full rounded-xl border-2 border-teal-800 bg-teal-600 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
+                <Camera
+                  className="inline h-6 w-6"
+                  strokeWidth={2.5}
+                  aria-hidden
+                />{" "}
                 {t.ambilGambar}
               </button>
               <button
                 type="button"
                 disabled={stage === "reading"}
                 onClick={() => galleryRef.current?.click()}
-                className="w-full rounded-xl border-2 border-dashed border-teal-400 bg-white px-6 py-4 text-lg font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="w-full rounded-xl border-2 border-dashed border-teal-700 bg-white px-6 py-4 text-lg font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
+                <ImagePlus
+                  className="inline h-6 w-6"
+                  strokeWidth={2.5}
+                  aria-hidden
+                />{" "}
                 {t.pilihGambar}
               </button>
             </div>
@@ -406,7 +426,7 @@ export function ScanClient({ userName }: { userName: string | null }) {
               <div
                 role="status"
                 aria-live="polite"
-                className="rounded-xl border-2 border-teal-300 bg-white p-4"
+                className="rounded-xl border-2 border-teal-900/80 bg-white p-4 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]"
               >
                 <p className="text-lg font-semibold text-teal-900">
                   {t.membacaLabel}{" "}
@@ -432,7 +452,7 @@ export function ScanClient({ userName }: { userName: string | null }) {
                 <button
                   type="button"
                   onClick={readLabel}
-                  className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-600 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   {error ? t.cubaSemula : t.readLabel}
                 </button>
@@ -443,8 +463,13 @@ export function ScanClient({ userName }: { userName: string | null }) {
               type="button"
               disabled={stage === "reading"}
               onClick={() => galleryRef.current?.click()}
-              className="w-full rounded-xl border-2 border-amber-400 bg-amber-50 px-6 py-3 text-base font-semibold text-amber-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+              className="w-full rounded-xl border-2 border-amber-600 bg-amber-50 px-6 py-3 text-base font-semibold text-amber-900 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
             >
+              <Calendar
+                className="inline h-5 w-5"
+                strokeWidth={2.5}
+                aria-hidden
+              />{" "}
               {t.scanTemujanji}
             </button>
 
@@ -462,8 +487,13 @@ export function ScanClient({ userName }: { userName: string | null }) {
                   setStage("review");
                   setError(null);
                 }}
-                className="w-full rounded-xl border-2 border-teal-400 bg-white px-6 py-3 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="w-full rounded-xl border-2 border-teal-800 bg-white px-6 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
+                <Pencil
+                  className="inline h-5 w-5"
+                  strokeWidth={2.5}
+                  aria-hidden
+                />{" "}
                 {t.isiManual}
               </button>
               <p className="mt-2 text-sm text-gray-500">{t.manualHint}</p>
@@ -496,8 +526,6 @@ export function ScanClient({ userName }: { userName: string | null }) {
           )
         )}
       </main>
-
-      <NavBar />
     </div>
   );
 }

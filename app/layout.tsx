@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible_Next, Fraunces } from "next/font/google";
 import "./globals.css";
+import { MotionConfig } from "motion/react";
 import { SessionProvider } from "next-auth/react";
 import { LangProvider } from "@/components/lang-provider";
+import { NavBar } from "@/components/nav-bar";
+import { AuroraBackground } from "@/components/ui/aurora-background";
 
 // FE-01 typography: body = Atkinson Hyperlegible Next (Braille Institute —
 // designed for low-vision letter distinction, slashed zero, tabular figures),
@@ -39,9 +42,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${atkinson.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <SessionProvider>
-          <LangProvider>{children}</LangProvider>
-        </SessionProvider>
+        {/* reducedMotion="user" — Motion animations (nav slider, input glow)
+            are disabled for users who prefer reduced motion. */}
+        <MotionConfig reducedMotion="user">
+          <AuroraBackground>
+            <SessionProvider>
+              <LangProvider>
+                {children}
+                {/* Rendered once here so route changes keep the component
+                    mounted — the nav pill slides instead of jumping. */}
+                <NavBar />
+              </LangProvider>
+            </SessionProvider>
+          </AuroraBackground>
+        </MotionConfig>
       </body>
     </html>
   );

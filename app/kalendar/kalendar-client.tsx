@@ -4,8 +4,8 @@
 // Daily recurring schedule shown on every day; the clinic appointment day is
 // highlighted. Tap a day to see that day's full schedule.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Calendar, CircleCheck, Pill, Star } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
-import { NavBar } from "@/components/nav-bar";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { formatTarikh } from "@/lib/format";
 import { inputCls } from "@/lib/ui";
@@ -68,10 +68,15 @@ export function KalendarClient() {
   const isToday = selectedDay === isoDate(new Date());
 
   return (
-    <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
-      <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3 print:hidden">
-        <h1 className="font-display text-xl font-bold text-teal-900">
-          📅 {t.kalendarTitle}
+    <div className="flex min-h-screen flex-col pb-20">
+      <header className="flex items-center justify-between border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
+        <h1 className="font-display flex items-center gap-2 text-xl font-bold text-teal-900">
+          <Calendar
+            className="h-6 w-6 text-teal-700"
+            strokeWidth={2.5}
+            aria-hidden
+          />{" "}
+          {t.kalendarTitle}
         </h1>
         <LangToggle />
       </header>
@@ -108,14 +113,6 @@ export function KalendarClient() {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => setShowTemujanji(true)}
-              className="mb-4 w-full rounded-xl bg-amber-500 px-5 py-3 text-base font-semibold text-white hover:bg-amber-600"
-            >
-              {t.temujanjiBtn}
-            </button>
-
             {/* Month header */}
             <div className="mb-3 flex items-center justify-between">
               <button
@@ -125,7 +122,7 @@ export function KalendarClient() {
                     new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1),
                   )
                 }
-                className="rounded-lg border border-teal-300 bg-white px-4 py-2 text-lg font-bold text-teal-800"
+                className="rounded-lg border-2 border-teal-800/60 bg-white px-4 py-2 text-lg font-bold text-teal-800"
                 aria-label="Previous month"
               >
                 ‹
@@ -140,7 +137,7 @@ export function KalendarClient() {
                     new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1),
                   )
                 }
-                className="rounded-lg border border-teal-300 bg-white px-4 py-2 text-lg font-bold text-teal-800"
+                className="rounded-lg border-2 border-teal-800/60 bg-white px-4 py-2 text-lg font-bold text-teal-800"
                 aria-label="Next month"
               >
                 ›
@@ -169,45 +166,91 @@ export function KalendarClient() {
                     onClick={() => setSelectedDay(iso)}
                     className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg border text-sm ${
                       selected
-                        ? "border-teal-600 bg-teal-600 text-white"
-                        : today
-                          ? "border-teal-400 bg-teal-100 text-teal-900"
-                          : "border-teal-200 bg-white text-gray-800"
+                        ? "border-2 border-teal-800 bg-teal-600 text-white"
+                        : hasTemujanji
+                          ? "border-2 border-amber-600 bg-amber-200 text-amber-950"
+                          : today
+                            ? "border-2 border-teal-700 bg-teal-100 text-teal-900"
+                            : "border-2 border-teal-800/20 bg-white text-gray-800"
                     }`}
                   >
                     <span className="font-semibold">{d.getDate()}</span>
                     <span className="text-[11px] leading-tight">
-                      {hasTemujanji ? "📅" : ubatPerDay > 0 ? "💊" : ""}
+                      {hasTemujanji ? (
+                        <Calendar
+                          className="mx-auto h-3.5 w-3.5"
+                          strokeWidth={2.5}
+                          aria-hidden
+                        />
+                      ) : ubatPerDay > 0 ? (
+                        <Pill
+                          className="mx-auto h-3.5 w-3.5"
+                          strokeWidth={2.5}
+                          aria-hidden
+                        />
+                      ) : null}
                     </span>
                   </button>
                 );
               })}
             </div>
 
+            {/* Appointment — between the calendar grid and the day details */}
+            <button
+              type="button"
+              onClick={() => setShowTemujanji(true)}
+              className="mt-4 w-full rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+            >
+              <Calendar
+                className="mr-2 inline h-5 w-5"
+                strokeWidth={2.5}
+                aria-hidden
+              />
+              {t.temujanjiBtn}
+            </button>
+
             {/* Selected day schedule */}
-            <section className="mt-6 rounded-2xl border border-teal-200 bg-white p-5">
-              <h3 className="tabular-nums font-display text-lg font-bold text-teal-900">
-                {isToday ? "⭐ " : ""}
+            <section className="mt-6 rounded-2xl border-2 border-teal-900/80 bg-white p-5 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
+              <h3 className="tabular-nums font-display flex flex-wrap items-center gap-1 text-lg font-bold text-teal-900">
+                {isToday ? (
+                  <Star
+                    className="h-5 w-5 fill-amber-400 text-amber-500"
+                    aria-hidden
+                  />
+                ) : null}
                 {selectedDate.getDate()} {t.months[selectedDate.getMonth()]}{" "}
                 {selectedDate.getFullYear()}
               </h3>
-              <p className="mt-1 text-sm text-gray-500">
-                {ubatPerDay > 0
-                  ? `💊 ${ubatPerDay} ${t.medicine.toLowerCase()} · ${t.setiapHari}`
-                  : "—"}
+              <p className="mt-1 flex items-center gap-1 text-sm text-gray-600">
+                {ubatPerDay > 0 ? (
+                  <>
+                    <Pill className="h-4 w-4 text-teal-700" aria-hidden />
+                    <span className="tabular-nums">
+                      {" "}
+                      {ubatPerDay} {t.medicine.toLowerCase()} · {t.setiapHari}
+                    </span>
+                  </>
+                ) : (
+                  "—"
+                )}
               </p>
 
               {hasTemujanjiOn(selectedDay, temujanji) && (
-                <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
-                  <p className="text-sm font-semibold text-amber-900">
+                <div className="mt-3 rounded-lg border-2 border-amber-600 bg-amber-200 p-3 shadow-[3px_3px_0_0_rgba(120,53,15,0.25)]">
+                  <p className="flex items-center gap-2 text-base font-bold text-amber-900">
+                    <Calendar
+                      className="h-5 w-5 shrink-0 text-amber-800"
+                      strokeWidth={2.5}
+                      aria-hidden
+                    />
                     {t.temujanjiHariIni}
                   </p>
-                  <p className="text-sm text-amber-800">
+                  <p className="tabular-nums mt-1 text-sm font-medium text-amber-900">
                     {temujanji?.masa ? `${temujanji.masa} · ` : ""}
                     {formatTarikh(temujanji?.tarikh)} · {temujanji?.klinik}
                     {temujanji?.doktor ? ` (${temujanji.doktor})` : ""}
                   </p>
-                  <p className="mt-1 text-xs font-medium text-amber-700">
+                  <p className="mt-1 text-sm font-semibold text-amber-800">
                     {t.jumpaDoktor}
                   </p>
                 </div>
@@ -215,7 +258,10 @@ export function KalendarClient() {
 
               <ol className="mt-4 space-y-3">
                 {rekod.jadual.jadualHarian.map((slot, i) => (
-                  <li key={i} className="rounded-lg bg-teal-50 p-3">
+                  <li
+                    key={i}
+                    className="rounded-lg border-2 border-teal-800/20 bg-teal-50 p-3"
+                  >
                     <p className="text-base font-bold text-teal-900">
                       {slot.slot}
                       <span className="ml-2 text-xs font-normal text-gray-600">
@@ -231,8 +277,12 @@ export function KalendarClient() {
                       ))}
                     </ul>
                     {slot.peringatan && (
-                      <p className="mt-1 text-sm text-teal-800">
-                        ✅ {slot.peringatan}
+                      <p className="mt-1 flex items-start gap-1.5 text-sm text-teal-800">
+                        <CircleCheck
+                          className="mt-0.5 h-4 w-4 shrink-0 text-teal-700"
+                          aria-hidden
+                        />
+                        <span>{slot.peringatan}</span>
                       </p>
                     )}
                   </li>
@@ -252,8 +302,6 @@ export function KalendarClient() {
           }}
         />
       )}
-
-      <NavBar />
     </div>
   );
 }

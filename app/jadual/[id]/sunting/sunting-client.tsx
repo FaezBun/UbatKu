@@ -5,8 +5,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
+import { Pencil } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
-import { NavBar } from "@/components/nav-bar";
 import { RekodEditor } from "@/components/rekod-editor";
 import type { ExtractionResult, Rekod } from "@/shared/types";
 
@@ -77,7 +77,7 @@ export function SuntingClient({
   if (error && !rekod) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
-        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">
+        <div className="rounded-xl border-2 border-red-400 bg-red-50 p-4 text-red-800">
           {error}
         </div>
       </div>
@@ -93,8 +93,8 @@ export function SuntingClient({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
-      <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3">
+    <div className="flex min-h-screen flex-col pb-20">
+      <header className="flex items-center justify-between border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3">
         <button
           type="button"
           onClick={() => router.push(`/jadual/${id}`)}
@@ -120,8 +120,13 @@ export function SuntingClient({
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
-        <h1 className="font-display text-2xl font-bold text-teal-900">
-          ✏️ {t.suntingTitle} — {rekod.nama}
+        <h1 className="font-display flex items-center gap-3 text-2xl font-bold text-teal-900">
+          <Pencil
+            className="h-7 w-7 text-teal-700"
+            strokeWidth={2.5}
+            aria-hidden
+          />{" "}
+          {t.suntingTitle} — {rekod.nama}
         </h1>
 
         {error && (
@@ -137,14 +142,12 @@ export function SuntingClient({
             type="button"
             disabled={saving}
             onClick={saveAndRegenerate}
-            className="w-full rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white hover:bg-teal-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="w-full rounded-xl border-2 border-teal-800 bg-teal-600 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
             {saving ? t.generating : t.simpanJana}
           </button>
         </div>
       </main>
-
-      <NavBar />
     </div>
   );
 }

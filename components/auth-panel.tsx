@@ -1,0 +1,245 @@
+"use client";
+
+// UbatKu — unified auth panel for the logged-out landing page.
+// One narrow form column (max 420px) that switches in place between
+// Log Masuk and Daftar Akaun via a segmented control, per the reference
+// layout. Handlers are the exact existing ones (signIn credentials +
+// POST /api/signup → signIn) — no backend or contract changes.
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
+import { CircleAlert, Eye, EyeOff } from "lucide-react";
+import { useLang } from "@/components/lang-provider";
+import { BottomGradient, LabelInputContainer } from "@/components/ui/auth-bits";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export type AuthMode = "login" | "signup";
+
+export function AuthPanel({
+  initialMode = "login",
+}: {
+  initialMode?: AuthMode;
+}) {
+  const router = useRouter();
+  const { t } = useLang();
+
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Open registration directly when arriving from /signup (?mode=signup).
+  useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get("mode");
+    if (param === "signup") setMode("signup");
+  }, []);
+
+  const switchMode = (next: AuthMode) => {
+    if (busy) return;
+    setMode(next);
+    setError(null);
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (mode === "signup") {
+        const res = await fetch("/api/signup", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name, email, password }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => null);
+          setError(data?.error?.message ?? t.failed);
+          setBusy(false);
+          return;
+        }
+      }
+      const login = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+      if (login?.error) {
+        setError(
+          mode === "signup"
+            ? t.signupOk + " " + t.invalidCreds
+            : t.invalidCreds,
+        );
+        setBusy(false);
+        return;
+      }
+      router.push("/");
+      router.refresh();
+    } catch {
+      setError(t.failed);
+      setBusy(false);
+    }
+  };
+
+  const tabBase =
+    "rounded-lg py-2.5 text-center text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700";
+
+  return (
+    <div className="shadow-input mx-auto w-full max-w-[420px] rounded-2xl bg-white p-6 sm:p-8">
+      {/* 1. Heading */}
+      <h1 className="font-display text-2xl font-bold text-teal-900 sm:text-3xl">
+        {mode === "login" ? t.selamatKembali : t.ciptaAkaun}
+      </h1>
+      {/* 2. Supporting sentence */}
+      <p className="mt-2 text-base leading-relaxed text-gray-600">
+        {mode === "login" ? t.loginSupport : t.signupSupport}
+      </p>
+
+      {/* 3. Segmented control */}
+      <div
+        role="tablist"
+        aria-label={t.loginTitle + " / " + t.signupTitle}
+        className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "login"}
+          onClick={() => switchMode("login")}
+          className={`${tabBase} ${
+            mode === "login"
+              ? "bg-white font-semibold text-teal-900 shadow-sm"
+              : "font-medium text-gray-500 hover:text-gray-700"
+          }`}
+        >
+          {t.loginTitle}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "signup"}
+          onClick={() => switchMode("signup")}
+          className={`${tabBase} ${
+            mode === "signup"
+              ? "bg-white font-semibold text-teal-900 shadow-sm"
+              : "font-medium text-gray-500 hover:text-gray-700"
+          }`}
+        >
+          {t.signupTitle}
+        </button>
+      </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-base text-red-800"
+        >
+          {error}
+        </p>
+      )}
+
+      {/* 4. Fields for the selected mode */}
+      <form onSubmit={submit} className="mt-6 space-y-5">
+        {mode === "signup" && (
+          <LabelInputContainer>
+            <Label htmlFor="auth-name">{t.namaPenuh}</Label>
+            <Input
+              id="auth-name"
+              name="name"
+              type="text"
+              autoComplete="name"
+              required
+              placeholder={t.phName}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </LabelInputContainer>
+        )}
+
+        <LabelInputContainer>
+          <Label htmlFor="auth-email">{t.email}</Label>
+          <Input
+            id="auth-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder={t.phEmail}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </LabelInputContainer>
+
+        <LabelInputContainer>
+          <Label htmlFor="auth-password">{t.password}</Label>
+          <div className="relative">
+            <Input
+              id="auth-password"
+              name="password"
+              type={showPw ? "text" : "password"}
+              autoComplete={
+                mode === "signup" ? "new-password" : "current-password"
+              }
+              minLength={mode === "signup" ? 8 : undefined}
+              required
+              className="pr-12"
+              placeholder={t.phPw}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPw((v) => !v)}
+              className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              aria-label={showPw ? "Hide password" : "Show password"}
+            >
+              {showPw ? (
+                <EyeOff className="h-5 w-5" aria-hidden />
+              ) : (
+                <Eye className="h-5 w-5" aria-hidden />
+              )}
+            </button>
+          </div>
+          {mode === "signup" && (
+            <p className="flex items-center gap-1.5 text-sm text-gray-500">
+              <CircleAlert className="h-4 w-4 shrink-0" aria-hidden />
+              {t.pwHint}
+            </p>
+          )}
+        </LabelInputContainer>
+
+        {/* 5. Primary submit */}
+        <button
+          type="submit"
+          disabled={busy}
+          className="group/btn relative block h-12 w-full rounded-md border-2 border-teal-800 bg-teal-600 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+        >
+          {busy ? "…" : mode === "login" ? t.loginBtn : t.signupBtn}
+          <BottomGradient />
+        </button>
+      </form>
+
+      {/* 6. Placeholder for a future alternative sign-in option —
+          deliberately non-interactive and visibly unavailable. */}
+      <div
+        aria-disabled="true"
+        className="mt-6 rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-3 text-center"
+      >
+        <p className="text-base font-medium text-gray-400">
+          {t.logMasukLain} — {t.akanDatang}
+        </p>
+      </div>
+
+      {/* 7. Quiet demo-account section (login mode only). */}
+      {mode === "login" && (
+        <p className="mt-6 border-t border-gray-200 pt-4 text-center text-sm leading-relaxed text-gray-600">
+          {t.demoHint}
+        </p>
+      )}
+    </div>
+  );
+}

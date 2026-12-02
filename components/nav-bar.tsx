@@ -1,37 +1,68 @@
 "use client";
 
 // UbatKu — bottom navigation (Utama / Imbas / Kalendar).
-// Elderly-friendly: large touch targets, fixed to the bottom on phones.
+// Rendered ONCE from the root layout so it never unmounts during route
+// changes — that persistence is what lets the Motion layoutId pill SLIDE
+// between tabs instead of jumping (a per-page NavBar remounts and loses
+// the animation). Hidden on the auth pages. Elderly-friendly: 64px targets,
+// 24px icons at 2.5 stroke, aria-current="page", MotionConfig
+// reducedMotion="user" (app layout) disables the slide for reduced motion.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
+import { Calendar, Camera, House } from "lucide-react";
 import { useLang } from "./lang-provider";
+
+const HIDDEN_ROUTES = ["/login", "/signup"];
 
 export function NavBar() {
   const pathname = usePathname();
-  const { t } = useLang();
+  const { lang, t } = useLang();
+
+  if (HIDDEN_ROUTES.includes(pathname)) return null;
 
   const items = [
-    { href: "/", icon: "🏠", label: t.navHome },
-    { href: "/scan", icon: "📷", label: t.navScan },
-    { href: "/kalendar", icon: "📅", label: t.navKalendar },
+    { href: "/", icon: House, label: t.navHome },
+    { href: "/scan", icon: Camera, label: t.navScan },
+    { href: "/kalendar", icon: Calendar, label: t.navKalendar },
   ];
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-teal-200 bg-white shadow-[0_-2px_8px_rgba(0,0,0,0.06)] print:hidden">
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t-2 border-teal-900/15 bg-white/95 shadow-[0_-2px_8px_rgba(0,0,0,0.06)] backdrop-blur print:hidden"
+      aria-label={lang === "bm" ? "Navigasi utama" : "Main navigation"}
+    >
       {items.map((item) => {
         const active = pathname === item.href;
+        const Icon = item.icon;
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`flex min-h-[64px] flex-1 flex-col items-center justify-center gap-0.5 pt-1 pb-2 text-sm font-semibold ${
-              active ? "text-teal-700" : "text-gray-500 hover:text-teal-600"
-            }`}
+            aria-current={active ? "page" : undefined}
+            className="relative flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1 pb-2 pt-2 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-teal-900"
           >
-            <span className="text-2xl" aria-hidden>
-              {item.icon}
+            {active && (
+              <motion.span
+                layoutId="nav-active-pill"
+                transition={{ type: "spring", bounce: 0.25, duration: 0.5 }}
+                className="absolute inset-1 rounded-xl bg-teal-100"
+                aria-hidden
+              />
+            )}
+            <Icon
+              className="relative z-10 h-7 w-7"
+              strokeWidth={active ? 2.5 : 2}
+              aria-hidden
+              color={active ? "#115e59" : "#6b7280"}
+            />
+            <span
+              className={`relative z-10 text-sm font-semibold ${
+                active ? "text-teal-900" : "text-gray-500"
+              }`}
+            >
+              {item.label}
             </span>
-            {item.label}
           </Link>
         );
       })}

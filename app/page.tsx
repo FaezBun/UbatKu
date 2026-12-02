@@ -1,13 +1,15 @@
 "use client";
 
 // UbatKu — home: saved records list + scan CTA (simple version, session-aware).
+// Logged-out visitors get the unified AuthPanel (Log Masuk / Daftar Akaun)
+// instead of the old cramped CTA block.
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { Camera, Pill } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
-import { NavBar } from "@/components/nav-bar";
-import { LiquidGlass } from "@/components/ui/liquid-glass";
+import { AuthPanel } from "@/components/auth-panel";
 import { formatTarikh } from "@/lib/format";
 import type { Rekod } from "@/shared/types";
 
@@ -30,10 +32,14 @@ export default function Home() {
   }, [loggedIn]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-teal-50 pb-20">
-      <header className="flex items-center justify-between border-b border-teal-200 bg-white px-5 py-3 print:hidden">
+    <div className="flex min-h-screen flex-col pb-20">
+      <header className="flex items-center justify-between border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
         <div className="flex items-center gap-2">
-          <span className="text-2xl">💊</span>
+          <Pill
+            className="h-7 w-7 text-teal-700"
+            strokeWidth={2.5}
+            aria-hidden
+          />
           <span className="text-lg font-bold text-teal-900">UbatKu</span>
         </div>
         <div className="flex items-center gap-3">
@@ -50,14 +56,7 @@ export default function Home() {
                 {t.logout}
               </button>
             </>
-          ) : (
-            <Link
-              href="/login"
-              className="text-sm font-semibold text-teal-700 hover:underline"
-            >
-              {t.loginTitle}
-            </Link>
-          )}
+          ) : null}
           <LangToggle />
         </div>
       </header>
@@ -73,7 +72,12 @@ export default function Home() {
               href="/scan"
               className="mt-6 block rounded-2xl bg-teal-600 px-6 py-5 text-center text-lg font-semibold text-white shadow hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
             >
-              📷 {t.scanCta}
+              <Camera
+                className="mr-2 inline h-6 w-6"
+                strokeWidth={2.5}
+                aria-hidden
+              />{" "}
+              {t.scanCta}
             </Link>
 
             <section className="mt-10">
@@ -116,42 +120,10 @@ export default function Home() {
             </section>
           </>
         ) : (
-          <div className="relative mt-4">
-            {/* Soft backdrop shapes (app palette) for the glass to refract. */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -inset-8 sm:-inset-12"
-            >
-              <div className="absolute left-[-8%] top-[-4%] h-44 w-44 rounded-full bg-teal-300/70 blur-2xl" />
-              <div className="absolute right-[-10%] top-[12%] h-36 w-36 rounded-full bg-amber-300/60 blur-2xl" />
-              <div className="absolute bottom-[-12%] left-[32%] h-40 w-52 rounded-full bg-teal-200/60 blur-2xl" />
-            </div>
-
-            <LiquidGlass radius={28} contentClassName="p-6 sm:p-8">
-              <h1 className="font-display text-2xl font-bold text-teal-900 sm:text-3xl">
-                {t.tagline}
-              </h1>
-              <p className="text-lg leading-relaxed text-teal-900">
-                {t.loginRequired}
-              </p>
-              <div className="flex gap-3">
-                <Link
-                  href="/login"
-                  className="flex-1 rounded-xl bg-teal-600 px-6 py-4 text-center text-lg font-semibold text-white hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                >
-                  {t.loginTitle}
-                </Link>
-                <Link
-                  href="/signup"
-                  className="flex-1 rounded-xl border border-teal-400 bg-white/90 px-6 py-4 text-center text-lg font-semibold text-teal-800 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                >
-                  {t.signupTitle}
-                </Link>
-              </div>
-              <p className="rounded-lg border border-teal-200 bg-white/90 p-3 text-center text-base text-gray-700">
-                {t.demoHint}
-              </p>
-            </LiquidGlass>
+          // Spacious auth form (per the reference layout): one narrow
+          // centred column, vertically centred, scrolls on short screens.
+          <div className="flex w-full flex-1 flex-col justify-center py-8">
+            <AuthPanel />
           </div>
         )}
       </main>
@@ -161,8 +133,6 @@ export default function Home() {
           {t.disclaimer}
         </p>
       </footer>
-
-      <NavBar />
     </div>
   );
 }
