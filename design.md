@@ -231,7 +231,14 @@ Google callback, session, signout).
 
 ## 7. ILMU Integration Pipeline
 
-| Stage | Model | Why | Params |
+**Status (2026-12-03):** the table below is the *original design*, kept for
+historical reference. The live configuration in `lib/ilmu.ts` uses
+`ilmu-glm-5.3-flash` for all four roles after the original models returned
+`403 model_not_allowed` (observed access restriction; account-specific cause
+not established). Switching back is a team decision with compatibility checks
+(image input, JSON mode) — see README "AI models (ILMU)".
+
+| Stage | Model (original design) | Why | Params |
 |---|---|---|---|
 | Extract (image → JSON) | `ilmu-mini-v3.3` | cheap (RM 0.20/1M), fast, image input + JSON mode | `temperature: 0`, `response_format: json_object` |
 | OCR fallback | `ilmu-vision-v1.3` | specialised OCR for messy labels | text → re-structured |

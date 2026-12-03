@@ -53,11 +53,23 @@ npm run dev               # http://localhost:3000
 
 ## AI models (ILMU)
 
-| Model | Use |
+**Current configuration** (`lib/ilmu.ts`) — all four pipeline roles use `ilmu-glm-5.3-flash`:
+
+| Role | Configured model |
 |---|---|
-| `ilmu-mini-v3.3` | image extraction (labels + MySejahtera screenshots), chat |
-| `ilmu-v3.1` | schedule generation & plain-language explanations |
-| `ilmu-vision-v1.3` | OCR fallback for messy labels |
+| Image extraction (labels + MySejahtera screenshots) | `ilmu-glm-5.3-flash` |
+| OCR fallback for messy labels | `ilmu-glm-5.3-flash` |
+| Schedule generation & plain-language explanations | `ilmu-glm-5.3-flash` |
+| Follow-up chat | `ilmu-glm-5.3-flash` |
+
+The original design (design.md §7) planned a multi-model split (`ilmu-mini-v3.3`
+extract/chat · `ilmu-v3.1` analyze · `ilmu-vision-v1.3` OCR fallback). On
+2026-12-03 those models returned `403 model_not_allowed` (observed access
+restriction; account-specific cause not established), so the constants were
+switched to `ilmu-glm-5.3-flash`. A limited blank-image test with flash
+returned HTTP 200 — not proof of extraction accuracy or full compatibility.
+Any future model change is a team decision with compatibility checks (image
+input, JSON mode), not something to do just because documentation differs.
 
 ## Project layout & ownership
 

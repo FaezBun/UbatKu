@@ -5,11 +5,17 @@ import type { Lang } from "@/shared/types";
 export const ILMU_BASE_URL =
   process.env.ILMU_BASE_URL ?? "https://api.ilmu.ai/v1";
 
-// Model strategy — 2026-12-03: switched to ilmu-glm-5.3-flash because the
-// team's ILMU plan includes it while the billed models (mini-v3.3, v3.1,
-// vision-v1.3) returned 403 model_not_allowed (no credit balance). Verified:
-// flash accepts image input and answers vision questions correctly. Revert
-// these four constants once the account balance is topped up (design.md §7).
+// Model configuration (configured behaviour) — since 2026-12-03 all four
+// roles use ilmu-glm-5.3-flash. The original multi-model design (design.md
+// §7: mini-v3.3 / v3.1 / vision-v1.3) was set aside that day when those
+// models returned 403 model_not_allowed (observed access restriction; the
+// account-specific cause was never established — ILMU's error docs define
+// 403 model_not_allowed as "model not available to your organisation").
+// Limited test: one blank-image call with flash returned HTTP 200 ("A blank
+// white image") — that is not proof of extraction accuracy or full
+// image+JSON compatibility. Any future model change requires an explicit
+// team decision and compatibility checks (image input, JSON mode); never
+// change these constants just to match documentation.
 export const MODEL_EXTRACT = "ilmu-glm-5.3-flash"; // image → JSON (vision-capable, fast)
 export const MODEL_OCR_FALLBACK = "ilmu-glm-5.3-flash"; // OCR fallback for messy labels
 export const MODEL_ANALYZE = "ilmu-glm-5.3-flash"; // schedule + explanations
