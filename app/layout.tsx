@@ -5,7 +5,7 @@ import { MotionConfig } from "motion/react";
 import { SessionProvider } from "next-auth/react";
 import { LangProvider } from "@/components/lang-provider";
 import { NavBar } from "@/components/nav-bar";
-import { AuroraBackground } from "@/components/ui/aurora-background";
+import { GrainientBackground } from "@/components/ui/grainient-background";
 
 // FE-01 typography: body = Atkinson Hyperlegible Next (Braille Institute —
 // designed for low-vision letter distinction, slashed zero, tabular figures),
@@ -45,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* reducedMotion="user" — Motion animations (nav slider, input glow)
             are disabled for users who prefer reduced motion. */}
         <MotionConfig reducedMotion="user">
-          <AuroraBackground>
+          <GrainientBackground>
             <SessionProvider>
               <LangProvider>
                 {children}
@@ -54,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <NavBar />
               </LangProvider>
             </SessionProvider>
-          </AuroraBackground>
+          </GrainientBackground>
         </MotionConfig>
       </body>
     </html>
