@@ -35,6 +35,7 @@ export function AuthPanel({
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [demoFilled, setDemoFilled] = useState(false);
 
   // Google OAuth is baked in at build time (Docker build arg via compose).
   const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "1";
@@ -63,6 +64,21 @@ export function AuthPanel({
     if (busy) return;
     setMode(next);
     setError(null);
+    setDemoFilled(false);
+  };
+
+  // Prefill the public demo account, but never sign in automatically — the
+  // person still has to press the primary Log In button deliberately.
+  const fillDemo = () => {
+    if (busy) return;
+    setMode("login");
+    setEmail("demo@ubatku.my");
+    setPassword("ubatku-demo");
+    setError(null);
+    setDemoFilled(true);
+    window.setTimeout(() => {
+      document.getElementById("auth-login-submit")?.focus();
+    }, 80);
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -155,14 +171,9 @@ export function AuthPanel({
           {googleButton}
         </>
       ) : (
-        <div
-          aria-disabled="true"
-          className="rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-3 text-center"
-        >
-          <p className="text-base font-medium text-gray-500">
-            {t.logMasukLain} — {t.akanDatang}
-          </p>
-        </div>
+        <p className="text-center text-sm text-gray-500">
+          {t.logMasukLain} — {t.akanDatang}
+        </p>
       )}
 
       <p className="mt-4 text-center text-sm leading-relaxed text-gray-600">
@@ -179,9 +190,22 @@ export function AuthPanel({
       </p>
 
       {faceMode === "login" && (
-        <p className="mt-4 text-center text-sm leading-relaxed text-gray-600">
-          {t.demoHint}
-        </p>
+        <div className="mt-4 text-center">
+          <p className="text-sm leading-relaxed text-gray-600">{t.demoHint}</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={fillDemo}
+            className="mt-2 min-h-11 rounded-lg border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-40"
+          >
+            {t.cubaDemo}
+          </button>
+          {demoFilled && (
+            <p role="status" className="mt-1 text-sm text-teal-800">
+              {t.demoDiisi}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
@@ -293,6 +317,7 @@ export function AuthPanel({
           {/* Primary submit — busy label is a real localized status, not a
               bare ellipsis; announced by the sr-only region below. */}
           <button
+            id={isSignup ? "auth-signup-submit" : "auth-login-submit"}
             type="submit"
             disabled={busy}
             className="group/btn relative block min-h-12 w-full rounded-md border-2 border-teal-800 bg-teal-700 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"

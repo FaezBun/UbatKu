@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { Calendar, ImagePlus, Pencil, X } from "lucide-react";
 import { fileToCompressedBase64 } from "@/lib/image";
 import { apiErrorText } from "@/lib/i18n";
+import { isValidIsoDate } from "@/lib/review";
 import { inputCls, labelCls } from "@/lib/ui";
 import { useLang } from "./lang-provider";
 import type { Rekod, Temujanji } from "@/shared/types";
@@ -21,14 +22,17 @@ export function TemujanjiForm({
   rekod,
   onClose,
   onSaved,
+  initialTarikh,
 }: {
   rekod: Rekod;
   /** Close without saving — parent keeps its state unchanged. */
   onClose: () => void;
   /** A save/remove succeeded — parent refetches and shows a status. */
   onSaved: (savedTarikh: string | null) => void;
+  /** Prefill only for a NEW appointment (existing saves always win). */
+  initialTarikh?: string;
 }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const removeBtnRef = useRef<HTMLButtonElement>(null);
@@ -39,7 +43,8 @@ export function TemujanjiForm({
   const removeRef = useRef(false);
 
   const existing = rekod.extraction.temujanji;
-  const [tarikh, setTarikh] = useState(existing?.tarikh ?? "");
+  const initialDate = existing?.tarikh ?? initialTarikh ?? "";
+  const [tarikh, setTarikh] = useState(initialDate);
   const [masa, setMasa] = useState(existing?.masa ?? "");
   const [klinik, setKlinik] = useState(existing?.klinik ?? "");
   const [doktor, setDoktor] = useState(existing?.doktor ?? "");
@@ -54,7 +59,7 @@ export function TemujanjiForm({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const dirty =
-    tarikh !== (existing?.tarikh ?? "") ||
+    tarikh !== initialDate ||
     masa !== (existing?.masa ?? "") ||
     klinik !== (existing?.klinik ?? "") ||
     doktor !== (existing?.doktor ?? "") ||
@@ -71,6 +76,7 @@ export function TemujanjiForm({
   const requestClose = () => {
     if (busy) return; // never close while a save/remove is in flight
     if (dirty) {
+      setConfirmRemove(false);
       setConfirmDiscard(true);
       return;
     }
@@ -108,7 +114,7 @@ export function TemujanjiForm({
 
   const save = async () => {
     if (saveRef.current) return;
-    if (!tarikh) {
+    if (!tarikh || !isValidIsoDate(tarikh)) {
       // Inline field error + focus (single announcement; no duplicate alert).
       setDateInvalid(true);
       dateRef.current?.focus();
@@ -184,7 +190,7 @@ export function TemujanjiForm({
         return;
       }
       const found: Temujanji | null = data?.temujanji ?? null;
-      if (!found || !found.tarikh) {
+      if (!found || !found.tarikh || !isValidIsoDate(found.tarikh)) {
         setError(t.kadTakJumpa);
         return;
       }

@@ -166,6 +166,9 @@ export default function Home() {
               <h2 className="font-display text-xl font-semibold text-teal-900">
                 {t.recordsTitle}
               </h2>
+              {records && (
+                <p className="mt-1 text-base text-gray-700">{t.recordsHint}</p>
+              )}
               {refreshFailed && state.kind === "success" && (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-amber-500 bg-amber-50 p-3">
                   <p role="status" className="text-base text-amber-900">
@@ -225,6 +228,10 @@ export default function Home() {
                   {records.map((r) => {
                     const contentLang =
                       r.lang === "en" ? t.bahasaEn : t.bahasaMs;
+                    const appointmentOnly =
+                      r.extraction.items.length === 0 &&
+                      r.jadual.jadualHarian.length === 0 &&
+                      Boolean(r.extraction.temujanji?.tarikh);
                     const future =
                       r.extraction.temujanji?.tarikh &&
                       r.extraction.temujanji.tarikh >=
@@ -256,18 +263,27 @@ export default function Home() {
                             </span>
                           </div>
                           <p className="mt-1 text-sm text-gray-600">
-                            {r.extraction.items.length}{" "}
-                            {r.extraction.items.length === 1
-                              ? t.ubatJenisSatu
-                              : t.ubatJenis}{" "}
-                            · {r.jadual.jadualHarian.length}{" "}
-                            {r.jadual.jadualHarian.length === 1
-                              ? t.waktuSatu
-                              : t.waktuLabel}
+                            {appointmentOnly ? (
+                              t.appointmentOnlyNote
+                            ) : (
+                              <>
+                                {r.extraction.items.length}{" "}
+                                {r.extraction.items.length === 1
+                                  ? t.ubatJenisSatu
+                                  : t.ubatJenis}{" "}
+                                · {r.jadual.jadualHarian.length}{" "}
+                                {r.jadual.jadualHarian.length === 1
+                                  ? t.waktuSatu
+                                  : t.waktuLabel}
+                              </>
+                            )}
                             {r.extraction.temujanji
                               ? ` · ${future ? t.appointment : t.temuLabel}: ${formatTarikh(r.extraction.temujanji.tarikh)}`
                               : ""}
                           </p>
+                          <span className="mt-3 inline-flex items-center gap-1 text-base font-semibold text-teal-800">
+                            {t.viewSchedule} <span aria-hidden>→</span>
+                          </span>
                         </Link>
                       </li>
                     );

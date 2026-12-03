@@ -25,15 +25,18 @@ import {
   Trash2,
   TriangleAlert,
   Volume2,
-  X,
 } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { WhatsAppPreview } from "@/components/whatsapp-preview";
 import { formatTarikh } from "@/lib/format";
-import { apiErrorText } from "@/lib/i18n";
 import { cardCls } from "@/lib/ui";
-import { SLOT_ORDER, buildProgressText, buildTtsText, buildWhatsAppText } from "@/lib/whatsapp";
+import {
+  SLOT_ORDER,
+  buildProgressText,
+  buildTtsText,
+  buildWhatsAppText,
+} from "@/lib/whatsapp";
 import type {
   Pengambilan,
   PengambilanListResponse,
@@ -59,12 +62,16 @@ export function JadualClient({
   const { lang, t } = useLang();
   const [rekod, setRekod] = useState<Rekod | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadErrorKind, setLoadErrorKind] = useState<
+    "expired" | "notfound" | "failed" | null
+  >(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [showTemujanji, setShowTemujanji] = useState(false);
   const [temuStatus, setTemuStatus] = useState<string | null>(null);
   const [waOpen, setWaOpen] = useState(false);
   const [big, setBig] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const deleteRef = useRef(false);
 
   // "Sudah Makan ✓" — check-offs for today + current streak.
@@ -93,7 +100,6 @@ export function JadualClient({
     } catch {
       // check-offs are best-effort on load
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   useEffect(() => {
@@ -179,17 +185,26 @@ export function JadualClient({
   };
 
   const load = useCallback(async () => {
+    setError(null);
+    setLoadErrorKind(null);
     try {
       const r = await fetch(`/api/rekod/${id}`);
-      if (!r.ok) throw new Error((await r.json())?.error?.code ?? "INTERNAL");
+      if (r.status === 401) {
+        setError(t.sessionTamat);
+        setLoadErrorKind("expired");
+        return;
+      }
+      if (r.status === 404) {
+        setError(t.recordNotFound);
+        setLoadErrorKind("notfound");
+        return;
+      }
+      if (!r.ok) throw new Error("load-failed");
       const data = await r.json();
       setRekod(data as Rekod);
-    } catch (e) {
-      setError(
-        e instanceof Error && e.message !== "INTERNAL"
-          ? apiErrorText(t, e.message)
-          : t.failed,
-      );
+    } catch {
+      setError(t.muatGagal);
+      setLoadErrorKind("failed");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -200,17 +215,20 @@ export function JadualClient({
 
   const deleteRekod = async () => {
     if (!rekod || deleteRef.current) return;
+    const context = formatTarikh(
+      rekod.extraction.temujanji?.tarikh ?? rekod.updatedAt.slice(0, 10),
+    );
     if (
       !window.confirm(
         lang === "bm"
-          ? `Padam rekod ${rekod.nama}?`
-          : `Delete record ${rekod.nama}?`,
+          ? `Padam rekod ${rekod.nama} (${context})?`
+          : `Delete record ${rekod.nama} (${context})?`,
       )
     )
       return;
     deleteRef.current = true;
     setDeleting(true);
-    setActionError(null);
+    setDeleteError(null);
     try {
       const res = await fetch(`/api/rekod/${id}`, { method: "DELETE" });
       if (res.ok || res.status === 404) {
@@ -222,10 +240,10 @@ export function JadualClient({
         setDeleting(false);
         return;
       }
-      setActionError(t.padamGagal);
+      setDeleteError(t.padamGagal);
       setDeleting(false);
     } catch {
-      setActionError(t.masalahRangkaian);
+      setDeleteError(t.masalahRangkaian);
       setDeleting(false);
     } finally {
       deleteRef.current = false;
@@ -235,12 +253,36 @@ export function JadualClient({
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
-        <p
-          role="alert"
-          className="rounded-xl border-2 border-red-400 bg-red-50 p-4 text-lg text-red-800"
-        >
-          {error}
-        </p>
+        <div className="w-full max-w-lg rounded-xl border-2 border-red-400 bg-red-50 p-5">
+          <p role="alert" className="text-lg text-red-800">
+            {error}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {loadErrorKind === "expired" ? (
+              <button
+                type="button"
+                onClick={() => signOut({ redirectTo: "/?mode=login" })}
+                className="min-h-[44px] rounded-xl border-2 border-teal-800 bg-teal-700 px-5 py-3 text-base font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                {t.logMasukSemula}
+              </button>
+            ) : loadErrorKind === "failed" ? (
+              <button
+                type="button"
+                onClick={load}
+                className="min-h-[44px] rounded-xl border-2 border-teal-800 bg-teal-700 px-5 py-3 text-base font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                {t.cubaLagi}
+              </button>
+            ) : null}
+            <Link
+              href="/"
+              className="min-h-[44px] rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            >
+              {t.backToRecords}
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -265,12 +307,66 @@ export function JadualClient({
     (a, b) => slotRank(a.slot) - slotRank(b.slot),
   );
   const contentLangName = rekod.lang === "en" ? t.bahasaEn : t.bahasaMs;
+  const temujanji = rekod.extraction.temujanji;
+  const appointmentPast = Boolean(
+    temujanji?.tarikh && temujanji.tarikh < localDateIso(),
+  );
+  const appointmentOnly = slots.length === 0 && Boolean(temujanji?.tarikh);
+  // Join slot medicines back to the confirmed extraction by stable ID. This
+  // is the only source for the recorded label instruction — never a name
+  // guess and never text borrowed from another medicine.
+  const itemById = new Map(rekod.extraction.items.map((u) => [u.id, u]));
+
+  const appointmentSection = temujanji?.tarikh ? (
+    <section className={`${cardCls} mt-6 print:break-inside-avoid`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display flex min-w-0 items-center gap-2 text-lg font-bold text-teal-900">
+          <Calendar
+            className="h-6 w-6 text-teal-700"
+            strokeWidth={2.5}
+            aria-hidden
+          />{" "}
+          {t.appointment}
+        </h2>
+        <span className="rounded-full border-2 border-amber-600 bg-amber-100 px-3 py-0.5 text-sm font-bold text-amber-900">
+          {appointmentPast ? t.temuSudahLepas : t.temuAkanDatang}
+        </span>
+      </div>
+      <p className="tabular-nums mt-2 text-lg text-gray-800">
+        {formatTarikh(temujanji.tarikh)}
+        {temujanji.masa ? ` · ${temujanji.masa}` : ""}
+      </p>
+      {temujanji.klinik && (
+        <p className="text-base text-gray-600">{temujanji.klinik}</p>
+      )}
+      {temujanji.doktor && (
+        <p className="text-base text-gray-600">{temujanji.doktor}</p>
+      )}
+      {temujanji.nota && (
+        <p className="text-base text-gray-500">{temujanji.nota}</p>
+      )}
+      {appointmentOnly && (
+        <>
+          <p className="mt-2 text-base font-medium text-teal-900">
+            {t.appointmentOnlyNote}
+          </p>
+          <Link
+            href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
+            className="mt-3 inline-flex min-h-[44px] items-center rounded-lg border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 print:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          >
+            {t.viewInCalendar}
+          </Link>
+        </>
+      )}
+    </section>
+  ) : null;
 
   // Remove one time-of-day slot (e.g. doctor stopped the night dose).
   // Identity-based (not display index): the list is sorted for display, so
   // the visible position must never be used to index the original array.
   const deleteSlot = async (slot: SlotMasa) => {
-    if (!window.confirm(t.buangSlot)) return;
+    const slotName = t.slots[slot.slot.toLowerCase()] ?? slot.slot;
+    if (!window.confirm(`${t.buangSlot} (${slotName})`)) return;
     const jadualBaru = {
       ...rekod.jadual,
       jadualHarian: rekod.jadual.jadualHarian.filter((s) => s !== slot),
@@ -346,6 +442,29 @@ export function JadualClient({
             ` ${t.kandunganNota.replace("{lang}", contentLangName)}`}
         </p>
 
+        {!appointmentOnly && temujanji?.tarikh && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-gray-700 print:hidden">
+            <span className="tabular-nums inline-flex items-center gap-1">
+              <Calendar
+                className="h-5 w-5 text-teal-700"
+                strokeWidth={2.5}
+                aria-hidden
+              />
+              {formatTarikh(temujanji.tarikh)}
+              {temujanji.masa ? ` · ${temujanji.masa}` : ""}
+            </span>
+            <span className="rounded-full border-2 border-amber-600 bg-amber-100 px-2 py-0.5 text-sm font-bold text-amber-900">
+              {appointmentPast ? t.temuSudahLepas : t.temuAkanDatang}
+            </span>
+            <Link
+              href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
+              className="inline-flex min-h-[44px] items-center font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            >
+              {t.viewInCalendar}
+            </Link>
+          </div>
+        )}
+
         {/* WCAG G178 in-page text control: prominent, labelled, ≥44px,
             state exposed via aria-pressed (never colour alone). */}
         <div className="mt-4 print:hidden">
@@ -382,10 +501,20 @@ export function JadualClient({
           </p>
         )}
 
+        {/* An appointment-only record is valid: lead with its details and
+            never imply that saving the appointment failed. */}
+        {appointmentOnly && appointmentSection}
+
         {slots.length === 0 ? (
-          <p className={`${cardCls} mt-6 text-lg text-teal-900`}>
-            {t.jadualBelumDijana}
-          </p>
+          appointmentOnly ? (
+            <p className={`${cardCls} mt-6 text-lg text-teal-900`}>
+              {t.tiadaUbat}
+            </p>
+          ) : (
+            <p className={`${cardCls} mt-6 text-lg text-teal-900`}>
+              {t.jadualBelumDijana}
+            </p>
+          )
         ) : (
           <ol className="mt-6 space-y-4">
             {slots.map((slot, i) => (
@@ -400,15 +529,6 @@ export function JadualClient({
                         {slot.waktuCadangan}
                       </span>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => deleteSlot(slot)}
-                      title={t.buangSlot}
-                      aria-label={t.buangSlot}
-                      className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-red-400 text-red-600 hover:bg-red-50 print:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
-                    >
-                      <X className="h-6 w-6" strokeWidth={2.5} aria-hidden />
-                    </button>
                   </div>
                 </div>
                 {/* Plain-language action line first (COGA: the important
@@ -423,9 +543,11 @@ export function JadualClient({
                     <span>{slot.peringatan}</span>
                   </p>
                 )}
-                <ul className="mt-3 space-y-2">
+                <ul className="mt-2 space-y-2">
                   {slot.ubat.map((u) => {
                     const terangan = rekod.jadual.teranganUbat[u.id];
+                    const recordedInstruction =
+                      itemById.get(u.id)?.arahan?.trim() || null;
                     return (
                       <li
                         key={u.id}
@@ -444,9 +566,17 @@ export function JadualClient({
                             {u.warnaBentuk}
                           </p>
                         )}
+                        {recordedInstruction && (
+                          <p className="mt-1 text-base leading-relaxed text-teal-900">
+                            <span className="font-semibold">
+                              {t.recordedInstruction}:
+                            </span>{" "}
+                            {recordedInstruction}
+                          </p>
+                        )}
                         {terangan?.fungsiMudah && (
                           <div className="mt-1">
-                            <p className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900">
+                            <p className="text-sm font-semibold text-teal-800">
                               {t.fungsi}
                             </p>
                             <p className="text-base leading-relaxed text-gray-700">
@@ -456,7 +586,7 @@ export function JadualClient({
                         )}
                         {terangan?.tips && (
                           <div className="mt-1">
-                            <p className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900">
+                            <p className="text-sm font-semibold text-teal-800">
                               {t.tips}
                             </p>
                             <p className="text-base leading-relaxed text-gray-700">
@@ -508,7 +638,11 @@ export function JadualClient({
                             : "border-green-800 bg-white text-green-900 hover:bg-green-50"
                         }`}
                       >
-                        <Check className="h-7 w-7" strokeWidth={3} aria-hidden />
+                        <Check
+                          className="h-7 w-7"
+                          strokeWidth={3}
+                          aria-hidden
+                        />
                         {taken
                           ? `${t.sudahMakan} · ${t.diambilPada} ${time}`
                           : t.sudahMakan}
@@ -516,44 +650,25 @@ export function JadualClient({
                     </div>
                   );
                 })()}
+
+                <details className="mt-3 border-t-2 border-teal-900/10 pt-1 print:hidden">
+                  <summary className="flex min-h-[44px] cursor-pointer items-center text-base font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900">
+                    {t.manageSlot}
+                  </summary>
+                  <button
+                    type="button"
+                    onClick={() => deleteSlot(slot)}
+                    className="mt-1 min-h-[44px] rounded-lg border-2 border-red-800/80 bg-white px-4 py-2 text-base font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+                  >
+                    {t.removeSlotBtn}
+                  </button>
+                </details>
               </li>
             ))}
           </ol>
         )}
 
-        {rekod.extraction.temujanji?.tarikh && (
-          <section className={`${cardCls} mt-6 print:break-inside-avoid`}>
-            <h2 className="font-display flex min-w-0 items-center gap-2 text-lg font-bold text-teal-900">
-              <Calendar
-                className="h-6 w-6 text-teal-700"
-                strokeWidth={2.5}
-                aria-hidden
-              />{" "}
-              {t.appointment}
-            </h2>
-            <p className="tabular-nums mt-2 text-lg text-gray-800">
-              {formatTarikh(rekod.extraction.temujanji.tarikh)}
-              {rekod.extraction.temujanji.masa
-                ? ` · ${rekod.extraction.temujanji.masa}`
-                : ""}
-            </p>
-            {rekod.extraction.temujanji.klinik && (
-              <p className="text-base text-gray-600">
-                {rekod.extraction.temujanji.klinik}
-              </p>
-            )}
-            {rekod.extraction.temujanji.doktor && (
-              <p className="text-base text-gray-600">
-                {rekod.extraction.temujanji.doktor}
-              </p>
-            )}
-            {rekod.extraction.temujanji.nota && (
-              <p className="text-base text-gray-500">
-                {rekod.extraction.temujanji.nota}
-              </p>
-            )}
-          </section>
-        )}
+        {!appointmentOnly && appointmentSection}
 
         <div className="mt-6 flex flex-wrap gap-3 print:hidden">
           <Link
@@ -580,7 +695,7 @@ export function JadualClient({
               strokeWidth={2.5}
               aria-hidden
             />{" "}
-            {t.temujanjiBtn}
+            {temujanji ? t.suntingTemujanji : t.tambahTemujanji}
           </button>
           <button
             type="button"
@@ -636,11 +751,26 @@ export function JadualClient({
             />{" "}
             {t.print}
           </button>
+        </div>
+
+        <section className="mt-8 rounded-2xl border-2 border-red-900/30 bg-white p-5 print:hidden">
+          <h2 className="font-display text-lg font-bold text-teal-900">
+            {t.manageRecord}
+          </h2>
+          <p className="mt-1 text-base text-gray-700">{t.manageRecordHint}</p>
+          {deleteError && (
+            <p
+              role="alert"
+              className="mt-3 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-base text-red-800"
+            >
+              {deleteError}
+            </p>
+          )}
           <button
             type="button"
             disabled={deleting}
             onClick={deleteRekod}
-            className="rounded-xl border-2 border-red-800/80 bg-white px-5 py-3 text-base font-semibold text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+            className="mt-4 min-h-[44px] rounded-xl border-2 border-red-800/80 bg-white px-5 py-3 text-base font-semibold text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
           >
             <Trash2
               className="mr-1 inline h-5 w-5"
@@ -649,7 +779,7 @@ export function JadualClient({
             />{" "}
             {deleting ? t.memadam : t.delete}
           </button>
-        </div>
+        </section>
       </main>
 
       <footer className="px-5 pb-6">

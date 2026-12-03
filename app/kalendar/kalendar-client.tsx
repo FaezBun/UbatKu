@@ -7,7 +7,8 @@
 // a non-colour cue; the appointment banner is honest about "today"; slots are
 // sorted/localised like the schedule view; and duration information is shown
 // as label data with an honesty note — never as calendar recurrence.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, CircleCheck, Flame, Pill, Star } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { TemujanjiForm } from "@/components/temujanji-form";
@@ -26,21 +27,82 @@ function slotRank(slot: string): number {
   return i === -1 ? 99 : i;
 }
 
-export function KalendarClient() {
+export function KalendarClient({
+  initialRekodId = null,
+  initialTarikh = null,
+}: {
+  initialRekodId?: string | null;
+  initialTarikh?: string | null;
+}) {
   const { t } = useLang();
   const [rekods, setRekods] = useState<Rekod[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [rekodId, setRekodId] = useState<string | null>(null);
-  const [cursor, setCursor] = useState(() => new Date()); // first of displayed month
-  const [selectedDay, setSelectedDay] = useState<string>(isoDate(new Date()));
+  const [rekodId, setRekodId] = useState<string | null>(initialRekodId);
+  const [contextMissing, setContextMissing] = useState(false);
+  const [cursor, setCursor] = useState(() => {
+    const d = initialTarikh
+      ? new Date(initialTarikh + "T00:00:00")
+      : new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+  const [selectedDay, setSelectedDay] = useState<string>(
+    initialTarikh ?? isoDate(new Date()),
+  );
   const [showTemujanji, setShowTemujanji] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const initialContextChecked = useRef(false);
+
+  // Keep the URL in step with the selected record/day without forcing a
+  // server navigation (native history is supported by the App Router docs).
+  const syncUrl = (id: string | null, day: string) => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (id) params.set("rekod", id);
+      else params.delete("rekod");
+      params.set("tarikh", day);
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}?${params.toString()}`,
+      );
+    } catch {
+      // URL sync is best-effort; selection state still works.
+    }
+  };
+
+  // A new schedule -> Calendar navigation can reuse this preserved page.
+  // Adopt the new incoming record context instead of keeping the old one.
+  useEffect(() => {
+    if (!initialRekodId) return;
+    setRekodId(initialRekodId);
+    setContextMissing(false);
+    initialContextChecked.current = false;
+  }, [initialRekodId]);
+
+  // "View in calendar" passes the appointment date; open that month/day.
+  useEffect(() => {
+    if (!initialTarikh || !/^\d{4}-\d{2}-\d{2}$/.test(initialTarikh)) return;
+    const d = new Date(initialTarikh + "T00:00:00");
+    if (Number.isNaN(d.getTime())) return;
+    setSelectedDay(initialTarikh);
+    setCursor(new Date(d.getFullYear(), d.getMonth(), 1));
+  }, [initialTarikh]);
 
   // "Sudah Makan ✓" — day → set of taken slot names + current streak.
   const [takenByDay, setTakenByDay] = useState<Record<string, Set<string>>>({});
   const [streak, setStreak] = useState(0);
+  const pengambilanToken = useRef(0);
+
+  // Patient context reset only: never show the previous patient's check-offs
+  // or streak while the new patient's data is loading. The streak/check-off
+  // calculations themselves are untouched.
+  useEffect(() => {
+    setTakenByDay({});
+    setStreak(0);
+  }, [rekodId]);
 
   const loadPengambilan = useCallback(async () => {
+    const token = ++pengambilanToken.current;
     if (!rekodId) {
       setTakenByDay({});
       setStreak(0);
@@ -48,8 +110,9 @@ export function KalendarClient() {
     }
     try {
       const r = await fetch(`/api/rekod/${rekodId}/pengambilan`);
-      if (!r.ok) return;
+      if (!r.ok || token !== pengambilanToken.current) return;
       const data = (await r.json()) as PengambilanListResponse;
+      if (token !== pengambilanToken.current) return;
       const map: Record<string, Set<string>> = {};
       for (const p of data.pengambilan) {
         const set = map[p.tarikh] ?? new Set<string>();
@@ -82,15 +145,24 @@ export function KalendarClient() {
         setRekodId((prev) => {
           // Keep the current selection only if the record still exists.
           if (prev && list.some((r) => r.id === prev)) return prev;
+          if (initialRekodId && list.some((r) => r.id === initialRekodId)) {
+            return initialRekodId;
+          }
           return list[0]?.id ?? null;
         });
+        if (!initialContextChecked.current) {
+          initialContextChecked.current = true;
+          if (initialRekodId && !list.some((r) => r.id === initialRekodId)) {
+            setContextMissing(true);
+          }
+        }
       })
       .catch(() => {
         // A network/API failure is an ERROR state — never a fake "no records".
         setRekods([]);
         setLoadFailed(true);
       });
-  }, []);
+  }, [initialRekodId]);
 
   useEffect(() => {
     load();
@@ -132,6 +204,62 @@ export function KalendarClient() {
   const selectedDate = new Date(selectedDay + "T00:00:00");
   const isToday = selectedDay === isoDate(new Date());
   const hasAppointmentSelected = temujanji?.tarikh === selectedDay;
+  const appointmentPast = Boolean(
+    temujanji?.tarikh && temujanji.tarikh < isoDate(new Date()),
+  );
+
+  // Month and day must never disagree: changing month selects the same
+  // day-of-month (clamped) in the new month, so the heading and the visible
+  // selection always describe the same date.
+  const changeMonth = (delta: number) => {
+    const nextMonth = new Date(
+      cursor.getFullYear(),
+      cursor.getMonth() + delta,
+      1,
+    );
+    const lastDay = new Date(
+      nextMonth.getFullYear(),
+      nextMonth.getMonth() + 1,
+      0,
+    ).getDate();
+    const day = Math.min(selectedDate.getDate(), lastDay);
+    const nextDay = new Date(
+      nextMonth.getFullYear(),
+      nextMonth.getMonth(),
+      day,
+    );
+    setCursor(nextMonth);
+    setSelectedDay(isoDate(nextDay));
+    syncUrl(rekodId, isoDate(nextDay));
+  };
+
+  const selectDay = (iso: string) => {
+    setSelectedDay(iso);
+    syncUrl(rekodId, iso);
+  };
+
+  const selectRekod = (id: string) => {
+    setRekodId(id);
+    setContextMissing(false);
+    syncUrl(id, selectedDay);
+  };
+
+  // Same-name records are distinguishable by appointment date/time or, when
+  // there is no appointment, the update date and time.
+  const optionLabel = (r: Rekod) => {
+    const when = r.extraction.temujanji;
+    if (when?.tarikh) {
+      return `${r.nama} · ${formatTarikh(when.tarikh)}${when.masa ? ` ${when.masa}` : ""}`;
+    }
+    const updated = new Date(r.updatedAt);
+    const time = Number.isNaN(updated.getTime())
+      ? ""
+      : ` ${updated.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        })}`;
+    return `${r.nama} · ${formatTarikh(r.updatedAt.slice(0, 10))}${time}`;
+  };
 
   // Label durations come straight from extraction items — shown as label
   // information only; the calendar repeats daily regardless (BE-06).
@@ -171,15 +299,45 @@ export function KalendarClient() {
               {t.cubaLagi}
             </button>
           </div>
-        ) : rekods.length === 0 || !rekod ? (
-          <p className={`${cardCls} text-lg text-teal-900`}>
-            {t.tiadaRekodKalendar}
+        ) : rekods.length === 0 ? (
+          <div className={`${cardCls} space-y-4`}>
+            <h2 className="font-display text-lg font-bold text-teal-900">
+              {t.emptyCalendarAdd}
+            </h2>
+            <p className="text-lg text-teal-900">{t.tiadaRekodKalendar}</p>
+            <p className="text-base text-gray-700">{t.emptyCalendarHint}</p>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/scan"
+                className="min-h-[44px] rounded-xl border-2 border-teal-800 bg-teal-700 px-5 py-3 text-base font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                {t.scanCta}
+              </Link>
+              <Link
+                href="/scan?manual=1"
+                className="min-h-[44px] rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                {t.isiManual}
+              </Link>
+            </div>
+          </div>
+        ) : !rekod ? (
+          <p role="status" aria-live="polite" className="text-lg text-teal-800">
+            {t.loadingJadual}
           </p>
         ) : (
           <>
             {/* Patient context is always visible — select when there are
                 several records, static label for one. */}
             <div className="mb-4">
+              {contextMissing && (
+                <p
+                  role="status"
+                  className="mb-3 rounded-lg border-2 border-amber-600 bg-amber-50 p-3 text-base font-medium text-amber-900"
+                >
+                  {t.recordMissing}
+                </p>
+              )}
               {rekods.length > 1 ? (
                 <>
                   <label className={labelCls} htmlFor="pesakit">
@@ -189,11 +347,11 @@ export function KalendarClient() {
                     id="pesakit"
                     className={inputCls}
                     value={rekodId ?? ""}
-                    onChange={(e) => setRekodId(e.target.value)}
+                    onChange={(e) => selectRekod(e.target.value)}
                   >
                     {rekods.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.nama}
+                        {optionLabel(r)}
                       </option>
                     ))}
                   </select>
@@ -218,11 +376,7 @@ export function KalendarClient() {
             <div className="mb-3 flex items-center justify-between">
               <button
                 type="button"
-                onClick={() =>
-                  setCursor(
-                    new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1),
-                  )
-                }
+                onClick={() => changeMonth(-1)}
                 className="min-h-[44px] rounded-lg border-2 border-teal-800/60 bg-white px-4 py-2 text-lg font-bold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 aria-label={t.prevMonth}
               >
@@ -244,11 +398,7 @@ export function KalendarClient() {
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  setCursor(
-                    new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1),
-                  )
-                }
+                onClick={() => changeMonth(1)}
                 className="min-h-[44px] rounded-lg border-2 border-teal-800/60 bg-white px-4 py-2 text-lg font-bold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 aria-label={t.nextMonth}
               >
@@ -283,7 +433,7 @@ export function KalendarClient() {
                   <button
                     key={iso}
                     type="button"
-                    onClick={() => setSelectedDay(iso)}
+                    onClick={() => selectDay(iso)}
                     aria-label={dayName}
                     aria-pressed={selected}
                     aria-current={today ? "date" : undefined}
@@ -355,7 +505,10 @@ export function KalendarClient() {
 
             {/* Selected day schedule */}
             <section className={`${cardCls} mt-6`}>
-              <h3 className="tabular-nums font-display flex flex-wrap items-center gap-1 text-lg font-bold text-teal-900">
+              <h3
+                aria-live="polite"
+                className="tabular-nums font-display flex flex-wrap items-center gap-1 text-lg font-bold text-teal-900"
+              >
                 {isToday ? (
                   <Star
                     className="h-5 w-5 fill-amber-400 text-amber-500"
@@ -388,7 +541,11 @@ export function KalendarClient() {
                       strokeWidth={2.5}
                       aria-hidden
                     />
-                    {isToday ? t.temujanjiHariIni : t.temuKlinikTitle}
+                    {appointmentPast
+                      ? `${t.temuKlinikTitle} · ${t.temuSudahLepas}`
+                      : isToday
+                        ? t.temujanjiHariIni
+                        : t.temuKlinikTitle}
                   </p>
                   <p className="tabular-nums mt-1 text-base font-medium text-amber-900">
                     {[
@@ -407,15 +564,17 @@ export function KalendarClient() {
                       {temujanji.nota}
                     </p>
                   )}
-                  <p className="mt-1 text-sm font-semibold text-amber-800">
-                    {t.jumpaDoktor}
-                  </p>
+                  {!appointmentPast && (
+                    <p className="mt-1 text-sm font-semibold text-amber-800">
+                      {t.jumpaDoktor}
+                    </p>
+                  )}
                 </div>
               )}
 
               {slots.length === 0 ? (
                 <p className="mt-3 text-base text-teal-900">
-                  {t.jadualBelumDijana}
+                  {temujanji?.tarikh ? t.appointmentOnlyNote : t.tiadaUbat}
                 </p>
               ) : (
                 <ol className="mt-4 space-y-3">
@@ -478,6 +637,7 @@ export function KalendarClient() {
       {showTemujanji && rekod && (
         <TemujanjiForm
           rekod={rekod}
+          initialTarikh={selectedDay}
           onClose={() => setShowTemujanji(false)}
           onSaved={(savedTarikh) => {
             setShowTemujanji(false);
@@ -487,6 +647,7 @@ export function KalendarClient() {
               setSelectedDay(savedTarikh);
               const d = new Date(savedTarikh + "T00:00:00");
               setCursor(new Date(d.getFullYear(), d.getMonth(), 1));
+              syncUrl(rekodId, savedTarikh);
             }
             load();
           }}

@@ -10,7 +10,7 @@
 import { useState } from "react";
 import type { ExtractionResult, Temujanji, UbatItem } from "@/shared/types";
 import { newId } from "@/lib/id";
-import { itemKey, reviewStatus } from "@/lib/review";
+import { itemKey, isValidIsoDate, reviewStatus } from "@/lib/review";
 import { inputCls, labelCls } from "@/lib/ui";
 import { Calendar, Check, TriangleAlert } from "lucide-react";
 import { useLang } from "./lang-provider";
@@ -25,6 +25,7 @@ export function RekodEditor({
   aiIds,
   hasPhoto = false,
   disabled = false,
+  title,
 }: {
   extraction: ExtractionResult;
   onChange: (next: ExtractionResult) => void;
@@ -37,12 +38,19 @@ export function RekodEditor({
   hasPhoto?: boolean;
   /** Lock all controls while a submission is in flight. */
   disabled?: boolean;
+  /** Optional flow-specific heading (scan vs edit). */
+  title?: string;
 }) {
   const { t } = useLang();
   // Items added in this session are "entered by you"; a restored draft cannot
   // retrospectively establish provenance, so its items show no origin badge.
   const [manualIds, setManualIds] = useState<Set<string>>(new Set());
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [confirmAppt, setConfirmAppt] = useState(false);
   const status = reviewStatus(extraction, acked);
+  const dateMissing =
+    extraction.temujanji != null &&
+    !isValidIsoDate(extraction.temujanji.tarikh);
   const fieldNames: Record<string, string> = {
     nama: t.medicine,
     dos: t.dose,
@@ -114,12 +122,16 @@ export function RekodEditor({
 
   const clearTemujanji = () => {
     onChange({ ...extraction, temujanji: null });
+    setConfirmAppt(false);
+    requestAnimationFrame(() =>
+      document.getElementById("temujanji-tarikh")?.focus(),
+    );
   };
 
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-6 border-0 p-0">
       <h2 className="font-display text-xl font-bold text-teal-900">
-        {t.reviewTitle}
+        {title ?? t.reviewTitle}
       </h2>
       <p className="rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-base text-amber-900">
         {t.mustReview}
@@ -164,6 +176,9 @@ export function RekodEditor({
               : "unknown";
         const showLowConfidence =
           item.confidence === "low" && origin !== "manual";
+        const namaMissing = review.missing.includes("nama");
+        const dosMissing = review.missing.includes("dos");
+        const kekerapanMissing = review.missing.includes("kekerapan");
         const missingText = review.missing.map((m) => fieldNames[m]).join(", ");
         return (
           <div
@@ -202,8 +217,20 @@ export function RekodEditor({
                 id={`${item.id}-nama`}
                 className={inputCls}
                 value={item.namaLabel}
+                aria-invalid={namaMissing}
+                aria-describedby={
+                  namaMissing ? `${item.id}-nama-error` : undefined
+                }
                 onChange={(e) => updateItem(i, { namaLabel: e.target.value })}
               />
+              {namaMissing && (
+                <p
+                  id={`${item.id}-nama-error`}
+                  className="mt-1 text-base font-medium text-red-800"
+                >
+                  {t.fieldRequired}
+                </p>
+              )}
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
@@ -227,8 +254,20 @@ export function RekodEditor({
                   id={`${item.id}-dos`}
                   className={inputCls}
                   value={item.dos}
+                  aria-invalid={dosMissing}
+                  aria-describedby={
+                    dosMissing ? `${item.id}-dos-error` : undefined
+                  }
                   onChange={(e) => updateItem(i, { dos: e.target.value })}
                 />
+                {dosMissing && (
+                  <p
+                    id={`${item.id}-dos-error`}
+                    className="mt-1 text-base font-medium text-red-800"
+                  >
+                    {t.fieldRequired}
+                  </p>
+                )}
               </div>
               <div>
                 <label className={labelCls} htmlFor={`${item.id}-kekerapan`}>
@@ -238,8 +277,20 @@ export function RekodEditor({
                   id={`${item.id}-kekerapan`}
                   className={inputCls}
                   value={item.kekerapan}
+                  aria-invalid={kekerapanMissing}
+                  aria-describedby={
+                    kekerapanMissing ? `${item.id}-kekerapan-error` : undefined
+                  }
                   onChange={(e) => updateItem(i, { kekerapan: e.target.value })}
                 />
+                {kekerapanMissing && (
+                  <p
+                    id={`${item.id}-kekerapan-error`}
+                    className="mt-1 text-base font-medium text-red-800"
+                  >
+                    {t.fieldRequired}
+                  </p>
+                )}
               </div>
               <div>
                 <label className={labelCls} htmlFor={`${item.id}-tempoh`}>
@@ -277,7 +328,7 @@ export function RekodEditor({
                       onClick={() => toggleSlot(i, slot)}
                       className={`inline-flex items-center gap-2 rounded-full border-2 px-4 py-3 text-base font-medium transition-transform active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
                         selected
-                          ? "border-teal-800 bg-teal-600 text-white shadow-[2px_2px_0_0_rgba(19,78,74,0.4)]"
+                          ? "border-teal-800 bg-teal-800 text-white shadow-[2px_2px_0_0_rgba(19,78,74,0.4)]"
                           : "border-teal-800/70 bg-white text-teal-900"
                       }`}
                     >
@@ -301,16 +352,20 @@ export function RekodEditor({
               <div className="rounded-xl border-2 border-teal-900/20 bg-teal-50/50 p-3">
                 <label className="flex cursor-pointer items-start gap-3 py-1">
                   <input
+                    id={`${item.id}-ack`}
                     type="checkbox"
                     checked={review.acked}
+                    disabled={review.missing.length > 0}
+                    aria-describedby={`${item.id}-ack-status`}
                     onChange={(e) => onAckChange(key, e.target.checked)}
-                    className="mt-1 h-6 w-6 shrink-0 accent-teal-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                    className="mt-1 h-6 w-6 shrink-0 accent-teal-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-40"
                   />
                   <span className="text-base font-semibold text-teal-900">
                     {t.ackLabel}
                   </span>
                 </label>
                 <p
+                  id={`${item.id}-ack-status`}
                   className={`mt-1 flex items-center gap-2 text-base font-medium ${
                     review.acked
                       ? "text-teal-800"
@@ -351,24 +406,70 @@ export function RekodEditor({
                 </p>
                 {!review.acked && (
                   <p className="mt-1 text-sm text-gray-600">
-                    {t.cannotConfirmHint}
+                    {review.missing.length > 0
+                      ? t.ackBlocked
+                      : t.cannotConfirmHint}
                   </p>
                 )}
               </div>
             )}
 
-            <button
-              type="button"
-              className="text-sm font-medium text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
-              onClick={() => removeItem(i)}
-            >
-              {t.remove}
-            </button>
+            {confirmRemoveId === item.id ? (
+              <div
+                role="group"
+                aria-label={t.removeMedicineConfirm}
+                className="rounded-xl border-2 border-red-800/70 bg-red-50 p-3"
+              >
+                <p className="text-base font-semibold text-red-900">
+                  {t.removeMedicineConfirm}{" "}
+                  {item.namaLabel.trim() || t.medicine}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeItem(i);
+                      setConfirmRemoveId(null);
+                      requestAnimationFrame(() =>
+                        document.getElementById("tambah-ubat")?.focus(),
+                      );
+                    }}
+                    className="min-h-[44px] rounded-lg border-2 border-red-800 bg-red-700 px-4 py-2 text-base font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+                  >
+                    {t.yaBuang}
+                  </button>
+                  <button
+                    type="button"
+                    autoFocus
+                    onClick={() => {
+                      setConfirmRemoveId(null);
+                      requestAnimationFrame(() =>
+                        document.getElementById(`remove-${item.id}`)?.focus(),
+                      );
+                    }}
+                    className="min-h-[44px] rounded-lg border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  >
+                    {t.batal}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                id={`remove-${item.id}`}
+                type="button"
+                aria-label={`${t.remove}: ${item.namaLabel.trim() || t.medicine}`}
+                className="min-h-[44px] px-2 text-base font-medium text-red-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                onClick={() => setConfirmRemoveId(item.id)}
+              >
+                {t.remove}
+              </button>
+            )}
           </div>
         );
       })}
 
       <button
+        id="tambah-ubat"
         type="button"
         className="w-full rounded-xl border-2 border-dashed border-teal-700 bg-white px-4 py-3 text-base font-medium text-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         onClick={addItem}
@@ -388,14 +489,48 @@ export function RekodEditor({
           </h3>
           {extraction.temujanji && (
             <button
+              id="buang-temujanji"
               type="button"
-              className="text-sm font-medium text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
-              onClick={clearTemujanji}
+              className="min-h-[44px] px-2 text-base font-medium text-red-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+              onClick={() => setConfirmAppt(true)}
             >
               {t.buangTemujanji}
             </button>
           )}
         </div>
+        {confirmAppt && extraction.temujanji && (
+          <div
+            role="group"
+            aria-label={t.removeAppointmentConfirm}
+            className="rounded-xl border-2 border-red-800/70 bg-red-50 p-3"
+          >
+            <p className="text-base font-semibold text-red-900">
+              {t.removeAppointmentConfirm} {extraction.temujanji.tarikh}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={clearTemujanji}
+                className="min-h-[44px] rounded-lg border-2 border-red-800 bg-red-700 px-4 py-2 text-base font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+              >
+                {t.yaBuang}
+              </button>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => {
+                  setConfirmAppt(false);
+                  requestAnimationFrame(() =>
+                    document.getElementById("buang-temujanji")?.focus(),
+                  );
+                }}
+                className="min-h-[44px] rounded-lg border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                {t.batal}
+              </button>
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className={labelCls} htmlFor="temujanji-tarikh">
@@ -406,8 +541,20 @@ export function RekodEditor({
               type="date"
               className={inputCls}
               value={extraction.temujanji?.tarikh ?? ""}
+              aria-invalid={dateMissing}
+              aria-describedby={
+                dateMissing ? "temujanji-tarikh-error" : undefined
+              }
               onChange={(e) => updateTemujanji({ tarikh: e.target.value })}
             />
+            {dateMissing && (
+              <p
+                id="temujanji-tarikh-error"
+                className="mt-1 text-base font-medium text-red-800"
+              >
+                {t.tarikhDiperlukan}
+              </p>
+            )}
           </div>
           <div>
             <label className={labelCls} htmlFor="temujanji-masa">

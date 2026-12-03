@@ -7,7 +7,7 @@
 // before generating, and the draft is session-only and per-account (never
 // another user's medication details, never persisted beyond the tab).
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 import { Camera, ImagePlus, Pencil, X, ZoomIn } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
@@ -19,36 +19,64 @@ import { RekodEditor } from "@/components/rekod-editor";
 import { StepProgress } from "@/components/stepper";
 import { fileToCompressedBase64, type ImageData } from "@/lib/image";
 import { apiErrorText } from "@/lib/i18n";
-import { reviewStatus } from "@/lib/review";
+import {
+  firstReviewProblem,
+  focusReviewProblem,
+  reviewStatus,
+} from "@/lib/review";
 import { hintCls, labelCls } from "@/lib/ui";
-import type { ExtractionResult, Rekod } from "@/shared/types";
+import type { ExtractionResult, Jadual, Rekod } from "@/shared/types";
 
 const LEGACY_DRAFT_KEY = "ubatku:scan-draft"; // pre-FE-03 localStorage draft
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const READ_TIMEOUT_MS = 90_000;
+
+/** Exact inputs a generated schedule belongs to. */
+function submissionKey(
+  extraction: ExtractionResult,
+  nama: string,
+  lang: string,
+): string {
+  return JSON.stringify({ nama: nama.trim(), lang, extraction });
+}
 
 // Session-stored drafts are untrusted input (OWASP): check the shape before
 // rendering, and drop anything malformed instead of crashing the review.
 function looksLikeExtraction(v: unknown): v is ExtractionResult {
   if (typeof v !== "object" || v === null) return false;
   const e = v as Record<string, unknown>;
-  if (!Array.isArray(e.items)) return false;
-  return e.items.every(
-    (it) =>
-      typeof it === "object" &&
-      it !== null &&
+  if (!Array.isArray(e.items) || !Array.isArray(e.amaranKabur)) return false;
+  if (e.temujanji != null) {
+    if (typeof e.temujanji !== "object") return false;
+    if (typeof (e.temujanji as Record<string, unknown>).tarikh !== "string") {
+      return false;
+    }
+  }
+  return e.items.every((it) => {
+    if (typeof it !== "object" || it === null) return false;
+    const item = it as Record<string, unknown>;
+    return (
       ["id", "namaLabel", "dos", "kekerapan"].every(
-        (f) => typeof (it as Record<string, unknown>)[f] === "string",
-      ),
-  );
+        (f) => typeof item[f] === "string",
+      ) &&
+      Array.isArray(item.masaCadangan) &&
+      item.masaCadangan.every((s) => typeof s === "string") &&
+      (item.arahan == null || typeof item.arahan === "string") &&
+      (item.tempoh == null || typeof item.tempoh === "string") &&
+      (item.confidence === "high" || item.confidence === "low")
+    );
+  });
 }
 
 export function ScanClient({
   userName,
   userId,
+  initialManual = false,
 }: {
   userName: string | null;
   userId: string | null;
+  /** Server-read ?manual=1 — opens the existing manual-entry flow. */
+  initialManual?: boolean;
 }) {
   const router = useRouter();
   const { lang, t } = useLang();
@@ -58,6 +86,8 @@ export function ScanClient({
   const imageRef = useRef<ImageData | null>(null);
   const pickTokenRef = useRef(0);
   const focusPickerRef = useRef(false);
+  const hydratedKeyRef = useRef<string | null>(null);
+  const lastManualPropRef = useRef(initialManual);
   // Ref guards: synchronous double-submit protection (button disabled is UI
   // only — Enter key / rapid taps can still re-enter the handler).
   const inFlightRef = useRef(false);
@@ -68,18 +98,39 @@ export function ScanClient({
   const [pesakitNames, setPesakitNames] = useState<string[]>([]);
   const [image, setImage] = useState<ImageData | null>(null);
   const [preparing, setPreparing] = useState(false);
-  const [stage, setStage] = useState<"pick" | "reading" | "review" | "saving">(
-    "pick",
+  const [stage, setStage] = useState<
+    "pick" | "reading" | "review" | "analyzing" | "creating" | "saving"
+  >(initialManual ? "review" : "pick");
+  const [extraction, setExtraction] = useState<ExtractionResult | null>(
+    initialManual
+      ? { items: [], temujanji: null, amaranKabur: [], perluSemak: false }
+      : null,
   );
-  const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
   const [slow, setSlow] = useState(false);
   const [namaPrefilled, setNamaPrefilled] = useState(false);
   // FE-03 review state (client-side only, never sent).
   const [acked, setAcked] = useState<Record<string, boolean>>({});
-  const [aiIds, setAiIds] = useState<Set<string> | null>(null);
+  const [aiIds, setAiIds] = useState<Set<string> | null>(
+    initialManual ? new Set() : null,
+  );
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  // Phase 2: retain a generated schedule / created record across a retry.
+  // `analysisKey` is the exact patient+content+lang the schedule was built
+  // from; any edit makes it stale and forces a fresh analyze. `createdNama`
+  // guards against attaching a different patient to an already-created row.
+  const [analysis, setAnalysis] = useState<
+    (Jadual & { extraction?: ExtractionResult }) | null
+  >(null);
+  const [analysisKey, setAnalysisKey] = useState<string | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [createdNama, setCreatedNama] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<
+    "analyze" | "create" | "save" | null
+  >(null);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   // Session-only, per-account draft key: another account in the same browser
   // never sees this user's draft, and closing the tab clears it.
@@ -109,10 +160,13 @@ export function ScanClient({
     pickerRef.current?.focus();
   }, [image]);
 
-  // Restore session draft + load existing patient names (once). The legacy
-  // localStorage draft is removed, not restored — it predates per-account
-  // separation and must not leak across accounts.
+  // Restore the session draft + patient names once per account key. Activity
+  // re-runs effects when a preserved page is revealed; without this guard a
+  // reveal would overwrite unsaved review entries and falsely mark a photo
+  // draft as "restored without the original photo".
   useEffect(() => {
+    if (hydratedKeyRef.current === draftKey) return;
+    hydratedKeyRef.current = draftKey;
     try {
       window.localStorage.removeItem(LEGACY_DRAFT_KEY);
     } catch {}
@@ -123,17 +177,30 @@ export function ScanClient({
           stage?: string;
           nama?: string;
           extraction?: unknown;
+          createdId?: unknown;
+          createdNama?: unknown;
         };
         if (draft.nama) setNama(draft.nama);
         if (draft.stage === "review" && looksLikeExtraction(draft.extraction)) {
           setExtraction(draft.extraction);
           setStage("review");
           setRestored(true);
+          // A known created record id survives reload/route eviction, so a
+          // retry can PATCH that row instead of creating a duplicate. If the
+          // create response was lost, no id exists — backend idempotency is
+          // still required for absolute safety.
+          if (typeof draft.createdId === "string") {
+            setCreatedId(draft.createdId);
+          }
+          if (typeof draft.createdNama === "string") {
+            setCreatedNama(draft.createdNama);
+          }
         }
       }
     } catch {
       // ignore corrupt drafts
     }
+    setHydrated(true);
     fetch("/api/rekod")
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => {
@@ -147,28 +214,55 @@ export function ScanClient({
 
   // Persist the session draft whenever it changes (photo excluded — memory
   // only; a restored draft asks the user to re-check without the photo).
+  // In-flight save stages keep the review draft so a failure never loses the
+  // user's work; a completed reset removes the key instead of leaving a stale
+  // name behind.
   useEffect(() => {
+    if (!hydrated) return;
     try {
-      if (stage === "review" && extraction) {
+      if (
+        (stage === "review" ||
+          stage === "analyzing" ||
+          stage === "creating" ||
+          stage === "saving") &&
+        extraction
+      ) {
         window.sessionStorage.setItem(
           draftKey,
-          JSON.stringify({ stage: "review", nama, extraction }),
+          JSON.stringify({
+            stage: "review",
+            nama,
+            extraction,
+            createdId,
+            createdNama,
+          }),
         );
       } else if (stage === "pick" && nama) {
         window.sessionStorage.setItem(
           draftKey,
           JSON.stringify({ stage: "pick", nama }),
         );
+      } else {
+        window.sessionStorage.removeItem(draftKey);
       }
     } catch {
       // storage full/unavailable — drafts are best-effort
     }
-  }, [stage, nama, extraction, draftKey]);
+  }, [hydrated, stage, nama, extraction, draftKey, createdId, createdNama]);
 
-  const resetDraft = () => {
-    try {
-      window.sessionStorage.removeItem(draftKey);
-    } catch {}
+  const clearPipeline = () => {
+    setAnalysis(null);
+    setAnalysisKey(null);
+    setCreatedId(null);
+    setCreatedNama(null);
+    setSaveError(null);
+    setConfirmReset(false);
+  };
+
+  // Clear all in-memory state. Called on an explicit Start over and after a
+  // successful save; the latter must reset before navigation because Next's
+  // Activity preserves this page's state when the user returns to /scan.
+  const resetInMemory = () => {
     pickTokenRef.current += 1;
     setPreparing(false);
     imageRef.current = null;
@@ -182,7 +276,29 @@ export function ScanClient({
     setNamaPrefilled(false);
     setAcked({});
     setAiIds(null);
+    setViewerOpen(false);
+    clearPipeline();
   };
+
+  const resetDraft = () => {
+    try {
+      window.sessionStorage.removeItem(draftKey);
+    } catch {}
+    resetInMemory();
+  };
+
+  const finishSaved = (id: string) => {
+    try {
+      window.sessionStorage.removeItem(draftKey);
+    } catch {}
+    resetInMemory();
+    // Let the fresh picker commit before Next snapshots this route in
+    // Activity; pushing in the same tick can preserve the old saving state
+    // and revive a disabled form on browser Back.
+    window.setTimeout(() => router.push(`/jadual/${id}`), 0);
+  };
+
+  const requestReset = () => setConfirmReset(true);
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return;
@@ -282,6 +398,8 @@ export function ScanClient({
       // provenance comes from this response.
       setAcked({});
       setAiIds(new Set(result.items.map((i) => i.id)));
+      clearPipeline();
+      setRestored(false);
       // Prefill the patient name from the card/label when the user has not
       // typed one (transient field — the user reviews and can correct it).
       if (!nama.trim() && result.temujanji?.namaPesakit) {
@@ -308,77 +426,138 @@ export function ScanClient({
 
   const confirmAndGenerate = async () => {
     if (!extraction || saveRef.current) return;
-    // FE-03 gate: patient name, then per-medicine acknowledgement and
-    // required fields, then appointment date — with a distinct message for
-    // each reason so the user knows exactly what to fix.
+    // FE-03 gate: patient name, then per-medicine completeness and
+    // acknowledgement, then appointment date. The same helper decides where
+    // focus goes, so the reason is never only at the top of a long form.
     if (!nama.trim()) {
       setError(t.isiNamaDahulu);
+      focusReviewProblem({ elementId: "nama2", reason: "patient" });
       return;
     }
     const st = reviewStatus(extraction, acked);
-    if (st.medsCount > 0 && (st.anyMissing || !st.allAcked)) {
-      setError(t.gateNeedReview);
-      return;
-    }
     if (st.medsCount === 0 && !st.hasAppointment) {
       setError(t.gateEmpty);
+      focusReviewProblem({ elementId: "tambah-ubat", reason: "field" });
       return;
     }
     if (st.hasAppointment && !st.appointmentDateValid) {
       setError(t.gateApptDate);
+      focusReviewProblem({ elementId: "temujanji-tarikh", reason: "date" });
       return;
     }
+    if (st.medsCount > 0 && (st.anyMissing || !st.allAcked)) {
+      setError(t.gateNeedReview);
+      focusReviewProblem(
+        firstReviewProblem(extraction, acked, {
+          patientName: nama,
+          patientInputId: "nama2",
+        }),
+      );
+      return;
+    }
+
+    const key = submissionKey(extraction, nama, lang);
+    let generated = analysis && analysisKey === key ? analysis : null;
+    let recordId = createdId && createdNama === nama.trim() ? createdId : null;
+
+    // A record created for a different patient must never receive this
+    // patient's reviewed content. Leave the uncertain record for manual
+    // cleanup (the frontend must not delete it automatically) and create a
+    // new one for the corrected name.
+    if (createdId && createdNama !== nama.trim()) {
+      setCreatedId(null);
+      setCreatedNama(null);
+      setAnalysis(null);
+      setAnalysisKey(null);
+      generated = null;
+      recordId = null;
+    }
+
     saveRef.current = true;
-    setStage("saving");
     setError(null);
+    setSaveError(null);
+    let step: "analyze" | "create" | "save" = "analyze";
     try {
-      // 1. Generate the schedule from the confirmed extraction.
-      const analyzeRes = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ extraction, lang }),
-      });
-      const analyzeData = await analyzeRes.json();
-      if (!analyzeRes.ok) {
-        setError(apiErrorText(t, analyzeData?.error?.code));
-        setStage("review");
-        return;
+      // 1. Generate the schedule only when no fresh result for these exact
+      // inputs exists. A failed create/PATCH retry reuses the generated plan.
+      if (!generated) {
+        step = "analyze";
+        setStage("analyzing");
+        const analyzeRes = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ extraction, lang }),
+        });
+        const analyzeData = await analyzeRes.json();
+        if (!analyzeRes.ok) {
+          setError(apiErrorText(t, analyzeData?.error?.code));
+          setSaveError("analyze");
+          setStage("review");
+          return;
+        }
+        generated = analyzeData as Jadual & { extraction?: ExtractionResult };
+        setAnalysis(generated);
+        setAnalysisKey(key);
       }
 
-      // 2. Create the record, then persist extraction + jadual.
-      const createRes = await fetch("/api/rekod", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ nama: nama.trim(), lang }),
-      });
-      const created = await createRes.json();
-      if (!createRes.ok)
-        throw new Error(created?.error?.code ?? "create-failed");
+      // 2. Create only when no known record id exists. If the server created
+      // a record but the response was lost, the client cannot know its id;
+      // retrying may create a duplicate. Frontend code alone cannot make this
+      // idempotent without a backend idempotency key.
+      if (!recordId) {
+        step = "create";
+        setStage("creating");
+        const createRes = await fetch("/api/rekod", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ nama: nama.trim(), lang }),
+        });
+        const created = await createRes.json();
+        if (!createRes.ok) {
+          setError(apiErrorText(t, created?.error?.code));
+          setSaveError("create");
+          setStage("review");
+          return;
+        }
+        recordId = created.id as string;
+        setCreatedId(recordId);
+        setCreatedNama(nama.trim());
+      }
 
-      const saved = await fetch(`/api/rekod/${created.id}`, {
+      // 3. Save the confirmed extraction + generated schedule to that exact
+      // record. An unchanged retry uses PATCH only — one create, no re-analyze.
+      step = "save";
+      setStage("saving");
+      const saved = await fetch(`/api/rekod/${recordId}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          extraction: analyzeData.extraction ?? extraction,
-          jadual: analyzeData,
+          nama: nama.trim(),
+          lang,
+          extraction: generated.extraction ?? extraction,
+          jadual: generated,
         }),
       });
-      if (!saved.ok) throw new Error("save-failed");
+      if (!saved.ok) {
+        const body = await saved.json().catch(() => null);
+        throw new Error(
+          body?.error?.code ? `api:${body.error.code}` : "save-failed",
+        );
+      }
 
-      // Success — clear the draft.
-      try {
-        window.sessionStorage.removeItem(draftKey);
-      } catch {}
-      router.push(`/jadual/${created.id}`);
+      // Success — clear the draft and all in-memory state before navigating.
+      // Without this, Activity restores the disabled "saving" form when the
+      // user returns to the Scan tab.
+      finishSaved(recordId);
     } catch (e) {
       setError(
-        e instanceof Error &&
-          (e.message === "save-failed" || e.message === "create-failed")
-          ? t.failed
-          : e instanceof Error && e.message !== ""
-            ? apiErrorText(t, e.message)
+        e instanceof Error && e.message.startsWith("api:")
+          ? apiErrorText(t, e.message.slice(4))
+          : e instanceof Error && e.message === "save-failed"
+            ? t.failed
             : t.masalahRangkaian,
       );
+      setSaveError(step);
       setStage("review");
     } finally {
       saveRef.current = false;
@@ -387,9 +566,83 @@ export function ScanClient({
 
   const onNamaChange = (value: string) => {
     setNama(value);
-    // A user edit replaces the extraction prefill; hide its warning.
+    // A user edit replaces the extraction prefill; hide its warning and any
+    // stale gate/save summary (field-level errors update live).
     setNamaPrefilled(false);
+    setError(null);
   };
+
+  const startManual = useCallback(() => {
+    setAnalysis(null);
+    setAnalysisKey(null);
+    setCreatedId(null);
+    setCreatedNama(null);
+    setSaveError(null);
+    setConfirmReset(false);
+    setExtraction({
+      items: [],
+      temujanji: null,
+      amaranKabur: [],
+      perluSemak: false,
+    });
+    setAcked({});
+    setAiIds(new Set());
+    setStage("review");
+    setError(null);
+    setRestored(false);
+    setNamaPrefilled(false);
+  }, []);
+
+  // A client-side navigation to ?manual=1 can reuse this preserved page.
+  // Open manual entry only on a false→true transition; Activity reveals keep
+  // the existing state, and an unfinished draft is restored rather than
+  // silently overwritten.
+  useEffect(() => {
+    if (initialManual && !lastManualPropRef.current) {
+      let restoredDraft = false;
+      try {
+        const raw = window.sessionStorage.getItem(draftKey);
+        if (raw) {
+          const draft = JSON.parse(raw) as {
+            stage?: string;
+            nama?: string;
+            extraction?: unknown;
+            createdId?: unknown;
+            createdNama?: unknown;
+          };
+          if (
+            draft.stage === "review" &&
+            looksLikeExtraction(draft.extraction)
+          ) {
+            if (draft.nama) setNama(draft.nama);
+            setExtraction(draft.extraction);
+            setStage("review");
+            setRestored(true);
+            if (typeof draft.createdId === "string") {
+              setCreatedId(draft.createdId);
+            }
+            if (typeof draft.createdNama === "string") {
+              setCreatedNama(draft.createdNama);
+            }
+            restoredDraft = true;
+          }
+        }
+      } catch {
+        // fall back to a fresh manual review
+      }
+      if (!restoredDraft) startManual();
+    }
+    lastManualPropRef.current = initialManual;
+  }, [initialManual, draftKey, startManual]);
+
+  const busy =
+    stage === "analyzing" || stage === "creating" || stage === "saving";
+  const currentReview = extraction ? reviewStatus(extraction, acked) : null;
+  const appointmentOnly =
+    currentReview != null &&
+    currentReview.medsCount === 0 &&
+    currentReview.hasAppointment &&
+    currentReview.appointmentDateValid;
 
   const pesakitInput = (id: string) => (
     <div>
@@ -404,7 +657,7 @@ export function ScanClient({
         showListLabel={t.tunjukSenaraiPesakit}
         existingLabel={t.pesakitSediaAda}
         noMatchLabel={t.tiadaPesakitSepadan}
-        disabled={stage === "reading" || stage === "saving"}
+        disabled={stage === "reading" || busy}
       />
       {namaPrefilled && (
         <p className="mt-1 text-sm font-medium text-amber-800">
@@ -445,7 +698,17 @@ export function ScanClient({
           </button>
         </>
       ) : (
-        <p className="p-3 text-base text-gray-600">{t.photoUnavailable}</p>
+        <div className="p-3">
+          <p className="text-base text-gray-600">{t.photoUnavailable}</p>
+          <button
+            type="button"
+            onClick={requestReset}
+            disabled={busy}
+            className="mt-3 min-h-[44px] w-full rounded-xl border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          >
+            {t.startOverPhoto}
+          </button>
+        </div>
       )}
     </div>
   );
@@ -480,18 +743,14 @@ export function ScanClient({
       <main className="mx-auto w-full max-w-6xl px-5 py-6">
         {/* Pick stage keeps the app-wide centred 672px column; the review
             stage widens to the photo-beside-fields grid. */}
-        <div
-          className={
-            stage === "review" || stage === "saving" ? "" : "mx-auto max-w-2xl"
-          }
-        >
+        <div className={busy || stage === "review" ? "" : "mx-auto max-w-2xl"}>
           <h1 className="font-display flex items-center gap-3 text-2xl font-bold text-teal-900">
             <Camera
               className="h-8 w-8 text-teal-700"
               strokeWidth={2.5}
               aria-hidden
             />{" "}
-            {t.scanCta}
+            {t.scanTitle}
           </h1>
 
           <StepProgress
@@ -499,11 +758,11 @@ export function ScanClient({
           />
 
           {restored && stage === "review" && (
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border-2 border-teal-800/60 bg-teal-100 p-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-teal-800/60 bg-teal-100 p-3">
               <p className="text-sm text-teal-900">{t.draftRestored}</p>
               <button
                 type="button"
-                onClick={resetDraft}
+                onClick={requestReset}
                 className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
                 {t.buangDraf}
@@ -511,7 +770,42 @@ export function ScanClient({
             </div>
           )}
 
-          {error && (
+          {confirmReset && (
+            <div
+              role="group"
+              aria-label={t.startOverConfirm}
+              className="mt-4 rounded-xl border-2 border-amber-700 bg-amber-50 p-4"
+            >
+              <p className="text-base font-semibold text-amber-900">
+                {t.startOverConfirm}
+              </p>
+              <p className="mt-1 text-base text-amber-900">{t.startOverBody}</p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={resetDraft}
+                  className="min-h-[44px] rounded-xl border-2 border-amber-800 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+                >
+                  {t.startOverYes}
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => {
+                    setConfirmReset(false);
+                    requestAnimationFrame(() =>
+                      document.getElementById("scan-start-over")?.focus(),
+                    );
+                  }}
+                  className="min-h-[44px] rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                >
+                  {t.keepReviewing}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(stage === "pick" || stage === "reading") && error && (
             <p
               role="alert"
               className="mt-4 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-sm text-red-800"
@@ -599,12 +893,15 @@ export function ScanClient({
                   backgroundSize: "12px 12px",
                   backgroundPosition: "-4px -4px",
                 }}
-                className="group mx-auto flex aspect-square w-4/5 rounded-2xl p-1 shadow-[4px_4px_0_0_rgba(19,78,74,0.25)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="group mx-auto flex aspect-square w-4/5 max-w-[360px] rounded-2xl p-1 shadow-[4px_4px_0_0_rgba(19,78,74,0.25)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
                 <span className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-white px-6 py-8 transition-colors group-hover:bg-teal-50">
                   <DocumentsIllustration className="h-16 w-16" />
                   <span className="text-lg font-semibold leading-snug text-teal-900">
                     {t.pilihFotoTemujanji}
+                  </span>
+                  <span className="text-base text-gray-600">
+                    {t.pilihFotoHint}
                   </span>
                 </span>
               </button>
@@ -658,20 +955,10 @@ export function ScanClient({
 
             <div className="pt-1 text-center">
               <button
+                id="scan-manual"
                 type="button"
                 disabled={stage === "reading" || preparing}
-                onClick={() => {
-                  setExtraction({
-                    items: [],
-                    temujanji: null,
-                    amaranKabur: [],
-                    perluSemak: false,
-                  });
-                  setAcked({});
-                  setAiIds(new Set());
-                  setStage("review");
-                  setError(null);
-                }}
+                onClick={startManual}
                 className="w-full rounded-xl border-2 border-teal-800 bg-white px-6 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
                 <Pencil
@@ -699,30 +986,87 @@ export function ScanClient({
 
                 <RekodEditor
                   extraction={extraction}
-                  onChange={setExtraction}
+                  onChange={(next) => {
+                    setExtraction(next);
+                    setError(null);
+                  }}
                   acked={acked}
-                  onAckChange={(key, value) =>
-                    setAcked((prev) => ({ ...prev, [key]: value }))
-                  }
+                  onAckChange={(key, value) => {
+                    setAcked((prev) => ({ ...prev, [key]: value }));
+                    setError(null);
+                  }}
                   aiIds={aiIds ?? undefined}
                   hasPhoto={!!image}
-                  disabled={stage === "saving"}
+                  disabled={busy}
+                  title={t.scanReviewTitle}
                 />
+
+                {error && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border-2 border-red-400 bg-red-50 p-3 text-base text-red-800"
+                  >
+                    {error}
+                  </p>
+                )}
+                {saveError && (
+                  <p
+                    role="status"
+                    className="rounded-lg border-2 border-amber-600 bg-amber-50 p-3 text-base text-amber-900"
+                  >
+                    {saveError === "analyze"
+                      ? t.analyzeFailedRetry
+                      : saveError === "create"
+                        ? t.createFailedRetry
+                        : t.saveFailedRetry}
+                  </p>
+                )}
+                {busy && (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="text-base font-semibold text-teal-800"
+                  >
+                    {stage === "analyzing"
+                      ? t.generating
+                      : stage === "creating"
+                        ? t.creatingRecord
+                        : t.savingRecord}
+                  </p>
+                )}
+                {appointmentOnly && (
+                  <p className="text-base text-gray-700">
+                    {t.appointmentOnlyActionHint}
+                  </p>
+                )}
 
                 <button
                   type="button"
-                  disabled={stage === "saving"}
+                  disabled={busy}
                   onClick={confirmAndGenerate}
                   className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
-                  {stage === "saving" ? t.generating : t.confirm}
+                  {stage === "analyzing"
+                    ? t.generating
+                    : stage === "creating"
+                      ? t.creatingRecord
+                      : stage === "saving"
+                        ? t.savingRecord
+                        : saveError
+                          ? saveError === "analyze"
+                            ? t.retryGenerate
+                            : t.retrySave
+                          : appointmentOnly
+                            ? t.saveAppointmentOnly
+                            : t.confirm}
                 </button>
 
                 <button
+                  id="scan-start-over"
                   type="button"
-                  onClick={resetDraft}
-                  disabled={stage === "saving"}
-                  className="w-full min-h-[44px] text-sm font-medium text-gray-500 underline disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  onClick={requestReset}
+                  disabled={busy}
+                  className="min-h-[44px] w-full text-sm font-medium text-gray-500 underline disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   {t.buangDraf}
                 </button>

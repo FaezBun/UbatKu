@@ -33,7 +33,18 @@ export function NavBar() {
   const items = [
     { href: "/", icon: House, label: t.navHome },
     { href: "/scan", icon: Camera, label: t.navScan },
-    { href: "/kalendar", icon: Calendar, label: t.navKalendar },
+    {
+      // Carry the schedule's record id into Calendar so the patient context
+      // never falls back to the first list entry. The id is an identifier,
+      // not authorisation — the Calendar validates it against /api/rekod.
+      href: /^\/jadual\/([^/]+)/.test(pathname)
+        ? `/kalendar?rekod=${encodeURIComponent(
+            pathname.match(/^\/jadual\/([^/]+)/)?.[1] ?? "",
+          )}`
+        : "/kalendar",
+      icon: Calendar,
+      label: t.navKalendar,
+    },
   ];
 
   return (
@@ -48,6 +59,11 @@ export function NavBar() {
           <Link
             key={item.href}
             href={item.href}
+            onClick={(event) => {
+              // Clicking the tab you are already on must not reset local
+              // state (e.g. Calendar's selected patient/day query).
+              if (active) event.preventDefault();
+            }}
             aria-current={active ? "page" : undefined}
             className="relative flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1 pb-2 pt-2 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-teal-900"
           >
