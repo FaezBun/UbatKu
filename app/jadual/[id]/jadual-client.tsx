@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { TemujanjiForm } from "@/components/temujanji-form";
+import { WhatsAppPreview } from "@/components/whatsapp-preview";
 import { formatTarikh } from "@/lib/format";
 import { cardCls } from "@/lib/ui";
 import { SLOT_ORDER, buildWhatsAppText } from "@/lib/whatsapp";
@@ -51,6 +52,8 @@ export function JadualClient({
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [showTemujanji, setShowTemujanji] = useState(false);
+  const [temuStatus, setTemuStatus] = useState<string | null>(null);
+  const [waOpen, setWaOpen] = useState(false);
   const [big, setBig] = useState(false);
 
   // Page-scoped large-text view: restore the persisted preference after
@@ -144,7 +147,10 @@ export function JadualClient({
     );
   }
 
-  const waText = encodeURIComponent(buildWhatsAppText(rekod, lang));
+  // FE-05: one source of truth for the WhatsApp message — the preview
+  // dialog shows this exact string and the link encodes this exact string.
+  const waMessage = buildWhatsAppText(rekod, lang);
+  const waHref = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
   const slots = [...rekod.jadual.jadualHarian].sort(
     (a, b) => slotRank(a.slot) - slotRank(b.slot),
   );
@@ -179,7 +185,7 @@ export function JadualClient({
   };
 
   return (
-    <div className="flex min-h-screen flex-col pb-20">
+    <div className="flex min-h-screen flex-col pb-20 print:min-h-0 print:pb-0">
       <header className="flex items-center justify-between border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
         <button
           type="button"
@@ -243,6 +249,15 @@ export function JadualClient({
           </p>
         )}
 
+        {temuStatus && (
+          <p
+            role="status"
+            className="mt-4 rounded-lg border-2 border-teal-700 bg-teal-50 p-3 text-base font-semibold text-teal-900"
+          >
+            {temuStatus}
+          </p>
+        )}
+
         {slots.length === 0 ? (
           <p className={`${cardCls} mt-6 text-lg text-teal-900`}>
             {t.jadualBelumDijana}
@@ -251,7 +266,7 @@ export function JadualClient({
           <ol className="mt-6 space-y-4">
             {slots.map((slot, i) => (
               <li key={i} className={cardCls}>
-                <div className="flex items-baseline justify-between gap-3">
+                <div className="flex items-baseline justify-between gap-3 print:break-after-avoid">
                   <h2 className="font-display text-xl font-bold text-teal-900">
                     {t.slots[slot.slot.toLowerCase()] ?? slot.slot}
                   </h2>
@@ -290,7 +305,7 @@ export function JadualClient({
                     return (
                       <li
                         key={u.id}
-                        className="rounded-lg border-2 border-teal-800/20 bg-teal-50 px-4 py-3"
+                        className="rounded-lg border-2 border-teal-800/20 bg-teal-50 px-4 py-3 print:break-inside-avoid"
                       >
                         {/* UMS: dose clearly separated from timing, adjacent
                             to the name, numerals, prominent. */}
@@ -352,7 +367,7 @@ export function JadualClient({
         )}
 
         {rekod.extraction.temujanji?.tarikh && (
-          <section className={`${cardCls} mt-6`}>
+          <section className={`${cardCls} mt-6 print:break-inside-avoid`}>
             <h2 className="font-display flex items-center gap-2 text-lg font-bold text-teal-900">
               <Calendar
                 className="h-6 w-6 text-teal-700"
@@ -399,7 +414,10 @@ export function JadualClient({
           </Link>
           <button
             type="button"
-            onClick={() => setShowTemujanji(true)}
+            onClick={() => {
+              setTemuStatus(null);
+              setShowTemujanji(true);
+            }}
             className="rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
           >
             <Calendar
@@ -409,10 +427,9 @@ export function JadualClient({
             />{" "}
             {t.temujanjiBtn}
           </button>
-          <a
-            href={`https://wa.me/?text=${waText}`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => setWaOpen(true)}
             className="rounded-xl border-2 border-green-800 bg-green-600 px-5 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(22,101,52,0.4)] transition-transform hover:bg-green-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900"
           >
             <MessageCircle
@@ -421,7 +438,7 @@ export function JadualClient({
               aria-hidden
             />{" "}
             {t.exportWa}
-          </a>
+          </button>
           <button
             type="button"
             onClick={() => window.print()}
@@ -455,11 +472,20 @@ export function JadualClient({
         </p>
       </footer>
 
+      <WhatsAppPreview
+        text={waMessage}
+        href={waHref}
+        open={waOpen}
+        onClose={() => setWaOpen(false)}
+      />
+
       {showTemujanji && (
         <TemujanjiForm
           rekod={rekod}
-          onDone={() => {
+          onClose={() => setShowTemujanji(false)}
+          onSaved={(savedTarikh) => {
             setShowTemujanji(false);
+            setTemuStatus(savedTarikh ? t.temuDisimpan : t.temuDibuang);
             load();
           }}
         />

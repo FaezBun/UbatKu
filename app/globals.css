@@ -61,3 +61,22 @@ body {
 html.paparan-mak-ayah {
   font-size: 125%;
 }
+
+/* FE-05 print layout — A4 medicine card. Print in place: the FE-04 screen
+   DOM is unchanged; these rules only affect paper output. Break rules keep
+   a medicine row and the appointment card from being cut across pages and
+   keep a slot heading with its first row (a browser may still relax them
+   when a page is too full — CSS Fragmentation §4.4). */
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #000;
+    orphans: 2;
+    widows: 2;
+  }
+}

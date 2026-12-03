@@ -1,14 +1,19 @@
 "use client";
 
 // UbatKu — in-app medicine calendar (no .ics import needed — elderly-friendly).
-// Daily recurring schedule shown on every day; the clinic appointment day is
-// highlighted. Tap a day to see that day's full schedule.
+// FE-06: loading/error/empty states are distinct (an API failure is never
+// shown as "no records"); the patient context is always visible; day buttons
+// carry full date + appointment accessible names, aria-pressed selection and
+// a non-colour cue; the appointment banner is honest about "today"; slots are
+// sorted/localised like the schedule view; and duration information is shown
+// as label data with an honesty note — never as calendar recurrence.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calendar, CircleCheck, Pill, Star } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { formatTarikh } from "@/lib/format";
-import { inputCls } from "@/lib/ui";
+import { cardCls, inputCls, labelCls } from "@/lib/ui";
+import { SLOT_ORDER } from "@/lib/whatsapp";
 import type { Rekod } from "@/shared/types";
 
 function isoDate(d: Date): string {
@@ -16,22 +21,44 @@ function isoDate(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+function slotRank(slot: string): number {
+  const i = SLOT_ORDER.indexOf(slot);
+  return i === -1 ? 99 : i;
+}
+
 export function KalendarClient() {
   const { t } = useLang();
   const [rekods, setRekods] = useState<Rekod[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [rekodId, setRekodId] = useState<string | null>(null);
   const [cursor, setCursor] = useState(() => new Date()); // first of displayed month
   const [selectedDay, setSelectedDay] = useState<string>(isoDate(new Date()));
   const [showTemujanji, setShowTemujanji] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
   const load = useCallback(() => {
     fetch("/api/rekod")
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data: Rekod[]) => {
-        setRekods(Array.isArray(data) ? data : []);
-        if (data.length > 0) setRekodId((prev) => prev ?? data[0].id);
+      .then(async (r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return (await r.json()) as Rekod[];
       })
-      .catch(() => setRekods([]));
+      .then((data) => {
+        const list = Array.isArray(data) ? data : [];
+        setRekods(list);
+        // Clear the error only on success: while a retry is in flight the
+        // banner stays up instead of flashing a false "no records" state.
+        setLoadFailed(false);
+        setRekodId((prev) => {
+          // Keep the current selection only if the record still exists.
+          if (prev && list.some((r) => r.id === prev)) return prev;
+          return list[0]?.id ?? null;
+        });
+      })
+      .catch(() => {
+        // A network/API failure is an ERROR state — never a fake "no records".
+        setRekods([]);
+        setLoadFailed(true);
+      });
   }, []);
 
   useEffect(() => {
@@ -59,13 +86,27 @@ export function KalendarClient() {
     return cells;
   }, [cursor]);
 
-  const ubatPerDay = rekod
-    ? rekod.jadual.jadualHarian.reduce((sum, s) => sum + s.ubat.length, 0)
-    : 0;
+  const slots = useMemo(
+    () =>
+      rekod
+        ? [...rekod.jadual.jadualHarian].sort(
+            (a, b) => slotRank(a.slot) - slotRank(b.slot),
+          )
+        : [],
+    [rekod],
+  );
+  const ubatPerDay = slots.reduce((sum, s) => sum + s.ubat.length, 0);
 
   const temujanji = rekod?.extraction.temujanji ?? null;
   const selectedDate = new Date(selectedDay + "T00:00:00");
   const isToday = selectedDay === isoDate(new Date());
+  const hasAppointmentSelected = temujanji?.tarikh === selectedDay;
+
+  // Label durations come straight from extraction items — shown as label
+  // information only; the calendar repeats daily regardless (BE-06).
+  const durations = (rekod?.extraction.items ?? [])
+    .filter((u) => u.tempoh && u.tempoh.trim())
+    .map((u) => ({ nama: u.namaLabel, tempoh: u.tempoh!.trim() }));
 
   return (
     <div className="flex min-h-screen flex-col pb-20">
@@ -83,34 +124,63 @@ export function KalendarClient() {
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
         {rekods === null ? (
-          <p className="text-teal-800">…</p>
+          <p role="status" aria-live="polite" className="text-lg text-teal-800">
+            {t.loadingJadual}
+          </p>
+        ) : loadFailed ? (
+          <div className="rounded-xl border-2 border-red-400 bg-red-50 p-4">
+            <p role="alert" className="text-lg text-red-800">
+              {t.muatGagal}
+            </p>
+            <button
+              type="button"
+              onClick={load}
+              className="mt-3 min-h-[44px] rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            >
+              {t.cubaLagi}
+            </button>
+          </div>
         ) : rekods.length === 0 || !rekod ? (
-          <p className="rounded-xl border border-teal-200 bg-white p-4 text-teal-900">
+          <p className={`${cardCls} text-lg text-teal-900`}>
             {t.tiadaRekodKalendar}
           </p>
         ) : (
           <>
-            {rekods.length > 1 && (
-              <div className="mb-4">
-                <label
-                  className="mb-1 block text-sm font-medium text-teal-900"
-                  htmlFor="pesakit"
-                >
-                  {t.pilihPesakit}
-                </label>
-                <select
-                  id="pesakit"
-                  className={inputCls}
-                  value={rekodId ?? ""}
-                  onChange={(e) => setRekodId(e.target.value)}
-                >
-                  {rekods.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.nama}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {/* Patient context is always visible — select when there are
+                several records, static label for one. */}
+            <div className="mb-4">
+              {rekods.length > 1 ? (
+                <>
+                  <label className={labelCls} htmlFor="pesakit">
+                    {t.pilihPesakit}
+                  </label>
+                  <select
+                    id="pesakit"
+                    className={inputCls}
+                    value={rekodId ?? ""}
+                    onChange={(e) => setRekodId(e.target.value)}
+                  >
+                    {rekods.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.nama}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : (
+                <p className="text-lg font-semibold text-teal-900">
+                  {t.pilihPesakit}: {rekod.nama}
+                </p>
+              )}
+            </div>
+
+            {saveStatus && (
+              <p
+                role="status"
+                className="mb-3 rounded-lg border-2 border-teal-700 bg-teal-50 p-3 text-base font-semibold text-teal-900"
+              >
+                {saveStatus}
+              </p>
             )}
 
             {/* Month header */}
@@ -122,12 +192,15 @@ export function KalendarClient() {
                     new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1),
                   )
                 }
-                className="rounded-lg border-2 border-teal-800/60 bg-white px-4 py-2 text-lg font-bold text-teal-800"
-                aria-label="Previous month"
+                className="min-h-[44px] rounded-lg border-2 border-teal-800/60 bg-white px-4 py-2 text-lg font-bold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                aria-label={t.prevMonth}
               >
                 ‹
               </button>
-              <h2 className="text-lg font-bold text-teal-900">
+              <h2
+                aria-live="polite"
+                className="text-lg font-bold text-teal-900"
+              >
                 {t.months[cursor.getMonth()]} {cursor.getFullYear()}
               </h2>
               <button
@@ -137,21 +210,23 @@ export function KalendarClient() {
                     new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1),
                   )
                 }
-                className="rounded-lg border-2 border-teal-800/60 bg-white px-4 py-2 text-lg font-bold text-teal-800"
-                aria-label="Next month"
+                className="min-h-[44px] rounded-lg border-2 border-teal-800/60 bg-white px-4 py-2 text-lg font-bold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                aria-label={t.nextMonth}
               >
                 ›
               </button>
             </div>
 
             {/* Weekday labels */}
-            <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-gray-500">
+            <div className="grid grid-cols-7 gap-1 text-center text-sm font-semibold text-gray-600">
               {t.daysShort.map((d) => (
                 <span key={d}>{d}</span>
               ))}
             </div>
 
-            {/* Days */}
+            {/* Days — each button's accessible name is the full date plus
+                appointment/today status (icons are decorative); selection is
+                aria-pressed AND a bold/thick-border cue, not colour alone. */}
             <div className="tabular-nums mt-1 grid grid-cols-7 gap-1">
               {dayPerMonth.map((d, i) => {
                 if (!d) return <span key={`empty-${i}`} />;
@@ -159,18 +234,22 @@ export function KalendarClient() {
                 const today = iso === isoDate(new Date());
                 const selected = iso === selectedDay;
                 const hasTemujanji = temujanji?.tarikh === iso;
+                const dayName = `${t.daysLong[d.getDay()]}, ${d.getDate()} ${t.months[d.getMonth()]} ${d.getFullYear()}${hasTemujanji ? `, ${t.temuKlinik}` : ""}${today ? `, ${t.hariIniKata}` : ""}`;
                 return (
                   <button
                     key={iso}
                     type="button"
                     onClick={() => setSelectedDay(iso)}
-                    className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg border text-sm ${
+                    aria-label={dayName}
+                    aria-pressed={selected}
+                    aria-current={today ? "date" : undefined}
+                    className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg border text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
                       selected
-                        ? "border-2 border-teal-800 bg-teal-600 text-white"
+                        ? "border-[3px] border-teal-900 bg-teal-600 font-bold text-white"
                         : hasTemujanji
-                          ? "border-2 border-amber-600 bg-amber-200 text-amber-950"
+                          ? "border-2 border-amber-600 bg-amber-200 font-bold text-amber-950"
                           : today
-                            ? "border-2 border-teal-700 bg-teal-100 text-teal-900"
+                            ? "border-[3px] border-teal-700 bg-teal-100 font-bold text-teal-900"
                             : "border-2 border-teal-800/20 bg-white text-gray-800"
                     }`}
                   >
@@ -195,7 +274,9 @@ export function KalendarClient() {
               })}
             </div>
 
-            {/* Appointment — between the calendar grid and the day details */}
+            {/* Appointment — between the calendar grid and the day details.
+                The button label reflects add vs edit; a persistent summary
+                keeps an appointment in another month discoverable. */}
             <button
               type="button"
               onClick={() => setShowTemujanji(true)}
@@ -206,11 +287,24 @@ export function KalendarClient() {
                 strokeWidth={2.5}
                 aria-hidden
               />
-              {t.temujanjiBtn}
+              {temujanji ? t.suntingTemujanji : t.tambahTemujanji}
             </button>
+            {temujanji?.tarikh && (
+              <p className="tabular-nums mt-2 text-base font-medium text-amber-900">
+                {[
+                  formatTarikh(temujanji.tarikh),
+                  temujanji.masa,
+                  temujanji.klinik,
+                  temujanji.doktor,
+                  temujanji.nota,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
 
             {/* Selected day schedule */}
-            <section className="mt-6 rounded-2xl border-2 border-teal-900/80 bg-white p-5 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
+            <section className={`${cardCls} mt-6`}>
               <h3 className="tabular-nums font-display flex flex-wrap items-center gap-1 text-lg font-bold text-teal-900">
                 {isToday ? (
                   <Star
@@ -221,13 +315,12 @@ export function KalendarClient() {
                 {selectedDate.getDate()} {t.months[selectedDate.getMonth()]}{" "}
                 {selectedDate.getFullYear()}
               </h3>
-              <p className="mt-1 flex items-center gap-1 text-sm text-gray-600">
+              <p className="mt-1 flex items-center gap-1 text-base text-gray-600">
                 {ubatPerDay > 0 ? (
                   <>
                     <Pill className="h-4 w-4 text-teal-700" aria-hidden />
                     <span className="tabular-nums">
-                      {" "}
-                      {ubatPerDay} {t.medicine.toLowerCase()} · {t.setiapHari}
+                      {ubatPerDay} {t.dosSehari} · {t.setiapHari}
                     </span>
                   </>
                 ) : (
@@ -235,7 +328,7 @@ export function KalendarClient() {
                 )}
               </p>
 
-              {hasTemujanjiOn(selectedDay, temujanji) && (
+              {hasAppointmentSelected && (
                 <div className="mt-3 rounded-lg border-2 border-amber-600 bg-amber-200 p-3 shadow-[3px_3px_0_0_rgba(120,53,15,0.25)]">
                   <p className="flex items-center gap-2 text-base font-bold text-amber-900">
                     <Calendar
@@ -243,51 +336,88 @@ export function KalendarClient() {
                       strokeWidth={2.5}
                       aria-hidden
                     />
-                    {t.temujanjiHariIni}
+                    {isToday ? t.temujanjiHariIni : t.temuKlinikTitle}
                   </p>
-                  <p className="tabular-nums mt-1 text-sm font-medium text-amber-900">
-                    {temujanji?.masa ? `${temujanji.masa} · ` : ""}
-                    {formatTarikh(temujanji?.tarikh)} · {temujanji?.klinik}
-                    {temujanji?.doktor ? ` (${temujanji.doktor})` : ""}
+                  <p className="tabular-nums mt-1 text-base font-medium text-amber-900">
+                    {[
+                      temujanji?.masa,
+                      formatTarikh(temujanji?.tarikh),
+                      temujanji?.klinik,
+                      temujanji?.doktor,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
+                  {/* Nota on its own line — it can be long free text and
+                      must stay readable apart from the metadata line. */}
+                  {temujanji?.nota && (
+                    <p className="mt-1 text-base text-amber-900">
+                      {temujanji.nota}
+                    </p>
+                  )}
                   <p className="mt-1 text-sm font-semibold text-amber-800">
                     {t.jumpaDoktor}
                   </p>
                 </div>
               )}
 
-              <ol className="mt-4 space-y-3">
-                {rekod.jadual.jadualHarian.map((slot, i) => (
-                  <li
-                    key={i}
-                    className="rounded-lg border-2 border-teal-800/20 bg-teal-50 p-3"
-                  >
-                    <p className="text-base font-bold text-teal-900">
-                      {slot.slot}
-                      <span className="ml-2 text-xs font-normal text-gray-600">
-                        {slot.waktuCadangan}
-                      </span>
-                    </p>
-                    <ul className="mt-1 space-y-1">
-                      {slot.ubat.map((u) => (
-                        <li key={u.id} className="text-sm text-gray-800">
-                          • {u.namaLabel} — {u.dos}
-                          {u.warnaBentuk ? ` (${u.warnaBentuk})` : ""}
-                        </li>
-                      ))}
-                    </ul>
-                    {slot.peringatan && (
-                      <p className="mt-1 flex items-start gap-1.5 text-sm text-teal-800">
-                        <CircleCheck
-                          className="mt-0.5 h-4 w-4 shrink-0 text-teal-700"
-                          aria-hidden
-                        />
-                        <span>{slot.peringatan}</span>
+              {slots.length === 0 ? (
+                <p className="mt-3 text-base text-teal-900">
+                  {t.jadualBelumDijana}
+                </p>
+              ) : (
+                <ol className="mt-4 space-y-3">
+                  {slots.map((slot, i) => (
+                    <li
+                      key={i}
+                      className="rounded-lg border-2 border-teal-800/20 bg-teal-50 p-3"
+                    >
+                      <p className="text-base font-bold text-teal-900">
+                        {t.slots[slot.slot.toLowerCase()] ?? slot.slot}
+                        {slot.waktuCadangan && (
+                          <span className="ml-2 text-sm font-normal text-gray-600">
+                            {slot.waktuCadangan}
+                          </span>
+                        )}
                       </p>
-                    )}
-                  </li>
-                ))}
-              </ol>
+                      <ul className="mt-1 space-y-1">
+                        {slot.ubat.map((u) => (
+                          <li key={u.id} className="text-lg text-gray-800">
+                            • {u.namaLabel} — {u.dos}
+                            {u.warnaBentuk ? ` (${u.warnaBentuk})` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                      {slot.peringatan && (
+                        <p className="mt-1 flex items-start gap-1.5 text-base text-teal-800">
+                          <CircleCheck
+                            className="mt-0.5 h-4 w-4 shrink-0 text-teal-700"
+                            aria-hidden
+                          />
+                          <span>{slot.peringatan}</span>
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              )}
+
+              {/* Duration honesty (FE-06 / BE-06): durations are LABEL
+                  information; the calendar repeats daily and no end date is
+                  claimed. */}
+              <div className="mt-4 rounded-lg border-2 border-teal-800/30 bg-teal-50/60 p-3">
+                <p className="text-sm font-semibold text-teal-900">
+                  {t.tempohNota}
+                </p>
+                {durations.length > 0 && (
+                  <p className="mt-1 text-sm text-gray-700">
+                    <span className="font-semibold">{t.tempohDariLabel}:</span>{" "}
+                    {durations
+                      .map((d) => `${d.nama} — ${d.tempoh}`)
+                      .join(" · ")}
+                  </p>
+                )}
+              </div>
             </section>
           </>
         )}
@@ -296,19 +426,20 @@ export function KalendarClient() {
       {showTemujanji && rekod && (
         <TemujanjiForm
           rekod={rekod}
-          onDone={() => {
+          onClose={() => setShowTemujanji(false)}
+          onSaved={(savedTarikh) => {
             setShowTemujanji(false);
+            setSaveStatus(savedTarikh ? t.temuDisimpan : t.temuDibuang);
+            if (savedTarikh) {
+              // Show the change: jump to the saved appointment's month/day.
+              setSelectedDay(savedTarikh);
+              const d = new Date(savedTarikh + "T00:00:00");
+              setCursor(new Date(d.getFullYear(), d.getMonth(), 1));
+            }
             load();
           }}
         />
       )}
     </div>
   );
-}
-
-function hasTemujanjiOn(
-  day: string,
-  temujanji: { tarikh: string } | null,
-): boolean {
-  return temujanji?.tarikh === day;
 }

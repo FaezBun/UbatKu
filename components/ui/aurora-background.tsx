@@ -21,7 +21,10 @@ export const AuroraBackground = ({
 }: AuroraBackgroundProps) => {
   return (
     <div
-      className={cn("relative min-h-screen bg-teal-50", className)}
+      className={cn(
+        "relative min-h-screen bg-teal-50 print:bg-white print:min-h-0",
+        className,
+      )}
       {...props}
     >
       <div
