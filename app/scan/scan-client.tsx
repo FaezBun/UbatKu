@@ -1,6 +1,6 @@
 "use client";
 
-// UbatKu — scan: pick photo (camera on phones) → /api/extract → review & confirm
+// UbatKu — scan: pick photo (website file picker) → /api/extract → review & confirm
 // (shared RekodEditor + FE-03 gate) → /api/analyze → save record.
 // FE-03: the original photo stays beside the fields during review (zoomable
 // via PhotoViewer), each medicine needs a content-keyed acknowledgement
@@ -9,15 +9,18 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
-import { Calendar, Camera, ImagePlus, Pencil, ZoomIn } from "lucide-react";
+import { Camera, ImagePlus, Pencil, X, ZoomIn } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
+import { DocumentsIllustration } from "@/components/documents-illustration";
+import { IndeterminateProgress } from "@/components/indeterminate-progress";
+import { PatientPicker } from "@/components/patient-picker";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { RekodEditor } from "@/components/rekod-editor";
 import { StepProgress } from "@/components/stepper";
 import { fileToCompressedBase64, type ImageData } from "@/lib/image";
 import { apiErrorText } from "@/lib/i18n";
 import { reviewStatus } from "@/lib/review";
-import { hintCls, inputCls, labelCls } from "@/lib/ui";
+import { hintCls, labelCls } from "@/lib/ui";
 import type { ExtractionResult, Rekod } from "@/shared/types";
 
 const LEGACY_DRAFT_KEY = "ubatku:scan-draft"; // pre-FE-03 localStorage draft
@@ -49,8 +52,12 @@ export function ScanClient({
 }) {
   const router = useRouter();
   const { lang, t } = useLang();
-  const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const pickerRef = useRef<HTMLButtonElement>(null);
+  const readingRef = useRef<HTMLParagraphElement>(null);
+  const imageRef = useRef<ImageData | null>(null);
+  const pickTokenRef = useRef(0);
+  const focusPickerRef = useRef(false);
   // Ref guards: synchronous double-submit protection (button disabled is UI
   // only — Enter key / rapid taps can still re-enter the handler).
   const inFlightRef = useRef(false);
@@ -60,13 +67,14 @@ export function ScanClient({
   const [nama, setNama] = useState("");
   const [pesakitNames, setPesakitNames] = useState<string[]>([]);
   const [image, setImage] = useState<ImageData | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [stage, setStage] = useState<"pick" | "reading" | "review" | "saving">(
     "pick",
   );
   const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
+  const [slow, setSlow] = useState(false);
   const [namaPrefilled, setNamaPrefilled] = useState(false);
   // FE-03 review state (client-side only, never sent).
   const [acked, setAcked] = useState<Record<string, boolean>>({});
@@ -77,14 +85,29 @@ export function ScanClient({
   // never sees this user's draft, and closing the tab clears it.
   const draftKey = `ubatku:scan-draft:${userId ?? "anon"}`;
 
-  // Elapsed-seconds counter during extraction — honest feedback instead of a
-  // fabricated progress percentage (NN/g: show real work / elapsed time).
+  // After 15s of real waiting, show the reassurance message. The bar stays
+  // indeterminate — no fabricated percentage or countdown.
   useEffect(() => {
     if (stage !== "reading") return;
-    setElapsed(0);
-    const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
-    return () => window.clearInterval(id);
+    readingRef.current?.focus();
+    const id = window.setTimeout(() => setSlow(true), 15_000);
+    return () => window.clearTimeout(id);
   }, [stage]);
+
+  // After a photo is chosen, keep the picker label clear of the fixed bottom
+  // nav: the preview above it can push the tile under the nav on small screens.
+  useEffect(() => {
+    if (!image) return;
+    pickerRef.current?.scrollIntoView({ block: "nearest" });
+  }, [image]);
+
+  // Removal unmounts the X; focus the picker only after React commits the
+  // reverted label/description so assistive tech announces the new state.
+  useEffect(() => {
+    if (image || !focusPickerRef.current) return;
+    focusPickerRef.current = false;
+    pickerRef.current?.focus();
+  }, [image]);
 
   // Restore session draft + load existing patient names (once). The legacy
   // localStorage draft is removed, not restored — it predates per-account
@@ -146,6 +169,10 @@ export function ScanClient({
     try {
       window.sessionStorage.removeItem(draftKey);
     } catch {}
+    pickTokenRef.current += 1;
+    setPreparing(false);
+    imageRef.current = null;
+    focusPickerRef.current = false;
     setNama("");
     setImage(null);
     setExtraction(null);
@@ -170,17 +197,40 @@ export function ScanClient({
       setError(t.gambarTidakSah);
       return;
     }
+    // One conversion at a time: a newer pick or a removal invalidates this
+    // result, so a slow decode can never replace a newer photo or resurrect
+    // a removed one.
+    const token = ++pickTokenRef.current;
+    setPreparing(true);
     try {
       const data = await fileToCompressedBase64(file);
+      if (token !== pickTokenRef.current || inFlightRef.current) return;
       if (data.imageBase64.length > 6_900_000) {
         setError(t.failTerlaluBesar);
         return;
       }
+      imageRef.current = data;
       setImage(data);
       setStage("pick");
     } catch {
-      setError(t.gambarTidakSah);
+      if (token === pickTokenRef.current && !inFlightRef.current) {
+        setError(t.gambarTidakSah);
+      }
+    } finally {
+      if (token === pickTokenRef.current) setPreparing(false);
     }
+  };
+
+  // Remove the selected photo before it is read. The pick stage is the only
+  // place this control renders; it is disabled while a photo is being prepared
+  // or read. Focus returns after the state commit (see the effect above).
+  const removePhoto = () => {
+    pickTokenRef.current += 1; // a conversion still in flight must not reappear
+    setPreparing(false);
+    imageRef.current = null;
+    setImage(null);
+    setError(null);
+    focusPickerRef.current = true;
   };
 
   // Reset the input after handling so selecting the SAME file again still
@@ -192,10 +242,12 @@ export function ScanClient({
   };
 
   const readLabel = async () => {
-    if (!image || inFlightRef.current) return;
+    if (!image || inFlightRef.current || preparing) return;
+    const startedWith = image;
     inFlightRef.current = true;
     const controller = new AbortController();
     abortRef.current = controller;
+    setSlow(false);
     setStage("reading");
     setError(null);
     try {
@@ -216,6 +268,9 @@ export function ScanClient({
         signal,
       });
       const data = await res.json();
+      // The photo changed while this response was in flight — never pair the
+      // old extraction with the new photo.
+      if (imageRef.current !== startedWith) return;
       if (!res.ok) {
         setError(apiErrorText(t, data?.error?.code));
         setStage("pick");
@@ -235,6 +290,7 @@ export function ScanClient({
       }
       setStage("review");
     } catch (e) {
+      if (imageRef.current !== startedWith) return;
       // Distinguish user cancel / timeout / network so the message tells the
       // user what to DO, not what failed (no codes, no jargon).
       const name = e instanceof DOMException ? e.name : "";
@@ -256,9 +312,7 @@ export function ScanClient({
     // required fields, then appointment date — with a distinct message for
     // each reason so the user knows exactly what to fix.
     if (!nama.trim()) {
-      setError(
-        t.isiNamaDahulu,
-      );
+      setError(t.isiNamaDahulu);
       return;
     }
     const st = reviewStatus(extraction, acked);
@@ -331,25 +385,27 @@ export function ScanClient({
     }
   };
 
+  const onNamaChange = (value: string) => {
+    setNama(value);
+    // A user edit replaces the extraction prefill; hide its warning.
+    setNamaPrefilled(false);
+  };
+
   const pesakitInput = (id: string) => (
     <div>
-      <label className={labelCls} htmlFor={id}>
-        {t.patientName}
-      </label>
-      <input
+      <PatientPicker
         id={id}
-        className={inputCls}
-        list="senarai-pesakit"
-        placeholder={t.namaPlaceholder}
+        label={t.patientName}
         value={nama}
-        onChange={(e) => setNama(e.target.value)}
+        onChange={onNamaChange}
+        options={pesakitNames}
+        placeholder={t.namaPlaceholder}
+        hint={t.pesakitAda}
+        showListLabel={t.tunjukSenaraiPesakit}
+        existingLabel={t.pesakitSediaAda}
+        noMatchLabel={t.tiadaPesakitSepadan}
+        disabled={stage === "reading" || stage === "saving"}
       />
-      <datalist id="senarai-pesakit">
-        {pesakitNames.map((n) => (
-          <option key={n} value={n} />
-        ))}
-      </datalist>
-      <p className={hintCls}>{t.pesakitAda}</p>
       {namaPrefilled && (
         <p className="mt-1 text-sm font-medium text-amber-800">
           <Pencil
@@ -470,10 +526,23 @@ export function ScanClient({
             {pesakitInput("nama")}
 
             {image ? (
-              <div className="rounded-2xl border-2 border-teal-900/80 bg-white p-3 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
+              <div className="relative rounded-2xl border-2 border-teal-900/80 bg-white p-3 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
+                <button
+                  type="button"
+                  onClick={removePhoto}
+                  disabled={stage === "reading" || preparing}
+                  aria-label={t.buangFoto}
+                  title={t.buangFoto}
+                  className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 border-teal-800 bg-white text-teal-900 shadow-[2px_2px_0_0_rgba(19,78,74,0.25)] hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <X className="h-6 w-6" strokeWidth={2.5} aria-hidden />
+                </button>
                 <img
                   src={image.preview}
                   alt={t.altPreview}
+                  onLoad={() =>
+                    pickerRef.current?.scrollIntoView({ block: "nearest" })
+                  }
                   className="mx-auto max-h-48 rounded-lg"
                 />
                 <p className="mt-2 text-center text-base text-teal-900">
@@ -481,49 +550,65 @@ export function ScanClient({
                 </p>
               </div>
             ) : (
-              <p className={hintCls}>{t.pickImage}</p>
+              <p id="scan-pick-hint" className="text-[17.6px] text-gray-600">
+                {t.pickImage}
+              </p>
             )}
 
-            {/* Camera and gallery are separate actions: on Android 14+ a
-                capture-only input opens the camera without a library option,
-                and a plain input opens the photo picker without a camera —
-                only two inputs cover both (and desktop ignores capture). */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                disabled={stage === "reading"}
-                onClick={() => cameraRef.current?.click()}
-                className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            {preparing && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-sm font-medium text-teal-800"
               >
-                <Camera
-                  className="inline h-6 w-6"
-                  strokeWidth={2.5}
-                  aria-hidden
-                />{" "}
-                {t.ambilGambar}
-              </button>
+                {t.menyediakanGambar}
+              </p>
+            )}
+
+            {/* One website picker: the empty state is the large dotted tile;
+                once a photo is selected, the replace action is a normal row
+                button matching Manual Entry. The dotted frame is a
+                radial-gradient so the dots keep an even, readable spacing. */}
+            {image ? (
               <button
+                id="scan-photo-picker"
+                ref={pickerRef}
                 type="button"
-                disabled={stage === "reading"}
+                disabled={stage === "reading" || preparing}
                 onClick={() => galleryRef.current?.click()}
-                className="w-full rounded-xl border-2 border-dashed border-teal-700 bg-white px-6 py-4 text-lg font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="w-full rounded-xl border-2 border-teal-800 bg-white px-6 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
                 <ImagePlus
-                  className="inline h-6 w-6"
+                  className="mr-1 inline h-5 w-5"
                   strokeWidth={2.5}
                   aria-hidden
                 />{" "}
-                {t.pilihGambar}
+                {t.pilihFotoLain}
               </button>
-            </div>
-            <input
-              ref={cameraRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              capture="environment"
-              className="hidden"
-              onChange={onFileChange}
-            />
+            ) : (
+              <button
+                id="scan-photo-picker"
+                ref={pickerRef}
+                type="button"
+                disabled={stage === "reading" || preparing}
+                aria-describedby="scan-pick-hint"
+                onClick={() => galleryRef.current?.click()}
+                style={{
+                  backgroundImage:
+                    "radial-gradient(circle, #134e4a 2px, transparent 2.2px)",
+                  backgroundSize: "12px 12px",
+                  backgroundPosition: "-4px -4px",
+                }}
+                className="group mx-auto flex aspect-square w-4/5 rounded-2xl p-1 shadow-[4px_4px_0_0_rgba(19,78,74,0.25)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                <span className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-white px-6 py-8 transition-colors group-hover:bg-teal-50">
+                  <DocumentsIllustration className="h-16 w-16" />
+                  <span className="text-lg font-semibold leading-snug text-teal-900">
+                    {t.pilihFotoTemujanji}
+                  </span>
+                </span>
+              </button>
+            )}
             <input
               ref={galleryRef}
               type="file"
@@ -534,22 +619,22 @@ export function ScanClient({
             <p className={hintCls}>{t.imageHint}</p>
 
             {stage === "reading" ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="rounded-xl border-2 border-teal-900/80 bg-white p-4 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]"
-              >
-                <p className="text-lg font-semibold text-teal-900">
-                  {t.membacaLabel}{" "}
-                  <span className="tabular-nums text-gray-600">
-                    ({elapsed}s)
-                  </span>
-                </p>
-                {elapsed > 15 && (
-                  <p className="mt-1 text-base text-gray-600">
-                    {t.masihMembaca}
+              <div className="rounded-xl border-2 border-teal-900/80 bg-white p-4 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
+                <div role="status" aria-live="polite">
+                  <p
+                    ref={readingRef}
+                    tabIndex={-1}
+                    className="text-lg font-semibold text-teal-900 focus:outline-none"
+                  >
+                    {t.membacaLabel}
                   </p>
-                )}
+                  <IndeterminateProgress label={t.membacaLabel} />
+                  {slow && (
+                    <p className="mt-2 text-base text-gray-600">
+                      {t.masihMembaca}
+                    </p>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={cancelReading}
@@ -563,31 +648,18 @@ export function ScanClient({
                 <button
                   type="button"
                   onClick={readLabel}
-                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  disabled={preparing}
+                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   {error ? t.cubaSemula : t.readLabel}
                 </button>
               )
             )}
 
-            <button
-              type="button"
-              disabled={stage === "reading"}
-              onClick={() => galleryRef.current?.click()}
-              className="w-full rounded-xl border-2 border-amber-600 bg-amber-50 px-6 py-3 text-base font-semibold text-amber-900 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
-            >
-              <Calendar
-                className="inline h-5 w-5"
-                strokeWidth={2.5}
-                aria-hidden
-              />{" "}
-              {t.scanTemujanji}
-            </button>
-
             <div className="pt-1 text-center">
               <button
                 type="button"
-                disabled={stage === "reading"}
+                disabled={stage === "reading" || preparing}
                 onClick={() => {
                   setExtraction({
                     items: [],
@@ -600,7 +672,7 @@ export function ScanClient({
                   setStage("review");
                   setError(null);
                 }}
-                className="w-full rounded-xl border-2 border-teal-800 bg-white px-6 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="w-full rounded-xl border-2 border-teal-800 bg-white px-6 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
                 <Pencil
                   className="inline h-5 w-5"

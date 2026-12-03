@@ -24,18 +24,17 @@ export function NavBar() {
   if (HIDDEN_ROUTES.includes(pathname)) return null;
 
   // Session unresolved: hide the nav instead of flashing protected tabs
-  // (or a logged-out set) that will change a moment later. Logged-out
-  // visitors see Home only — protected tabs would redirect to login.
+  // (or a logged-out set) that will change a moment later. The auth view is
+  // the logged-out landing page (/login and /signup redirect to /), so the
+  // nav — including the lone Home tab — only appears after sign-in.
   if (status === "loading") return null;
-  const authenticated = status === "authenticated";
+  if (status !== "authenticated") return null;
 
-  const items = authenticated
-    ? [
-        { href: "/", icon: House, label: t.navHome },
-        { href: "/scan", icon: Camera, label: t.navScan },
-        { href: "/kalendar", icon: Calendar, label: t.navKalendar },
-      ]
-    : [{ href: "/", icon: House, label: t.navHome }];
+  const items = [
+    { href: "/", icon: House, label: t.navHome },
+    { href: "/scan", icon: Camera, label: t.navScan },
+    { href: "/kalendar", icon: Calendar, label: t.navKalendar },
+  ];
 
   return (
     <nav

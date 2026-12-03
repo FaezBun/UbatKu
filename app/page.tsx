@@ -88,8 +88,14 @@ export default function Home() {
   const records = state.kind === "success" ? state.rekods : null;
 
   return (
-    <div className="flex min-h-screen flex-col pb-20">
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
+    <div
+      className={`relative isolate flex min-h-screen flex-col ${
+        loggedIn
+          ? "pb-20"
+          : "bg-[#dcf7ea] bg-[url('/medical-pattern.jpg')] bg-cover bg-center bg-no-repeat"
+      }`}
+    >
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <Pill
             className="h-7 w-7 text-teal-700"
@@ -117,7 +123,11 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-8">
+      <main
+        className={`relative z-10 mx-auto w-full max-w-2xl flex-1 px-5 py-8 ${
+          !loggedIn ? "flex flex-col" : ""
+        }`}
+      >
         {status === "loading" ? (
           // Session check: never flash the login form while resolving.
           <div className="flex w-full flex-1 items-center justify-center">
@@ -274,13 +284,13 @@ export default function Home() {
         ) : (
           // Spacious auth form (per the reference layout): one narrow
           // centred column, vertically centred, scrolls on short screens.
-          <div className="flex w-full flex-1 flex-col justify-center py-8">
+          <div className="flex w-full flex-1 flex-col justify-center">
             <AuthPanel />
           </div>
         )}
       </main>
 
-      <footer className="px-5 pb-6">
+      <footer className="relative z-10 px-5 pb-6">
         <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-gray-700">
           {t.disclaimer}
         </p>

@@ -8,7 +8,7 @@
 // changes asks before discarding. Saves via PATCH (no LLM cost unless the
 // card scan is used).
 import { useEffect, useRef, useState } from "react";
-import { Calendar, Camera, ImagePlus, Pencil, X } from "lucide-react";
+import { Calendar, ImagePlus, Pencil, X } from "lucide-react";
 import { fileToCompressedBase64 } from "@/lib/image";
 import { apiErrorText } from "@/lib/i18n";
 import { inputCls, labelCls } from "@/lib/ui";
@@ -30,7 +30,6 @@ export function TemujanjiForm({
 }) {
   const { lang, t } = useLang();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const removeBtnRef = useRef<HTMLButtonElement>(null);
   const confirmCancelRef = useRef<HTMLButtonElement>(null);
@@ -302,38 +301,21 @@ export function TemujanjiForm({
           </p>
         )}
 
-        {/* Dual inputs: on Android 14+ a capture-only input opens the
-            camera without a library option (scan-client documents this) —
-            the MySejahtera screenshot hint needs the gallery input. */}
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => cameraRef.current?.click()}
-            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-teal-800 bg-teal-700 px-4 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-          >
-            <Camera className="h-6 w-6" strokeWidth={2.5} aria-hidden />
-            {t.ambilGambar}
-          </button>
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => galleryRef.current?.click()}
-            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-dashed border-teal-700 bg-white px-4 py-3 text-base font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-          >
-            <ImagePlus className="h-6 w-6" strokeWidth={2.5} aria-hidden />
-            {t.pilihGambar}
-          </button>
-        </div>
-        <p className="mt-1 text-sm text-gray-600">{t.imbasKadHint}</p>
-        <input
-          ref={cameraRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          capture="environment"
-          className="hidden"
-          onChange={onFileChange}
-        />
+        {/* One website picker: the photo library holds both appointment-card
+            photos and MySejahtera screenshots. */}
+        <button
+          type="button"
+          disabled={busy !== null}
+          aria-describedby="temu-pick-hint"
+          onClick={() => galleryRef.current?.click()}
+          className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-teal-800 bg-white px-4 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.25)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+        >
+          <ImagePlus className="h-6 w-6" strokeWidth={2.5} aria-hidden />
+          {t.pilihGambar}
+        </button>
+        <p id="temu-pick-hint" className="mt-1 text-sm text-gray-600">
+          {t.imbasKadHint}
+        </p>
         <input
           ref={galleryRef}
           type="file"

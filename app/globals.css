@@ -86,3 +86,45 @@ html.paparan-mak-ayah {
 html {
   scroll-padding-bottom: 7rem;
 }
+
+/* FE-02 picker — indeterminate reading bar (no fabricated percentage). */
+@keyframes ubatku-progress {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+/* Login/signup flip card. Both faces share one grid cell, so the card keeps a
+   single size; the hidden face is inert/aria-hidden in the component. */
+.auth-flip-shell {
+  perspective: 1600px;
+}
+
+.form-flipper {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.form-flipper.flipped {
+  transform: rotateY(180deg);
+}
+
+.auth-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.auth-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form-flipper {
+    transition: none;
+  }
+}
