@@ -183,10 +183,58 @@ export const dict = {
     temuKlinik: "temujanji klinik",
     temuKlinikTitle: "Temujanji klinik",
     hariIniKata: "hari ini",
-    dosSehari: "dos sehari",
     tempohNota:
       "Jadual ini berulang setiap hari. Tempoh pada label tidak mengubah kalendar ini.",
     tempohDariLabel: "Tempoh pada label",
+    semakSesi: "Menyemak sesi…",
+    loadingRekod: "Memuatkan rekod…",
+    muatRekodGagal: "Gagal memuatkan rekod. Semak sambungan internet anda.",
+    kemasKiniGagal: "Kemas kini gagal — paparan mungkin tidak terkini.",
+    sessionTamat: "Sesi tamat. Sila log masuk semula.",
+    logMasukSemula: "Log Masuk Semula",
+    memadam: "Memadam…",
+    rekodDimuat: "rekod dimuatkan",
+    tiadaRekodAmaran:
+      "Demo ini menggunakan data sintetik — jangan masukkan maklumat pesakit sebenar.",
+    bahasaMs: "Bahasa Malaysia",
+    bahasaEn: "English",
+    tunjukPw: "Tunjukkan kata laluan",
+    sembunyiPw: "Sembunyikan kata laluan",
+    sedangLogMasuk: "Sedang log masuk…",
+    menciptaAkaun: "Mencipta akaun…",
+    tukarKeEn: "Tukar ke Bahasa Inggeris",
+    tukarKeBm: "Tukar ke Bahasa Malaysia",
+    ubatJenis: "jenis ubat",
+    ubatJenisSatu: "jenis ubat",
+    waktuLabel: "waktu",
+    waktuSatu: "waktu",
+    temuLabel: "Temujanji",
+    dosSehari: "dos sehari",
+    dosSehariSatu: "dos sehari",
+    ubatDisemak: "ubat disemak",
+    ubatDisemakSatu: "ubat disemak",
+    kandunganNota:
+      "Kandungan rekod ini dalam {lang}. Menukar bahasa paparan tidak menterjemah kandungan.",
+    mesejBahasa: "Mesej dalam {lang}",
+    errImageTooLarge: "Fail terlalu besar (maks ~5MB).",
+    errImageFormat: "Fail ini bukan gambar yang boleh dibaca.",
+    errOcr: "Gagal membaca label. Cuba gambar yang lebih jelas.",
+    errParse: "Gagal menjana jadual. Cuba semula.",
+    errRate:
+      "Terlalu banyak permintaan. Tunggu sebentar, kemudian cuba semula.",
+    errBadRequest: "Permintaan tidak sah.",
+    errNotFound: "Tidak ditemui.",
+    errUnauthorized: "Tidak dibenarkan. Sila log masuk.",
+    errInternal: "Ralat sistem. Cuba semula.",
+    emelSedia: "Email ini sudah berdaftar — log masuk sahaja.",
+    isiNamaDahulu: "Isi nama pesakit dahulu.",
+    pesakitLabel: "Pesakit",
+    tarikhDiperlukan: "Tarikh diperlukan.",
+    stepGambar: "Gambar",
+    stepSemak: "Semak",
+    stepJadual: "Jadual",
+    kadNamaLain:
+      'Kad ini untuk "{a}" — rekod semasa: "{b}". Sila semak sebelum simpan.',
     daysLong: ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"],
     temujanjiBtn: "Temujanji",
     buangSlot: "Buang slot ini?",
@@ -313,7 +361,7 @@ export const dict = {
     phName: "Enter your name",
     phEmail: "Enter your email",
     phPw: "Create a password",
-    signupTitle: "Create Account",
+    signupTitle: "Sign Up",
     email: "Email",
     password: "Password",
     name: "Name",
@@ -384,10 +432,57 @@ export const dict = {
     temuKlinik: "clinic appointment",
     temuKlinikTitle: "Clinic appointment",
     hariIniKata: "today",
-    dosSehari: "doses a day",
     tempohNota:
       "This schedule repeats every day. Any duration on the label does not change this calendar.",
     tempohDariLabel: "Duration on the label",
+    semakSesi: "Checking session…",
+    loadingRekod: "Loading records…",
+    muatRekodGagal: "Could not load records. Check your internet connection.",
+    kemasKiniGagal: "Refresh failed — the view may be out of date.",
+    sessionTamat: "Session expired. Please log in again.",
+    logMasukSemula: "Log In Again",
+    memadam: "Deleting…",
+    rekodDimuat: "records loaded",
+    tiadaRekodAmaran:
+      "This demo uses synthetic data — do not enter real patient information.",
+    bahasaMs: "Bahasa Malaysia",
+    bahasaEn: "English",
+    tunjukPw: "Show password",
+    sembunyiPw: "Hide password",
+    sedangLogMasuk: "Logging in…",
+    menciptaAkaun: "Creating account…",
+    tukarKeEn: "Switch to English",
+    tukarKeBm: "Switch to Bahasa Malaysia",
+    ubatJenis: "medicines",
+    ubatJenisSatu: "medicine",
+    waktuLabel: "time slots",
+    waktuSatu: "time slot",
+    temuLabel: "Appointment",
+    dosSehari: "doses a day",
+    dosSehariSatu: "dose a day",
+    ubatDisemak: "medicines reviewed",
+    ubatDisemakSatu: "medicine reviewed",
+    kandunganNota:
+      "This record's content is in {lang}. Changing the display language does not translate it.",
+    mesejBahasa: "Message in {lang}",
+    errImageTooLarge: "File too large (max ~5MB).",
+    errImageFormat: "This file is not a readable image.",
+    errOcr: "Could not read the label. Try a clearer photo.",
+    errParse: "Could not generate the schedule. Please try again.",
+    errRate: "Too many requests. Wait a moment, then try again.",
+    errBadRequest: "Invalid request.",
+    errNotFound: "Not found.",
+    errUnauthorized: "Not allowed. Please log in.",
+    errInternal: "System error. Please try again.",
+    emelSedia: "This email is already registered — just log in.",
+    isiNamaDahulu: "Fill in the patient name first.",
+    pesakitLabel: "Patient",
+    tarikhDiperlukan: "Date is required.",
+    stepGambar: "Photo",
+    stepSemak: "Review",
+    stepJadual: "Schedule",
+    kadNamaLain:
+      'This card belongs to "{a}" — current record: "{b}". Please check before saving.',
     daysLong: [
       "Sunday",
       "Monday",
@@ -417,3 +512,30 @@ export const dict = {
 } as const;
 
 export type Dict = (typeof dict)["bm"];
+
+// Map a known ApiError.code to localized UI copy; the server's message
+// string is mixed BM/EN and must not be surfaced raw (FE-07).
+export function apiErrorText(t: Dict, code: string | undefined | null): string {
+  switch (code) {
+    case "IMAGE_TOO_LARGE":
+      return t.errImageTooLarge;
+    case "IMAGE_FORMAT":
+      return t.errImageFormat;
+    case "OCR_GAGAL":
+      return t.errOcr;
+    case "PARSE_GAGAL":
+      return t.errParse;
+    case "RATE_LIMITED":
+      return t.errRate;
+    case "BAD_REQUEST":
+      return t.errBadRequest;
+    case "NOT_FOUND":
+      return t.errNotFound;
+    case "UNAUTHORIZED":
+      return t.errUnauthorized;
+    case "INTERNAL":
+      return t.errInternal;
+    default:
+      return t.failed;
+  }
+}

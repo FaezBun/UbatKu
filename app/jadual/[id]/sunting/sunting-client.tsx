@@ -8,6 +8,7 @@ import { signOut } from "next-auth/react";
 import { Pencil } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { RekodEditor } from "@/components/rekod-editor";
+import { apiErrorText } from "@/lib/i18n";
 import { reviewStatus } from "@/lib/review";
 import type { ExtractionResult, Rekod } from "@/shared/types";
 
@@ -30,15 +31,20 @@ export function SuntingClient({
   useEffect(() => {
     fetch(`/api/rekod/${id}`)
       .then(async (r) => {
-        if (!r.ok)
-          throw new Error((await r.json())?.error?.message ?? t.failed);
+        if (!r.ok) throw new Error((await r.json())?.error?.code ?? "INTERNAL");
         return r.json();
       })
       .then((data: Rekod) => {
         setRekod(data);
         setExtraction(data.extraction);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : t.failed));
+      .catch((e) =>
+        setError(
+          e instanceof Error && e.message !== "INTERNAL"
+            ? apiErrorText(t, e.message)
+            : t.failed,
+        ),
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -63,14 +69,17 @@ export function SuntingClient({
     setSaving(true);
     setError(null);
     try {
+      // FE-07: analyze uses the RECORD's content language, not the current
+      // UI language — an edit must not silently rewrite stored clinical
+      // content into another language.
       const analyzeRes = await fetch("/api/analyze", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ extraction, lang }),
+        body: JSON.stringify({ extraction, lang: rekod?.lang ?? "bm" }),
       });
       const analyzeData = await analyzeRes.json();
       if (!analyzeRes.ok) {
-        setError(analyzeData?.error?.message ?? t.failed);
+        setError(apiErrorText(t, analyzeData?.error?.code));
         setSaving(false);
         return;
       }
@@ -83,12 +92,16 @@ export function SuntingClient({
           jadual: analyzeData,
         }),
       });
-      if (!saved.ok) throw new Error("save failed");
+      if (!saved.ok) throw new Error("save-failed");
 
       router.push(`/jadual/${id}`);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.failed);
+      setError(
+        e instanceof Error && e.message === "save-failed"
+          ? t.failed
+          : t.masalahRangkaian,
+      );
       setSaving(false);
     } finally {
       saveRef.current = false;
@@ -98,9 +111,12 @@ export function SuntingClient({
   if (error && !rekod) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
-        <div className="rounded-xl border-2 border-red-400 bg-red-50 p-4 text-red-800">
+        <p
+          role="alert"
+          className="rounded-xl border-2 border-red-400 bg-red-50 p-4 text-lg text-red-800"
+        >
           {error}
-        </div>
+        </p>
       </div>
     );
   }
@@ -108,18 +124,20 @@ export function SuntingClient({
   if (!rekod || !extraction) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50">
-        <p className="text-teal-800">…</p>
+        <p role="status" aria-live="polite" className="text-lg text-teal-800">
+          {t.loadingJadual}
+        </p>
       </div>
     );
   }
 
   return (
     <div className="flex min-h-screen flex-col pb-20">
-      <header className="flex items-center justify-between border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3">
         <button
           type="button"
           onClick={() => router.push(`/jadual/${id}`)}
-          className="text-sm font-semibold text-teal-800"
+          className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
           ← {t.jadualTitle}
         </button>
@@ -131,8 +149,8 @@ export function SuntingClient({
           )}
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: "/" })}
-            className="text-sm font-medium text-red-700"
+            onClick={() => signOut({ redirectTo: "/" })}
+            className="min-h-[44px] px-2 text-sm font-medium text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
           >
             {t.logout}
           </button>
@@ -174,7 +192,7 @@ export function SuntingClient({
             type="button"
             disabled={saving}
             onClick={saveAndRegenerate}
-            className="w-full rounded-xl border-2 border-teal-800 bg-teal-600 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
             {saving ? t.generating : t.simpanJana}
           </button>

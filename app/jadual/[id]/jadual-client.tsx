@@ -10,7 +10,7 @@
 // an error instead of failing silently.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 import {
   Calendar,
@@ -28,6 +28,7 @@ import { LangToggle, useLang } from "@/components/lang-provider";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { WhatsAppPreview } from "@/components/whatsapp-preview";
 import { formatTarikh } from "@/lib/format";
+import { apiErrorText } from "@/lib/i18n";
 import { cardCls } from "@/lib/ui";
 import { SLOT_ORDER, buildWhatsAppText } from "@/lib/whatsapp";
 import type { Rekod, SlotMasa } from "@/shared/types";
@@ -55,6 +56,8 @@ export function JadualClient({
   const [temuStatus, setTemuStatus] = useState<string | null>(null);
   const [waOpen, setWaOpen] = useState(false);
   const [big, setBig] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const deleteRef = useRef(false);
 
   // Page-scoped large-text view: restore the persisted preference after
   // mount (avoids hydration mismatch) and REMOVE the class on unmount so
@@ -89,11 +92,15 @@ export function JadualClient({
   const load = useCallback(async () => {
     try {
       const r = await fetch(`/api/rekod/${id}`);
-      if (!r.ok) throw new Error((await r.json())?.error?.message ?? t.failed);
+      if (!r.ok) throw new Error((await r.json())?.error?.code ?? "INTERNAL");
       const data = await r.json();
       setRekod(data as Rekod);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.failed);
+      setError(
+        e instanceof Error && e.message !== "INTERNAL"
+          ? apiErrorText(t, e.message)
+          : t.failed,
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -103,7 +110,7 @@ export function JadualClient({
   }, [load]);
 
   const deleteRekod = async () => {
-    if (!rekod) return;
+    if (!rekod || deleteRef.current) return;
     if (
       !window.confirm(
         lang === "bm"
@@ -112,15 +119,27 @@ export function JadualClient({
       )
     )
       return;
+    deleteRef.current = true;
+    setDeleting(true);
+    setActionError(null);
     try {
       const res = await fetch(`/api/rekod/${id}`, { method: "DELETE" });
-      if (!res.ok) {
-        setActionError(t.padamGagal);
+      if (res.ok || res.status === 404) {
+        // 404 after a retry means the record was already deleted — the
+        // desired end state was reached; do not report a failure (DELETE
+        // is idempotent).
+        router.push("/");
+        // If navigation is slow, do not leave the button stuck at "Memadam…".
+        setDeleting(false);
         return;
       }
-      router.push("/");
+      setActionError(t.padamGagal);
+      setDeleting(false);
     } catch {
       setActionError(t.masalahRangkaian);
+      setDeleting(false);
+    } finally {
+      deleteRef.current = false;
     }
   };
 
@@ -149,11 +168,14 @@ export function JadualClient({
 
   // FE-05: one source of truth for the WhatsApp message — the preview
   // dialog shows this exact string and the link encodes this exact string.
-  const waMessage = buildWhatsAppText(rekod, lang);
+  // FE-07: the message is built in the RECORD's content language, not the
+  // UI language, so an EN interface never rewrites BM clinical content.
+  const waMessage = buildWhatsAppText(rekod, rekod.lang);
   const waHref = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
   const slots = [...rekod.jadual.jadualHarian].sort(
     (a, b) => slotRank(a.slot) - slotRank(b.slot),
   );
+  const contentLangName = rekod.lang === "en" ? t.bahasaEn : t.bahasaMs;
 
   // Remove one time-of-day slot (e.g. doctor stopped the night dose).
   // Identity-based (not display index): the list is sorted for display, so
@@ -186,11 +208,11 @@ export function JadualClient({
 
   return (
     <div className="flex min-h-screen flex-col pb-20 print:min-h-0 print:pb-0">
-      <header className="flex items-center justify-between border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="text-sm font-semibold text-teal-800"
+          className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
           ← {t.back}
         </button>
@@ -202,8 +224,8 @@ export function JadualClient({
           )}
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: "/" })}
-            className="text-sm font-medium text-red-700"
+            onClick={() => signOut({ redirectTo: "/" })}
+            className="min-h-[44px] px-2 text-sm font-medium text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
           >
             {t.logout}
           </button>
@@ -221,6 +243,19 @@ export function JadualClient({
           {rekod.nama}
         </h1>
         <p className="mt-1 text-base text-gray-600">{t.jadualTitle}</p>
+        {/* FE-07: the content language is a property of the record —
+            changing the UI language does not translate it. */}
+        <p className="mt-1 text-sm text-gray-600">
+          <span
+            role="img"
+            aria-label={contentLangName}
+            className="rounded-full border-2 border-teal-700 px-2 py-0.5 text-xs font-bold text-teal-800"
+          >
+            {rekod.lang.toUpperCase()}
+          </span>
+          {lang !== rekod.lang &&
+            ` ${t.kandunganNota.replace("{lang}", contentLangName)}`}
+        </p>
 
         {/* WCAG G178 in-page text control: prominent, labelled, ≥44px,
             state exposed via aria-pressed (never colour alone). */}
@@ -231,7 +266,7 @@ export function JadualClient({
             aria-pressed={big}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 px-5 py-3 text-lg font-semibold shadow-[3px_3px_0_0_rgba(19,78,74,0.3)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
               big
-                ? "border-teal-800 bg-teal-600 text-white"
+                ? "border-teal-800 bg-teal-700 text-white"
                 : "border-teal-800 bg-white text-teal-900 hover:bg-teal-50"
             }`}
           >
@@ -270,7 +305,7 @@ export function JadualClient({
                   <h2 className="font-display text-xl font-bold text-teal-900">
                     {t.slots[slot.slot.toLowerCase()] ?? slot.slot}
                   </h2>
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     {slot.waktuCadangan && (
                       <span className="tabular-nums text-lg text-gray-600">
                         {slot.waktuCadangan}
@@ -322,7 +357,7 @@ export function JadualClient({
                         )}
                         {terangan?.fungsiMudah && (
                           <div className="mt-1">
-                            <p className="text-sm font-semibold text-teal-800">
+                            <p className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900">
                               {t.fungsi}
                             </p>
                             <p className="text-base leading-relaxed text-gray-700">
@@ -332,7 +367,7 @@ export function JadualClient({
                         )}
                         {terangan?.tips && (
                           <div className="mt-1">
-                            <p className="text-sm font-semibold text-teal-800">
+                            <p className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900">
                               {t.tips}
                             </p>
                             <p className="text-base leading-relaxed text-gray-700">
@@ -368,7 +403,7 @@ export function JadualClient({
 
         {rekod.extraction.temujanji?.tarikh && (
           <section className={`${cardCls} mt-6 print:break-inside-avoid`}>
-            <h2 className="font-display flex items-center gap-2 text-lg font-bold text-teal-900">
+            <h2 className="font-display flex min-w-0 items-center gap-2 text-lg font-bold text-teal-900">
               <Calendar
                 className="h-6 w-6 text-teal-700"
                 strokeWidth={2.5}
@@ -430,7 +465,7 @@ export function JadualClient({
           <button
             type="button"
             onClick={() => setWaOpen(true)}
-            className="rounded-xl border-2 border-green-800 bg-green-600 px-5 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(22,101,52,0.4)] transition-transform hover:bg-green-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900"
+            className="rounded-xl border-2 border-green-800 bg-green-700 px-5 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(22,101,52,0.4)] transition-transform hover:bg-green-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900"
           >
             <MessageCircle
               className="mr-1 inline h-5 w-5"
@@ -453,28 +488,33 @@ export function JadualClient({
           </button>
           <button
             type="button"
+            disabled={deleting}
             onClick={deleteRekod}
-            className="rounded-xl border-2 border-red-800/80 bg-white px-5 py-3 text-base font-semibold text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+            className="rounded-xl border-2 border-red-800/80 bg-white px-5 py-3 text-base font-semibold text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
           >
             <Trash2
               className="mr-1 inline h-5 w-5"
               strokeWidth={2.5}
               aria-hidden
             />{" "}
-            {t.delete}
+            {deleting ? t.memadam : t.delete}
           </button>
         </div>
       </main>
 
       <footer className="px-5 pb-6">
-        <p className="mx-auto max-w-2xl text-center text-base leading-relaxed text-gray-500">
-          {rekod.jadual.disclaimer || t.disclaimer}
+        {/* FE-07: the footer is app chrome — always the UI language. The
+            record's stored disclaimer travels with the WhatsApp message.
+            FE-05: the disclaimer prints as safety content. */}
+        <p className="mx-auto max-w-2xl text-center text-base leading-relaxed text-gray-700">
+          {t.disclaimer}
         </p>
       </footer>
 
       <WhatsAppPreview
         text={waMessage}
         href={waHref}
+        contentLangName={contentLangName}
         open={waOpen}
         onClose={() => setWaOpen(false)}
       />

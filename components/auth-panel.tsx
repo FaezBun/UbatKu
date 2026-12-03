@@ -5,11 +5,12 @@
 // Log Masuk and Daftar Akaun via a segmented control, per the reference
 // layout. Handlers are the exact existing ones (signIn credentials +
 // POST /api/signup → signIn) — no backend or contract changes.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { CircleAlert, Eye, EyeOff } from "lucide-react";
 import { useLang } from "@/components/lang-provider";
+import { apiErrorText } from "@/lib/i18n";
 import { BottomGradient, LabelInputContainer } from "@/components/ui/auth-bits";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +24,7 @@ export function AuthPanel({
 }) {
   const router = useRouter();
   const { t } = useLang();
+  const submitRef = useRef(false);
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
@@ -46,7 +48,8 @@ export function AuthPanel({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || submitRef.current) return;
+    submitRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -58,7 +61,13 @@ export function AuthPanel({
         });
         if (!res.ok) {
           const data = await res.json().catch(() => null);
-          setError(data?.error?.message ?? t.failed);
+          // 409 = the email already exists (server sends BAD_REQUEST):
+          // give the user an actionable message, not "invalid request".
+          setError(
+            res.status === 409
+              ? t.emelSedia
+              : apiErrorText(t, data?.error?.code),
+          );
           setBusy(false);
           return;
         }
@@ -82,11 +91,13 @@ export function AuthPanel({
     } catch {
       setError(t.failed);
       setBusy(false);
+    } finally {
+      submitRef.current = false;
     }
   };
 
   const tabBase =
-    "rounded-lg py-2.5 text-center text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700";
+    "min-h-11 rounded-lg py-2.5 text-center text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700";
 
   return (
     <div className="shadow-input mx-auto w-full max-w-[420px] rounded-2xl bg-white p-6 sm:p-8">
@@ -99,35 +110,37 @@ export function AuthPanel({
         {mode === "login" ? t.loginSupport : t.signupSupport}
       </p>
 
-      {/* 3. Segmented control */}
+      {/* 3. Mode switch — a toggle-button GROUP, not a tablist: the form
+          content swaps in place with no separate tabpanels, so the APG
+          tabs pattern (arrow keys, aria-controls) would be wrong here. */}
       <div
-        role="tablist"
+        role="group"
         aria-label={t.loginTitle + " / " + t.signupTitle}
         className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1"
       >
         <button
           type="button"
-          role="tab"
-          aria-selected={mode === "login"}
+          aria-pressed={mode === "login"}
+          disabled={busy}
           onClick={() => switchMode("login")}
           className={`${tabBase} ${
             mode === "login"
               ? "bg-white font-semibold text-teal-900 shadow-sm"
-              : "font-medium text-gray-500 hover:text-gray-700"
-          }`}
+              : "font-medium text-gray-600 hover:text-gray-700"
+          } disabled:opacity-40`}
         >
           {t.loginTitle}
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={mode === "signup"}
+          aria-pressed={mode === "signup"}
+          disabled={busy}
           onClick={() => switchMode("signup")}
           className={`${tabBase} ${
             mode === "signup"
               ? "bg-white font-semibold text-teal-900 shadow-sm"
-              : "font-medium text-gray-500 hover:text-gray-700"
-          }`}
+              : "font-medium text-gray-600 hover:text-gray-700"
+          } disabled:opacity-40`}
         >
           {t.signupTitle}
         </button>
@@ -143,7 +156,7 @@ export function AuthPanel({
       )}
 
       {/* 4. Fields for the selected mode */}
-      <form onSubmit={submit} className="mt-6 space-y-5">
+      <form onSubmit={submit} aria-busy={busy} className="mt-6 space-y-5">
         {mode === "signup" && (
           <LabelInputContainer>
             <Label htmlFor="auth-name">{t.namaPenuh}</Label>
@@ -186,16 +199,20 @@ export function AuthPanel({
               }
               minLength={mode === "signup" ? 8 : undefined}
               required
-              className="pr-12"
+              spellCheck={false}
+              autoCapitalize="none"
+              className="pr-14"
               placeholder={t.phPw}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              aria-describedby={mode === "signup" ? "auth-pw-hint" : undefined}
             />
             <button
               type="button"
               onClick={() => setShowPw((v) => !v)}
-              className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-              aria-label={showPw ? "Hide password" : "Show password"}
+              aria-controls="auth-password"
+              aria-label={showPw ? t.sembunyiPw : t.tunjukPw}
+              className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               {showPw ? (
                 <EyeOff className="h-5 w-5" aria-hidden />
@@ -205,23 +222,38 @@ export function AuthPanel({
             </button>
           </div>
           {mode === "signup" && (
-            <p className="flex items-center gap-1.5 text-sm text-gray-500">
+            <p
+              id="auth-pw-hint"
+              className="flex items-center gap-1.5 text-sm text-gray-500"
+            >
               <CircleAlert className="h-4 w-4 shrink-0" aria-hidden />
               {t.pwHint}
             </p>
           )}
         </LabelInputContainer>
 
-        {/* 5. Primary submit */}
+        {/* 5. Primary submit — busy label is a real localized status, not
+            a bare ellipsis; announced by the notice region above. */}
         <button
           type="submit"
           disabled={busy}
-          className="group/btn relative block h-12 w-full rounded-md border-2 border-teal-800 bg-teal-600 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          className="group/btn relative block min-h-12 w-full rounded-md border-2 border-teal-800 bg-teal-700 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
-          {busy ? "…" : mode === "login" ? t.loginBtn : t.signupBtn}
+          {busy
+            ? mode === "login"
+              ? t.sedangLogMasuk
+              : t.menciptaAkaun
+            : mode === "login"
+              ? t.loginBtn
+              : t.signupBtn}
           <BottomGradient />
         </button>
       </form>
+
+      {/* Async feedback announced politely (WCAG 4.1.3). */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {busy ? (mode === "login" ? t.sedangLogMasuk : t.menciptaAkaun) : ""}
+      </p>
 
       {/* 6. Placeholder for a future alternative sign-in option —
           deliberately non-interactive and visibly unavailable. */}
@@ -229,7 +261,7 @@ export function AuthPanel({
         aria-disabled="true"
         className="mt-6 rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-3 text-center"
       >
-        <p className="text-base font-medium text-gray-400">
+        <p className="text-base font-medium text-gray-500">
           {t.logMasukLain} — {t.akanDatang}
         </p>
       </div>

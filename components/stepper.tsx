@@ -8,11 +8,11 @@
 import { useLang } from "./lang-provider";
 
 export function StepProgress({ current }: { current: 1 | 2 | 3 }) {
-  const { lang } = useLang();
+  const { lang, t } = useLang();
   const steps = [
-    { n: 1, label: lang === "bm" ? "Gambar" : "Photo" },
-    { n: 2, label: lang === "bm" ? "Semak" : "Review" },
-    { n: 3, label: lang === "bm" ? "Jadual" : "Schedule" },
+    { n: 1, label: t.stepGambar },
+    { n: 2, label: t.stepSemak },
+    { n: 3, label: t.stepJadual },
   ];
   const prefix = lang === "bm" ? "Langkah" : "Step";
   const of = lang === "bm" ? "daripada" : "of";
@@ -41,14 +41,14 @@ export function StepProgress({ current }: { current: 1 | 2 | 3 }) {
                   ? "border-teal-600 bg-teal-600 text-white"
                   : state === "current"
                     ? "border-teal-600 bg-white text-teal-800"
-                    : "border-teal-200 bg-white text-gray-400"
+                    : "border-teal-200 bg-white text-gray-500"
               }`}
             >
               {state === "done" ? "✓" : s.n}
             </span>
             <span
               className={`truncate text-base font-semibold ${
-                state === "todo" ? "text-gray-400" : "text-teal-900"
+                state === "todo" ? "text-gray-500" : "text-teal-900"
               }`}
             >
               {s.label}

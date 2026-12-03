@@ -61,7 +61,7 @@ export function PhotoViewer({
           onClick={() => setZoom((z) => Math.max(1, z - 0.5))}
           disabled={zoom <= 1}
           aria-label={t.zoomOut}
-          className="rounded-lg border-2 border-teal-800/70 bg-white p-2.5 text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          className="min-h-11 min-w-11 rounded-lg border-2 border-teal-800/70 bg-white p-3 text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
           <Minus className="h-5 w-5" strokeWidth={2.5} aria-hidden />
         </button>
@@ -73,7 +73,7 @@ export function PhotoViewer({
           onClick={() => setZoom((z) => Math.min(4, z + 0.5))}
           disabled={zoom >= 4}
           aria-label={t.zoomIn}
-          className="rounded-lg border-2 border-teal-800/70 bg-white p-2.5 text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          className="min-h-11 min-w-11 rounded-lg border-2 border-teal-800/70 bg-white p-3 text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
           <Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden />
         </button>
@@ -82,7 +82,7 @@ export function PhotoViewer({
           onClick={() => setZoom(1)}
           disabled={zoom === 1}
           aria-label={t.resetZoom}
-          className="rounded-lg border-2 border-teal-800/70 bg-white p-2.5 text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          className="min-h-11 min-w-11 rounded-lg border-2 border-teal-800/70 bg-white p-3 text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
           <RotateCcw className="h-5 w-5" strokeWidth={2.5} aria-hidden />
         </button>

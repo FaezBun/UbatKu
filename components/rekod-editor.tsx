@@ -149,7 +149,7 @@ export function RekodEditor({
           <span className="tabular-nums font-semibold">
             {status.ackedCount}/{status.medsCount}
           </span>{" "}
-          {t.medsReviewed}
+          {status.medsCount === 1 ? t.ubatDisemakSatu : t.ubatDisemak}
         </p>
       )}
 

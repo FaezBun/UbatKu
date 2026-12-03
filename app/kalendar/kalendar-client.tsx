@@ -110,8 +110,8 @@ export function KalendarClient() {
 
   return (
     <div className="flex min-h-screen flex-col pb-20">
-      <header className="flex items-center justify-between border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
-        <h1 className="font-display flex items-center gap-2 text-xl font-bold text-teal-900">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
+        <h1 className="font-display flex min-w-0 items-center gap-2 text-xl font-bold text-teal-900">
           <Calendar
             className="h-6 w-6 text-teal-700"
             strokeWidth={2.5}
@@ -245,7 +245,7 @@ export function KalendarClient() {
                     aria-current={today ? "date" : undefined}
                     className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg border text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
                       selected
-                        ? "border-[3px] border-teal-900 bg-teal-600 font-bold text-white"
+                        ? "border-[3px] border-teal-900 bg-teal-800 font-bold text-white"
                         : hasTemujanji
                           ? "border-2 border-amber-600 bg-amber-200 font-bold text-amber-950"
                           : today
@@ -320,7 +320,9 @@ export function KalendarClient() {
                   <>
                     <Pill className="h-4 w-4 text-teal-700" aria-hidden />
                     <span className="tabular-nums">
-                      {ubatPerDay} {t.dosSehari} · {t.setiapHari}
+                      {ubatPerDay}{" "}
+                      {ubatPerDay === 1 ? t.dosSehariSatu : t.dosSehari} ·{" "}
+                      {t.setiapHari}
                     </span>
                   </>
                 ) : (
@@ -330,7 +332,7 @@ export function KalendarClient() {
 
               {hasAppointmentSelected && (
                 <div className="mt-3 rounded-lg border-2 border-amber-600 bg-amber-200 p-3 shadow-[3px_3px_0_0_rgba(120,53,15,0.25)]">
-                  <p className="flex items-center gap-2 text-base font-bold text-amber-900">
+                  <p className="flex min-w-0 items-center gap-2 text-base font-bold text-amber-900">
                     <Calendar
                       className="h-5 w-5 shrink-0 text-amber-800"
                       strokeWidth={2.5}

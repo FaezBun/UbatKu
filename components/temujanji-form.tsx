@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Calendar, Camera, ImagePlus, Pencil, X } from "lucide-react";
 import { fileToCompressedBase64 } from "@/lib/image";
+import { apiErrorText } from "@/lib/i18n";
 import { inputCls, labelCls } from "@/lib/ui";
 import { useLang } from "./lang-provider";
 import type { Rekod, Temujanji } from "@/shared/types";
@@ -32,7 +33,8 @@ export function TemujanjiForm({
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const removeBtnRef = useRef<HTMLButtonElement>(null);
-  const confirmRemoveRef = useRef<HTMLButtonElement>(null);
+  const confirmCancelRef = useRef<HTMLButtonElement>(null);
+  const discardCancelRef = useRef<HTMLButtonElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   const saveRef = useRef(false);
   const removeRef = useRef(false);
@@ -179,7 +181,7 @@ export function TemujanjiForm({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data?.error?.message ?? t.failed);
+        setError(apiErrorText(t, data?.error?.code));
         return;
       }
       const found: Temujanji | null = data?.temujanji ?? null;
@@ -240,7 +242,7 @@ export function TemujanjiForm({
               {existing ? t.suntingTemujanji : t.tambahTemujanji}
             </h2>
             <p className="mt-1 text-base font-semibold text-teal-800">
-              {lang === "bm" ? "Pesakit" : "Patient"}: {rekod.nama}
+              {t.pesakitLabel}: {rekod.nama}
             </p>
           </div>
           <button
@@ -294,9 +296,9 @@ export function TemujanjiForm({
         )}
         {nameMismatch && (
           <p className="mt-3 rounded-lg border-2 border-amber-600 bg-amber-100 p-3 text-base font-medium text-amber-900">
-            {lang === "bm"
-              ? `Kad ini untuk "${cardName}" — rekod semasa: "${rekod.nama}". Sila semak sebelum simpan.`
-              : `This card belongs to "${cardName}" — current record: "${rekod.nama}". Please check before saving.`}
+            {t.kadNamaLain
+              .replace("{a}", cardName ?? "")
+              .replace("{b}", rekod.nama)}
           </p>
         )}
 
@@ -308,7 +310,7 @@ export function TemujanjiForm({
             type="button"
             disabled={busy !== null}
             onClick={() => cameraRef.current?.click()}
-            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-teal-800 bg-teal-600 px-4 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-teal-800 bg-teal-700 px-4 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
             <Camera className="h-6 w-6" strokeWidth={2.5} aria-hidden />
             {t.ambilGambar}
@@ -361,7 +363,7 @@ export function TemujanjiForm({
             />
             {dateInvalid && (
               <p id="temu-tarikh-error" className="mt-1 text-base text-red-800">
-                {lang === "bm" ? "Tarikh diperlukan." : "Date is required."}
+                {t.tarikhDiperlukan}
               </p>
             )}
           </div>
@@ -417,7 +419,7 @@ export function TemujanjiForm({
             type="button"
             disabled={busy !== null}
             onClick={save}
-            className="flex-1 rounded-xl border-2 border-teal-800 bg-teal-600 px-5 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="flex-1 rounded-xl border-2 border-teal-800 bg-teal-700 px-5 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
             {busy === "save" ? t.menyimpanTemu : t.simpanTemujanji}
           </button>
@@ -428,9 +430,10 @@ export function TemujanjiForm({
               disabled={busy !== null}
               onClick={() => {
                 setConfirmRemove(true);
-                // Focus the safe "Yes" only after it renders; focus lands on
-                // the destructive button for keyboard users to decide.
-                window.setTimeout(() => confirmRemoveRef.current?.focus(), 0);
+                // APG: initial focus goes to the LEAST destructive action
+                // for an irreversible operation — the user must actively
+                // move to "Ya, buang" to confirm.
+                window.setTimeout(() => confirmCancelRef.current?.focus(), 0);
               }}
               className="rounded-xl border-2 border-red-800/80 bg-white px-5 py-3 text-base font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
             >
@@ -454,7 +457,6 @@ export function TemujanjiForm({
             </p>
             <div className="mt-3 flex flex-wrap gap-3">
               <button
-                ref={confirmRemoveRef}
                 type="button"
                 disabled={busy !== null}
                 onClick={doRemove}
@@ -463,7 +465,9 @@ export function TemujanjiForm({
                 {busy === "remove" ? t.membuangTemu : t.yaBuang}
               </button>
               <button
+                ref={confirmCancelRef}
                 type="button"
+                autoFocus
                 disabled={busy !== null}
                 onClick={() => {
                   setConfirmRemove(false);
@@ -491,14 +495,15 @@ export function TemujanjiForm({
             <div className="mt-3 flex flex-wrap gap-3">
               <button
                 type="button"
-                autoFocus
                 onClick={discardAndClose}
                 className="rounded-xl border-2 border-amber-800 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
               >
                 {t.yaTutup}
               </button>
               <button
+                ref={discardCancelRef}
                 type="button"
+                autoFocus
                 onClick={() => {
                   setConfirmDiscard(false);
                   // The focused panel just unmounted — return focus to the

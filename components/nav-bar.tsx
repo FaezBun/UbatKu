@@ -9,6 +9,7 @@
 // reducedMotion="user" (app layout) disables the slide for reduced motion.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { motion } from "motion/react";
 import { Calendar, Camera, House } from "lucide-react";
 import { useLang } from "./lang-provider";
@@ -17,15 +18,24 @@ const HIDDEN_ROUTES = ["/login", "/signup"];
 
 export function NavBar() {
   const pathname = usePathname();
+  const { status } = useSession();
   const { lang, t } = useLang();
 
   if (HIDDEN_ROUTES.includes(pathname)) return null;
 
-  const items = [
-    { href: "/", icon: House, label: t.navHome },
-    { href: "/scan", icon: Camera, label: t.navScan },
-    { href: "/kalendar", icon: Calendar, label: t.navKalendar },
-  ];
+  // Session unresolved: hide the nav instead of flashing protected tabs
+  // (or a logged-out set) that will change a moment later. Logged-out
+  // visitors see Home only — protected tabs would redirect to login.
+  if (status === "loading") return null;
+  const authenticated = status === "authenticated";
+
+  const items = authenticated
+    ? [
+        { href: "/", icon: House, label: t.navHome },
+        { href: "/scan", icon: Camera, label: t.navScan },
+        { href: "/kalendar", icon: Calendar, label: t.navKalendar },
+      ]
+    : [{ href: "/", icon: House, label: t.navHome }];
 
   return (
     <nav

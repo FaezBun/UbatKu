@@ -11,6 +11,7 @@ import { useLang } from "./lang-provider";
 export function WhatsAppPreview({
   text,
   href,
+  contentLangName,
   open,
   onClose,
 }: {
@@ -18,6 +19,8 @@ export function WhatsAppPreview({
   text: string;
   /** The wa.me link built from that same text. */
   href: string;
+  /** Localized name of the message's content language (FE-07). */
+  contentLangName: string;
   open: boolean;
   onClose: () => void;
 }) {
@@ -70,7 +73,10 @@ export function WhatsAppPreview({
         <pre className="whitespace-pre-wrap break-words font-sans text-base leading-relaxed text-gray-900">
           {text}
         </pre>
-        <p className="mt-3 text-sm text-gray-600">{t.waBoldNote}</p>
+        <p className="mt-2 text-sm font-semibold text-teal-800">
+          {t.mesejBahasa.replace("{lang}", contentLangName)}
+        </p>
+        <p className="mt-1 text-sm text-gray-600">{t.waBoldNote}</p>
         <p className="mt-1 text-sm font-medium text-amber-800">
           {t.waPrivacyNote}
         </p>
@@ -80,7 +86,7 @@ export function WhatsAppPreview({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-green-800 bg-green-600 px-5 py-3 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(22,101,52,0.4)] transition-transform hover:bg-green-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900"
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-green-800 bg-green-700 px-5 py-3 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(22,101,52,0.4)] transition-transform hover:bg-green-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900"
         >
           <MessageCircle className="h-6 w-6" strokeWidth={2.5} aria-hidden />{" "}
           {t.waOpen}

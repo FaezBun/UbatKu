@@ -80,3 +80,9 @@ html.paparan-mak-ayah {
     widows: 2;
   }
 }
+
+/* FE-08 (WCAG 2.4.11): keep keyboard focus near the bottom of the page
+   visible above the fixed bottom navigation, including at large text. */
+html {
+  scroll-padding-bottom: 7rem;
+}

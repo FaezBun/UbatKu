@@ -15,6 +15,7 @@ import { PhotoViewer } from "@/components/photo-viewer";
 import { RekodEditor } from "@/components/rekod-editor";
 import { StepProgress } from "@/components/stepper";
 import { fileToCompressedBase64, type ImageData } from "@/lib/image";
+import { apiErrorText } from "@/lib/i18n";
 import { reviewStatus } from "@/lib/review";
 import { hintCls, inputCls, labelCls } from "@/lib/ui";
 import type { ExtractionResult, Rekod } from "@/shared/types";
@@ -216,7 +217,7 @@ export function ScanClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data?.error?.message ?? t.failed);
+        setError(apiErrorText(t, data?.error?.code));
         setStage("pick");
         return;
       }
@@ -256,9 +257,7 @@ export function ScanClient({
     // each reason so the user knows exactly what to fix.
     if (!nama.trim()) {
       setError(
-        lang === "bm"
-          ? "Isi nama pesakit dahulu."
-          : "Fill in the patient name first.",
+        t.isiNamaDahulu,
       );
       return;
     }
@@ -287,7 +286,7 @@ export function ScanClient({
       });
       const analyzeData = await analyzeRes.json();
       if (!analyzeRes.ok) {
-        setError(analyzeData?.error?.message ?? t.failed);
+        setError(apiErrorText(t, analyzeData?.error?.code));
         setStage("review");
         return;
       }
@@ -300,7 +299,7 @@ export function ScanClient({
       });
       const created = await createRes.json();
       if (!createRes.ok)
-        throw new Error(created?.error?.message ?? "create failed");
+        throw new Error(created?.error?.code ?? "create-failed");
 
       const saved = await fetch(`/api/rekod/${created.id}`, {
         method: "PATCH",
@@ -310,7 +309,7 @@ export function ScanClient({
           jadual: analyzeData,
         }),
       });
-      if (!saved.ok) throw new Error("save failed");
+      if (!saved.ok) throw new Error("save-failed");
 
       // Success — clear the draft.
       try {
@@ -318,7 +317,14 @@ export function ScanClient({
       } catch {}
       router.push(`/jadual/${created.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.failed);
+      setError(
+        e instanceof Error &&
+          (e.message === "save-failed" || e.message === "create-failed")
+          ? t.failed
+          : e instanceof Error && e.message !== ""
+            ? apiErrorText(t, e.message)
+            : t.masalahRangkaian,
+      );
       setStage("review");
     } finally {
       saveRef.current = false;
@@ -390,11 +396,11 @@ export function ScanClient({
 
   return (
     <div className="flex min-h-screen flex-col pb-20">
-      <header className="flex items-center justify-between border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3">
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="text-sm font-semibold text-teal-800"
+          className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
           ← {t.back}
         </button>
@@ -406,8 +412,8 @@ export function ScanClient({
           )}
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: "/" })}
-            className="text-sm font-medium text-red-700"
+            onClick={() => signOut({ redirectTo: "/" })}
+            className="min-h-[44px] px-2 text-sm font-medium text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
           >
             {t.logout}
           </button>
@@ -442,7 +448,7 @@ export function ScanClient({
               <button
                 type="button"
                 onClick={resetDraft}
-                className="text-sm font-semibold text-teal-800 underline"
+                className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
                 {t.buangDraf}
               </button>
@@ -487,7 +493,7 @@ export function ScanClient({
                 type="button"
                 disabled={stage === "reading"}
                 onClick={() => cameraRef.current?.click()}
-                className="w-full rounded-xl border-2 border-teal-800 bg-teal-600 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
                 <Camera
                   className="inline h-6 w-6"
@@ -557,7 +563,7 @@ export function ScanClient({
                 <button
                   type="button"
                   onClick={readLabel}
-                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-600 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   {error ? t.cubaSemula : t.readLabel}
                 </button>
@@ -635,7 +641,7 @@ export function ScanClient({
                   type="button"
                   disabled={stage === "saving"}
                   onClick={confirmAndGenerate}
-                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-600 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   {stage === "saving" ? t.generating : t.confirm}
                 </button>
@@ -644,7 +650,7 @@ export function ScanClient({
                   type="button"
                   onClick={resetDraft}
                   disabled={stage === "saving"}
-                  className="w-full text-sm font-medium text-gray-500 underline disabled:opacity-40"
+                  className="w-full min-h-[44px] text-sm font-medium text-gray-500 underline disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   {t.buangDraf}
                 </button>
