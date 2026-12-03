@@ -14,14 +14,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 import {
   Calendar,
+  Check,
   CircleCheck,
   Glasses,
   MessageCircle,
   Pill,
   Pencil,
   Printer,
+  Send,
   Trash2,
   TriangleAlert,
+  Volume2,
   X,
 } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
@@ -30,8 +33,13 @@ import { WhatsAppPreview } from "@/components/whatsapp-preview";
 import { formatTarikh } from "@/lib/format";
 import { apiErrorText } from "@/lib/i18n";
 import { cardCls } from "@/lib/ui";
-import { SLOT_ORDER, buildWhatsAppText } from "@/lib/whatsapp";
-import type { Rekod, SlotMasa } from "@/shared/types";
+import { SLOT_ORDER, buildProgressText, buildTtsText, buildWhatsAppText } from "@/lib/whatsapp";
+import type {
+  Pengambilan,
+  PengambilanListResponse,
+  Rekod,
+  SlotMasa,
+} from "@/shared/types";
 
 const BIG_VIEW_KEY = "ubatku:paparan-mak-ayah";
 
@@ -58,6 +66,87 @@ export function JadualClient({
   const [big, setBig] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const deleteRef = useRef(false);
+
+  // "Sudah Makan ✓" — check-offs for today + current streak.
+  const [takenToday, setTakenToday] = useState<Record<string, Pengambilan>>({});
+  const [streak, setStreak] = useState(0);
+  const [ttsBusy, setTtsBusy] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const localDateIso = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const loadPengambilan = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/rekod/${id}/pengambilan`);
+      if (!r.ok) return;
+      const data = (await r.json()) as PengambilanListResponse;
+      const today = localDateIso();
+      const map: Record<string, Pengambilan> = {};
+      for (const p of data.pengambilan) {
+        if (p.tarikh === today) map[p.slot] = p;
+      }
+      setTakenToday(map);
+      setStreak(data.streak);
+    } catch {
+      // check-offs are best-effort on load
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  useEffect(() => {
+    loadPengambilan();
+  }, [loadPengambilan]);
+
+  const toggleSudahMakan = async (slotName: string) => {
+    if (takenToday[slotName] && !window.confirm(t.buangTanda)) return;
+    try {
+      const r = await fetch(`/api/rekod/${id}/pengambilan`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slot: slotName, tarikh: localDateIso() }),
+      });
+      if (!r.ok) throw new Error();
+      const data = await r.json();
+      setTakenToday((prev) => {
+        const next = { ...prev };
+        if (data.taken && data.pengambilan) next[slotName] = data.pengambilan;
+        else delete next[slotName];
+        return next;
+      });
+      loadPengambilan(); // refresh streak
+    } catch {
+      setActionError(t.failed);
+    }
+  };
+
+  // "Baca Untuk Saya" — schedule read aloud via ILMU TTS.
+  const readAloud = async () => {
+    if (!rekod || ttsBusy) return;
+    setTtsBusy(true);
+    setActionError(null);
+    try {
+      const r = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ teks: buildTtsText(rekod, lang), lang }),
+      });
+      if (!r.ok) throw new Error();
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      if (audioRef.current) audioRef.current.pause();
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => URL.revokeObjectURL(url);
+      await audio.play();
+    } catch {
+      setActionError(t.failed);
+    } finally {
+      setTtsBusy(false);
+    }
+  };
 
   // Page-scoped large-text view: restore the persisted preference after
   // mount (avoids hydration mismatch) and REMOVE the class on unmount so
@@ -396,6 +485,37 @@ export function JadualClient({
                     );
                   })}
                 </ul>
+
+                {/* "Sudah Makan ✓" — one tap per slot per day (adherence
+                    check-off + Real User usage evidence). */}
+                {(() => {
+                  const taken = takenToday[slot.slot];
+                  const time = taken
+                    ? new Date(taken.diambilPada).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : null;
+                  return (
+                    <div className="mt-4 print:hidden">
+                      <button
+                        type="button"
+                        onClick={() => toggleSudahMakan(slot.slot)}
+                        aria-pressed={Boolean(taken)}
+                        className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border-2 px-6 py-3 text-lg font-bold shadow-[3px_3px_0_0_rgba(21,128,61,0.35)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900 ${
+                          taken
+                            ? "border-green-900 bg-green-600 text-white"
+                            : "border-green-800 bg-white text-green-900 hover:bg-green-50"
+                        }`}
+                      >
+                        <Check className="h-7 w-7" strokeWidth={3} aria-hidden />
+                        {taken
+                          ? `${t.sudahMakan} · ${t.diambilPada} ${time}`
+                          : t.sudahMakan}
+                      </button>
+                    </div>
+                  );
+                })()}
               </li>
             ))}
           </ol>
@@ -474,6 +594,36 @@ export function JadualClient({
             />{" "}
             {t.exportWa}
           </button>
+          <button
+            type="button"
+            onClick={readAloud}
+            disabled={ttsBusy || !rekod}
+            className="rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+          >
+            <Volume2
+              className="mr-1 inline h-5 w-5"
+              strokeWidth={2.5}
+              aria-hidden
+            />{" "}
+            {ttsBusy ? t.sediakanSuara : t.bacaUntukSaya}
+          </button>
+          {rekod && (
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                buildProgressText(rekod, takenToday, streak, lang),
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            >
+              <Send
+                className="mr-1 inline h-5 w-5"
+                strokeWidth={2.5}
+                aria-hidden
+              />{" "}
+              {t.hantarProgress}
+            </a>
+          )}
           <button
             type="button"
             onClick={() => window.print()}

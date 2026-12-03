@@ -8,13 +8,13 @@
 // sorted/localised like the schedule view; and duration information is shown
 // as label data with an honesty note — never as calendar recurrence.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Calendar, CircleCheck, Pill, Star } from "lucide-react";
+import { Calendar, CircleCheck, Flame, Pill, Star } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { formatTarikh } from "@/lib/format";
 import { cardCls, inputCls, labelCls } from "@/lib/ui";
 import { SLOT_ORDER } from "@/lib/whatsapp";
-import type { Rekod } from "@/shared/types";
+import type { PengambilanListResponse, Rekod } from "@/shared/types";
 
 function isoDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
@@ -35,6 +35,37 @@ export function KalendarClient() {
   const [selectedDay, setSelectedDay] = useState<string>(isoDate(new Date()));
   const [showTemujanji, setShowTemujanji] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+
+  // "Sudah Makan ✓" — day → set of taken slot names + current streak.
+  const [takenByDay, setTakenByDay] = useState<Record<string, Set<string>>>({});
+  const [streak, setStreak] = useState(0);
+
+  const loadPengambilan = useCallback(async () => {
+    if (!rekodId) {
+      setTakenByDay({});
+      setStreak(0);
+      return;
+    }
+    try {
+      const r = await fetch(`/api/rekod/${rekodId}/pengambilan`);
+      if (!r.ok) return;
+      const data = (await r.json()) as PengambilanListResponse;
+      const map: Record<string, Set<string>> = {};
+      for (const p of data.pengambilan) {
+        const set = map[p.tarikh] ?? new Set<string>();
+        set.add(p.slot);
+        map[p.tarikh] = set;
+      }
+      setTakenByDay(map);
+      setStreak(data.streak);
+    } catch {
+      // check-off marks are best-effort on load
+    }
+  }, [rekodId]);
+
+  useEffect(() => {
+    loadPengambilan();
+  }, [loadPengambilan]);
 
   const load = useCallback(() => {
     fetch("/api/rekod")
@@ -197,12 +228,20 @@ export function KalendarClient() {
               >
                 ‹
               </button>
-              <h2
-                aria-live="polite"
-                className="text-lg font-bold text-teal-900"
-              >
-                {t.months[cursor.getMonth()]} {cursor.getFullYear()}
-              </h2>
+              <div className="text-center">
+                <h2
+                  aria-live="polite"
+                  className="text-lg font-bold text-teal-900"
+                >
+                  {t.months[cursor.getMonth()]} {cursor.getFullYear()}
+                </h2>
+                {streak > 0 && (
+                  <p className="mt-1 inline-flex items-center gap-1 rounded-full border-2 border-orange-500 bg-orange-100 px-3 py-0.5 text-sm font-bold text-orange-800">
+                    <Flame className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+                    {streak} {t.streakHari}
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() =>
@@ -234,6 +273,11 @@ export function KalendarClient() {
                 const today = iso === isoDate(new Date());
                 const selected = iso === selectedDay;
                 const hasTemujanji = temujanji?.tarikh === iso;
+                const dayComplete =
+                  slots.length > 0 &&
+                  (takenByDay[iso]
+                    ? slots.every((s) => takenByDay[iso].has(s.slot))
+                    : false);
                 const dayName = `${t.daysLong[d.getDay()]}, ${d.getDate()} ${t.months[d.getMonth()]} ${d.getFullYear()}${hasTemujanji ? `, ${t.temuKlinik}` : ""}${today ? `, ${t.hariIniKata}` : ""}`;
                 return (
                   <button
@@ -255,7 +299,13 @@ export function KalendarClient() {
                   >
                     <span className="font-semibold">{d.getDate()}</span>
                     <span className="text-[11px] leading-tight">
-                      {hasTemujanji ? (
+                      {dayComplete ? (
+                        <CircleCheck
+                          className="mx-auto h-3.5 w-3.5 text-green-700"
+                          strokeWidth={2.5}
+                          aria-hidden
+                        />
+                      ) : hasTemujanji ? (
                         <Calendar
                           className="mx-auto h-3.5 w-3.5"
                           strokeWidth={2.5}

@@ -33,6 +33,7 @@ model Rekod {
   ubat       UbatItem[]
   temujanji  Temujanji?
   slot       SlotMasa[]
+  pengambilan Pengambilan[]
 }
 
 model UbatItem {
@@ -72,4 +73,17 @@ model Temujanji {
   klinik  String?
   doktor  String?
   nota    String?
+}
+
+// "Sudah Makan ✓" — one row per slot per day (unique), toggled by the user.
+// Real-world usage evidence for the hackathon (T&C 9.1.4).
+model Pengambilan {
+  id          String   @id @default(cuid())
+  rekodId     String
+  rekod       Rekod    @relation(fields: [rekodId], references: [id], onDelete: Cascade)
+  slot        String // "Pagi" | "Tengah hari" | "Petang" | "Malam"
+  tarikh      String // "YYYY-MM-DD" — the patient's local day (client-supplied)
+  diambilPada DateTime @default(now())
+
+  @@unique([rekodId, slot, tarikh])
 }

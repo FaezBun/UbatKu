@@ -20,6 +20,7 @@ export const MODEL_EXTRACT = "ilmu-glm-5.3-flash"; // image → JSON (vision-cap
 export const MODEL_OCR_FALLBACK = "ilmu-glm-5.3-flash"; // OCR fallback for messy labels
 export const MODEL_ANALYZE = "ilmu-glm-5.3-flash"; // schedule + explanations
 export const MODEL_CHAT = "ilmu-glm-5.3-flash"; // follow-up chat
+export const MODEL_TTS = "ilmu-tts-v2.1"; // "Baca Untuk Saya" — verify access before UI work
 
 let client: OpenAI | null = null;
 

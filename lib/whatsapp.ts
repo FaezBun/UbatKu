@@ -18,8 +18,71 @@ function slotRank(slot: string): number {
   return i === -1 ? 99 : i;
 }
 
-export function buildWhatsAppText(rekod: Rekod, lang: Lang): string {
+/** "Baca Untuk Saya" — schedule as speakable text (BM/EN). */
+export function buildTtsText(rekod: Rekod, lang: Lang): string {
   const bm = lang === "bm";
+  const parts: string[] = [
+    bm ? `Jadual ubat ${rekod.nama}.` : `Medicine schedule for ${rekod.nama}.`,
+  ];
+  const slots = [...rekod.jadual.jadualHarian].sort(
+    (a, b) => slotRank(a.slot) - slotRank(b.slot),
+  );
+  for (const slot of slots) {
+    const meds = slot.ubat
+      .map(
+        (u) =>
+          `${u.dos} ${u.namaLabel}${u.warnaBentuk ? `, ${u.warnaBentuk}` : ""}`,
+      )
+      .join(bm ? ", dan " : ", and ");
+    parts.push(
+      `${slot.slot}${slot.waktuCadangan ? `, ${slot.waktuCadangan}` : ""}: ${meds}.`,
+    );
+  }
+  const tm = rekod.extraction.temujanji;
+  if (tm?.tarikh) {
+    parts.push(
+      (bm ? `Temujanji klinik pada ${formatTarikh(tm.tarikh)}` : `Clinic appointment on ${formatTarikh(tm.tarikh)}`) +
+        (tm.masa ? ` ${tm.masa}` : "") +
+        (tm.klinik ? (bm ? ` di ${tm.klinik}` : ` at ${tm.klinik}`) : "") +
+        ".",
+    );
+  }
+  return parts.join(" ");
+}
+
+/** Adherence progress for the WhatsApp share: today's slot states + streak. */
+export function buildProgressText(
+  rekod: Rekod,
+  takenToday: Record<string, { slot: string; diambilPada: string }>,
+  streak: number,
+  lang: Lang,
+): string {
+  const bm = lang === "bm";
+  const slots = [...rekod.jadual.jadualHarian].sort(
+    (a, b) => slotRank(a.slot) - slotRank(b.slot),
+  );
+  const lines: string[] = [
+    bm ? `💊 *Progress ubat — ${rekod.nama} (${formatTarikh(new Date().toISOString().slice(0, 10))})*` : `💊 *Medicine progress — ${rekod.nama}*`,
+  ];
+  for (const slot of slots) {
+    const taken = takenToday[slot.slot];
+    if (taken) {
+      const time = new Date(taken.diambilPada).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      lines.push(`✅ ${slot.slot} — ${time}`);
+    } else {
+      lines.push(`⬜ ${slot.slot} — ${bm ? "belum" : "not yet"}`);
+    }
+  }
+  if (streak > 0) {
+    lines.push(`🔥 ${streak} ${bm ? "hari berturut-turut" : "days in a row"}`);
+  }
+  return lines.join("\n");
+}
+
+export function buildWhatsAppText(rekod: Rekod, lang: Lang): string {  const bm = lang === "bm";
   const lines: string[] = [];
 
   lines.push(

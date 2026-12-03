@@ -138,3 +138,37 @@ export interface Rekod {
   createdAt: string;
   updatedAt: string;
 }
+
+// ---- "Sudah Makan ✓" (check-off) — additive contract v2.2 ----
+
+/** One check-off: a slot taken on a given day. */
+export interface Pengambilan {
+  id: string;
+  slot: string; // "Pagi" | "Tengah hari" | "Petang" | "Malam"
+  tarikh: string; // "YYYY-MM-DD" (patient's local day)
+  diambilPada: string; // ISO timestamp
+}
+
+export interface PengambilanToggleRequest {
+  slot: string;
+  tarikh: string; // "YYYY-MM-DD"
+}
+
+export interface PengambilanToggleResponse {
+  taken: boolean;
+  pengambilan?: Pengambilan;
+}
+
+/** GET /api/rekod/[id]/pengambilan?dari=YYYY-MM-DD&hingga=YYYY-MM-DD */
+export interface PengambilanListResponse {
+  pengambilan: Pengambilan[];
+  /** Current streak of fully-completed days ending today (or yesterday if today is partial). */
+  streak: number;
+}
+
+// ---- "Baca Untuk Saya" (TTS) ----
+
+export interface TtsRequest {
+  teks: string;
+  lang: Lang;
+}
