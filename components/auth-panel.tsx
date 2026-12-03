@@ -34,6 +34,9 @@ export function AuthPanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Google OAuth is baked in at build time (Docker build arg via compose).
+  const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "1";
+
   // Open registration directly when arriving from /signup (?mode=signup).
   useEffect(() => {
     const param = new URLSearchParams(window.location.search).get("mode");
@@ -255,16 +258,52 @@ export function AuthPanel({
         {busy ? (mode === "login" ? t.sedangLogMasuk : t.menciptaAkaun) : ""}
       </p>
 
-      {/* 6. Placeholder for a future alternative sign-in option —
-          deliberately non-interactive and visibly unavailable. */}
-      <div
-        aria-disabled="true"
-        className="mt-6 rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-3 text-center"
-      >
-        <p className="text-base font-medium text-gray-500">
-          {t.logMasukLain} — {t.akanDatang}
-        </p>
-      </div>
+      {/* 6. Alternative sign-in: Google — live when the OAuth client is
+          configured (NEXT_PUBLIC_GOOGLE_ENABLED=1 build arg), otherwise the
+          quiet "coming soon" placeholder stays. */}
+      {googleEnabled ? (
+        <>
+          <div className="mt-6 flex items-center gap-3" aria-hidden>
+            <span className="h-px flex-1 bg-gray-200" />
+            <span className="text-sm text-gray-500">{t.logMasukLain}</span>
+            <span className="h-px flex-1 bg-gray-200" />
+          </div>
+          <button
+            type="button"
+            onClick={() => signIn("google", { callbackUrl: "/" })}
+            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-md border-2 border-gray-300 bg-white text-base font-semibold text-gray-800 transition-transform hover:bg-gray-50 active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5">
+              <path
+                fill="#4285F4"
+                d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"
+              />
+            </svg>
+            {t.googleBtn}
+          </button>
+        </>
+      ) : (
+        <div
+          aria-disabled="true"
+          className="mt-6 rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-3 text-center"
+        >
+          <p className="text-base font-medium text-gray-500">
+            {t.logMasukLain} — {t.akanDatang}
+          </p>
+        </div>
+      )}
 
       {/* 7. Quiet demo-account section (login mode only). */}
       {mode === "login" && (
