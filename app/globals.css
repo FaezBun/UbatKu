@@ -54,3 +54,10 @@ body {
   color: var(--foreground);
   font-family: var(--font-atkinson), Arial, sans-serif;
 }
+
+/* FE-04 "Paparan Mak Ayah" — WCAG G178 in-page text-enlargement control.
+   Percentage (not px) so the user's own browser default font size is
+   respected; every rem-based Tailwind text/spacing size scales together. */
+html.paparan-mak-ayah {
+  font-size: 125%;
+}

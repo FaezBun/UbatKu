@@ -1,6 +1,13 @@
 "use client";
 
 // UbatKu — daily schedule view + exports (.ics, WhatsApp, print) + record delete.
+// FE-04: slots sorted Pagi → Malam, plain-language action line first in each
+// slot, dose prominent beside the name, fungsi/tips/amaran rendered only when
+// present (never fabricated), ≥18px floors on schedule content, and the
+// "Paparan Mak Ayah" large-text toggle — a WCAG G178 in-page control that
+// sets html.paparan-mak-ayah (globals.css scales the root font to 125%, so
+// every rem-based Tailwind size grows together). Failed deletes now surface
+// an error instead of failing silently.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -8,18 +15,28 @@ import { signOut } from "next-auth/react";
 import {
   Calendar,
   CircleCheck,
+  Glasses,
   MessageCircle,
   Pill,
   Pencil,
   Printer,
   Trash2,
+  TriangleAlert,
   X,
 } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { formatTarikh } from "@/lib/format";
-import { buildWhatsAppText } from "@/lib/whatsapp";
-import type { Rekod } from "@/shared/types";
+import { cardCls } from "@/lib/ui";
+import { SLOT_ORDER, buildWhatsAppText } from "@/lib/whatsapp";
+import type { Rekod, SlotMasa } from "@/shared/types";
+
+const BIG_VIEW_KEY = "ubatku:paparan-mak-ayah";
+
+function slotRank(slot: string): number {
+  const i = SLOT_ORDER.indexOf(slot);
+  return i === -1 ? 99 : i;
+}
 
 export function JadualClient({
   id,
@@ -32,13 +49,46 @@ export function JadualClient({
   const { lang, t } = useLang();
   const [rekod, setRekod] = useState<Rekod | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [showTemujanji, setShowTemujanji] = useState(false);
+  const [big, setBig] = useState(false);
+
+  // Page-scoped large-text view: restore the persisted preference after
+  // mount (avoids hydration mismatch) and REMOVE the class on unmount so
+  // SPA navigation to other pages never leaks the 125% root size there.
+  // The preference itself persists in localStorage and is re-applied when
+  // the user returns to a schedule page.
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(BIG_VIEW_KEY) === "1") setBig(true);
+    } catch {
+      // storage unavailable — preference simply not restored
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("paparan-mak-ayah", big);
+    return () => {
+      document.documentElement.classList.remove("paparan-mak-ayah");
+    };
+  }, [big]);
+
+  const toggleBig = () => {
+    const next = !big;
+    setBig(next);
+    try {
+      window.localStorage.setItem(BIG_VIEW_KEY, next ? "1" : "0");
+    } catch {
+      // best-effort preference
+    }
+  };
 
   const load = useCallback(async () => {
     try {
       const r = await fetch(`/api/rekod/${id}`);
       if (!r.ok) throw new Error((await r.json())?.error?.message ?? t.failed);
-      setRekod((await r.json()) as Rekod);
+      const data = await r.json();
+      setRekod(data as Rekod);
     } catch (e) {
       setError(e instanceof Error ? e.message : t.failed);
     }
@@ -59,16 +109,27 @@ export function JadualClient({
       )
     )
       return;
-    await fetch(`/api/rekod/${id}`, { method: "DELETE" });
-    router.push("/");
+    try {
+      const res = await fetch(`/api/rekod/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        setActionError(t.padamGagal);
+        return;
+      }
+      router.push("/");
+    } catch {
+      setActionError(t.masalahRangkaian);
+    }
   };
 
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
-        <div className="rounded-xl border-2 border-red-400 bg-red-50 p-4 text-red-800">
+        <p
+          role="alert"
+          className="rounded-xl border-2 border-red-400 bg-red-50 p-4 text-lg text-red-800"
+        >
           {error}
-        </div>
+        </p>
       </div>
     );
   }
@@ -76,29 +137,45 @@ export function JadualClient({
   if (!rekod) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50">
-        <p className="text-teal-800">…</p>
+        <p role="status" aria-live="polite" className="text-lg text-teal-800">
+          {t.loadingJadual}
+        </p>
       </div>
     );
   }
 
   const waText = encodeURIComponent(buildWhatsAppText(rekod, lang));
+  const slots = [...rekod.jadual.jadualHarian].sort(
+    (a, b) => slotRank(a.slot) - slotRank(b.slot),
+  );
 
   // Remove one time-of-day slot (e.g. doctor stopped the night dose).
-  const deleteSlot = async (index: number) => {
+  // Identity-based (not display index): the list is sorted for display, so
+  // the visible position must never be used to index the original array.
+  const deleteSlot = async (slot: SlotMasa) => {
     if (!window.confirm(t.buangSlot)) return;
     const jadualBaru = {
       ...rekod.jadual,
-      jadualHarian: rekod.jadual.jadualHarian.filter((_, i) => i !== index),
+      jadualHarian: rekod.jadual.jadualHarian.filter((s) => s !== slot),
     };
-    const res = await fetch(`/api/rekod/${id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        extraction: rekod.extraction,
-        jadual: jadualBaru,
-      }),
-    });
-    if (res.ok) load();
+    try {
+      const res = await fetch(`/api/rekod/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          extraction: rekod.extraction,
+          jadual: jadualBaru,
+        }),
+      });
+      if (res.ok) {
+        setActionError(null);
+        load();
+      } else {
+        setActionError(t.padamGagal);
+      }
+    } catch {
+      setActionError(t.masalahRangkaian);
+    }
   };
 
   return (
@@ -139,76 +216,143 @@ export function JadualClient({
         </h1>
         <p className="mt-1 text-base text-gray-600">{t.jadualTitle}</p>
 
-        {rekod.jadual.jadualHarian.length === 0 ? (
-          <p className="mt-6 rounded-xl border-2 border-teal-900/80 bg-white p-4 text-teal-900 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
-            {lang === "bm"
-              ? "Jadual belum dijana."
-              : "Schedule not generated yet."}
+        {/* WCAG G178 in-page text control: prominent, labelled, ≥44px,
+            state exposed via aria-pressed (never colour alone). */}
+        <div className="mt-4 print:hidden">
+          <button
+            type="button"
+            onClick={toggleBig}
+            aria-pressed={big}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 px-5 py-3 text-lg font-semibold shadow-[3px_3px_0_0_rgba(19,78,74,0.3)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
+              big
+                ? "border-teal-800 bg-teal-600 text-white"
+                : "border-teal-800 bg-white text-teal-900 hover:bg-teal-50"
+            }`}
+          >
+            <Glasses className="h-6 w-6" strokeWidth={2.5} aria-hidden />{" "}
+            {t.paparanBesar}
+          </button>
+        </div>
+
+        {actionError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-base text-red-800"
+          >
+            {actionError}
+          </p>
+        )}
+
+        {slots.length === 0 ? (
+          <p className={`${cardCls} mt-6 text-lg text-teal-900`}>
+            {t.jadualBelumDijana}
           </p>
         ) : (
           <ol className="mt-6 space-y-4">
-            {rekod.jadual.jadualHarian.map((slot, i) => (
-              <li
-                key={i}
-                className="rounded-2xl border-2 border-teal-900/80 bg-white p-5 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]"
-              >
+            {slots.map((slot, i) => (
+              <li key={i} className={cardCls}>
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="font-display text-xl font-bold text-teal-900">
-                    {slot.slot}
+                    {t.slots[slot.slot.toLowerCase()] ?? slot.slot}
                   </h2>
                   <div className="flex items-center gap-2">
-                    <span className="tabular-nums text-sm text-gray-500">
-                      {slot.waktuCadangan}
-                    </span>
+                    {slot.waktuCadangan && (
+                      <span className="tabular-nums text-lg text-gray-600">
+                        {slot.waktuCadangan}
+                      </span>
+                    )}
                     <button
                       type="button"
-                      onClick={() => deleteSlot(i)}
+                      onClick={() => deleteSlot(slot)}
                       title={t.buangSlot}
                       aria-label={t.buangSlot}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-red-400 text-red-600 hover:bg-red-50 print:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                      className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-red-400 text-red-600 hover:bg-red-50 print:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
                     >
-                      <X className="h-5 w-5" strokeWidth={2.5} aria-hidden />
+                      <X className="h-6 w-6" strokeWidth={2.5} aria-hidden />
                     </button>
                   </div>
                 </div>
+                {/* Plain-language action line first (COGA: the important
+                    information at the beginning of the chunk). */}
+                {slot.peringatan && (
+                  <p className="mt-2 flex items-start gap-2 text-lg leading-relaxed text-teal-900">
+                    <CircleCheck
+                      className="mt-1 h-6 w-6 shrink-0 text-teal-700"
+                      strokeWidth={2.5}
+                      aria-hidden
+                    />
+                    <span>{slot.peringatan}</span>
+                  </p>
+                )}
                 <ul className="mt-3 space-y-2">
-                  {slot.ubat.map((u) => (
-                    <li
-                      key={u.id}
-                      className="rounded-lg border-2 border-teal-800/20 bg-teal-50 px-4 py-3"
-                    >
-                      <p className="text-lg font-semibold text-teal-900">
-                        {u.namaLabel}{" "}
-                        <span className="tabular-nums text-gray-600">
-                          · {u.dos}
-                        </span>
-                      </p>
-                      {u.warnaBentuk && (
-                        <p className="text-sm text-gray-600">{u.warnaBentuk}</p>
-                      )}
-                      {rekod.jadual.teranganUbat[u.id]?.fungsiMudah && (
-                        <p className="mt-1 text-base leading-relaxed text-gray-700">
-                          {rekod.jadual.teranganUbat[u.id].fungsiMudah}
+                  {slot.ubat.map((u) => {
+                    const terangan = rekod.jadual.teranganUbat[u.id];
+                    return (
+                      <li
+                        key={u.id}
+                        className="rounded-lg border-2 border-teal-800/20 bg-teal-50 px-4 py-3"
+                      >
+                        {/* UMS: dose clearly separated from timing, adjacent
+                            to the name, numerals, prominent. */}
+                        <p className="text-lg font-semibold text-teal-900">
+                          {u.namaLabel}{" "}
+                          <span className="ml-1 inline-block max-w-full break-words rounded-md border-2 border-teal-800/70 bg-white px-2 py-0.5 text-lg font-bold tabular-nums text-teal-900">
+                            {u.dos}
+                          </span>
                         </p>
-                      )}
-                    </li>
-                  ))}
+                        {u.warnaBentuk && (
+                          <p className="text-base text-gray-600">
+                            {u.warnaBentuk}
+                          </p>
+                        )}
+                        {terangan?.fungsiMudah && (
+                          <div className="mt-1">
+                            <p className="text-sm font-semibold text-teal-800">
+                              {t.fungsi}
+                            </p>
+                            <p className="text-base leading-relaxed text-gray-700">
+                              {terangan.fungsiMudah}
+                            </p>
+                          </div>
+                        )}
+                        {terangan?.tips && (
+                          <div className="mt-1">
+                            <p className="text-sm font-semibold text-teal-800">
+                              {t.tips}
+                            </p>
+                            <p className="text-base leading-relaxed text-gray-700">
+                              {terangan.tips}
+                            </p>
+                          </div>
+                        )}
+                        {terangan?.amaran && (
+                          <div className="mt-1 flex items-start gap-2 rounded-lg border-2 border-amber-500 bg-amber-50 p-2">
+                            <TriangleAlert
+                              className="mt-1 h-5 w-5 shrink-0 text-amber-600"
+                              strokeWidth={2.5}
+                              aria-hidden
+                            />
+                            <div>
+                              <p className="text-sm font-semibold text-amber-800">
+                                {t.amaran}
+                              </p>
+                              <p className="text-base leading-relaxed text-amber-900">
+                                {terangan.amaran}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
-                <p className="mt-3 flex items-start gap-2 text-lg leading-relaxed text-teal-900">
-                  <CircleCheck
-                    className="mt-1 h-6 w-6 shrink-0 text-teal-700"
-                    strokeWidth={2.5}
-                    aria-hidden
-                  />
-                  <span>{slot.peringatan}</span>
-                </p>
               </li>
             ))}
           </ol>
         )}
 
         {rekod.extraction.temujanji?.tarikh && (
-          <section className="mt-6 rounded-2xl border-2 border-teal-900/80 bg-white p-5 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
+          <section className={`${cardCls} mt-6`}>
             <h2 className="font-display flex items-center gap-2 text-lg font-bold text-teal-900">
               <Calendar
                 className="h-6 w-6 text-teal-700"
@@ -224,17 +368,17 @@ export function JadualClient({
                 : ""}
             </p>
             {rekod.extraction.temujanji.klinik && (
-              <p className="text-sm text-gray-600">
+              <p className="text-base text-gray-600">
                 {rekod.extraction.temujanji.klinik}
               </p>
             )}
             {rekod.extraction.temujanji.doktor && (
-              <p className="text-sm text-gray-600">
+              <p className="text-base text-gray-600">
                 {rekod.extraction.temujanji.doktor}
               </p>
             )}
             {rekod.extraction.temujanji.nota && (
-              <p className="text-sm text-gray-500">
+              <p className="text-base text-gray-500">
                 {rekod.extraction.temujanji.nota}
               </p>
             )}
@@ -246,7 +390,6 @@ export function JadualClient({
             href={`/jadual/${id}/sunting`}
             className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
-            <Pencil className="inline h-5 w-5" strokeWidth={2.5} aria-hidden />{" "}
             <Pencil
               className="mr-1 inline h-5 w-5"
               strokeWidth={2.5}
@@ -259,11 +402,6 @@ export function JadualClient({
             onClick={() => setShowTemujanji(true)}
             className="rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
           >
-            <Calendar
-              className="inline h-5 w-5"
-              strokeWidth={2.5}
-              aria-hidden
-            />{" "}
             <Calendar
               className="mr-1 inline h-5 w-5"
               strokeWidth={2.5}
@@ -312,7 +450,7 @@ export function JadualClient({
       </main>
 
       <footer className="px-5 pb-6">
-        <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-gray-500">
+        <p className="mx-auto max-w-2xl text-center text-base leading-relaxed text-gray-500">
           {rekod.jadual.disclaimer || t.disclaimer}
         </p>
       </footer>
