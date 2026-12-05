@@ -4,7 +4,7 @@
 // trap and focus restoration; the card follows the app's teal/amber language
 // instead of the browser's window.confirm. Used for reversible check-off
 // removal and for removing a scan photo.
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 export function ConfirmDialog({
   open,
@@ -24,6 +24,8 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const bodyId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -36,21 +38,18 @@ export function ConfirmDialog({
     <dialog
       ref={ref}
       onClose={onCancel}
-      aria-labelledby="ubatku-confirm-title"
-      aria-describedby="ubatku-confirm-body"
+      aria-labelledby={titleId}
+      aria-describedby={bodyId}
       className="m-auto w-[min(92vw,420px)] rounded-2xl border-2 border-teal-900 bg-white p-0 backdrop:bg-black/70 print:hidden"
     >
       <div className="p-5">
         <h2
-          id="ubatku-confirm-title"
+          id={titleId}
           className="font-display text-xl font-bold text-teal-900"
         >
           {title}
         </h2>
-        <p
-          id="ubatku-confirm-body"
-          className="mt-2 text-lg leading-relaxed text-gray-800"
-        >
+        <p id={bodyId} className="mt-2 text-lg leading-relaxed text-gray-800">
           {body}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">

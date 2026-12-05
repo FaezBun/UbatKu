@@ -9,7 +9,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
-import { Camera, ImagePlus, Pencil, X, ZoomIn } from "lucide-react";
+import { Camera, Pencil, X, ZoomIn } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DocumentsIllustration } from "@/components/documents-illustration";
@@ -947,6 +947,16 @@ export function ScanClient({
                 <p className="mt-2 text-center text-base text-teal-900">
                   {t.gambarSedia}
                 </p>
+                <button
+                  id="scan-photo-picker"
+                  ref={pickerRef}
+                  type="button"
+                  disabled={stage === "reading" || preparing}
+                  onClick={() => galleryRef.current?.click()}
+                  className="mx-auto mt-0.5 flex min-h-[44px] items-center px-2 text-sm font-semibold text-teal-700 underline decoration-teal-700/40 underline-offset-2 hover:text-teal-900 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                >
+                  {t.pilihFotoLain}
+                </button>
               </div>
             ) : (
               <p id="scan-pick-hint" className="text-[17.6px] text-gray-600">
@@ -965,26 +975,11 @@ export function ScanClient({
             )}
 
             {/* One website picker: the empty state is the large dotted tile;
-                once a photo is selected, the replace action is a normal row
-                button matching Manual Entry. The dotted frame is a
-                radial-gradient so the dots keep an even, readable spacing. */}
-            {image ? (
-              <button
-                id="scan-photo-picker"
-                ref={pickerRef}
-                type="button"
-                disabled={stage === "reading" || preparing}
-                onClick={() => galleryRef.current?.click()}
-                className="w-full rounded-xl border-2 border-teal-800 bg-white px-6 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-              >
-                <ImagePlus
-                  className="mr-1 inline h-5 w-5"
-                  strokeWidth={2.5}
-                  aria-hidden
-                />{" "}
-                {t.pilihFotoLain}
-              </button>
-            ) : (
+                once a photo is selected, the replace action stays tucked
+                inside the photo card so it does not compete with the primary
+                actions. The dotted frame is a radial-gradient so the dots
+                keep an even, readable spacing. */}
+            {!image && (
               <div className="py-2">
                 <button
                   id="scan-photo-picker"

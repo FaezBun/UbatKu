@@ -75,6 +75,7 @@ export function JadualClient({
   const [big, setBig] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const deleteRef = useRef(false);
 
   // "Sudah Makan ✓" — check-offs for today + current streak.
@@ -226,17 +227,6 @@ export function JadualClient({
 
   const deleteRekod = async () => {
     if (!rekod || deleteRef.current) return;
-    const context = formatTarikh(
-      rekod.extraction.temujanji?.tarikh ?? rekod.updatedAt.slice(0, 10),
-    );
-    if (
-      !window.confirm(
-        lang === "bm"
-          ? `Padam rekod ${rekod.nama} (${context})?`
-          : `Delete record ${rekod.nama} (${context})?`,
-      )
-    )
-      return;
     deleteRef.current = true;
     setDeleting(true);
     setDeleteError(null);
@@ -319,6 +309,9 @@ export function JadualClient({
   );
   const contentLangName = rekod.lang === "en" ? t.bahasaEn : t.bahasaMs;
   const temujanji = rekod.extraction.temujanji;
+  const deleteDate = formatTarikh(
+    temujanji?.tarikh ?? rekod.updatedAt.slice(0, 10),
+  );
   const appointmentPast = Boolean(
     temujanji?.tarikh && temujanji.tarikh < localDateIso(),
   );
@@ -490,7 +483,7 @@ export function JadualClient({
 
         {/* WCAG G178 in-page text control: prominent, labelled, ≥44px,
             state exposed via aria-pressed (never colour alone). */}
-        <div className="mt-4 flex flex-col items-start gap-3 print:hidden">
+        <div className="mt-4 flex flex-wrap items-center gap-3 print:hidden">
           <button
             type="button"
             onClick={toggleBig}
@@ -506,7 +499,7 @@ export function JadualClient({
           </button>
           <Link
             href={`/jadual/${id}/semak`}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="ml-auto inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
             <ListChecks className="h-5 w-5" strokeWidth={2.5} aria-hidden />{" "}
             {t.semakLink}
@@ -625,13 +618,8 @@ export function JadualClient({
                           </div>
                         )}
                         {terangan?.amaran && (
-                          <div className="mt-1 flex flex-row-reverse items-center gap-2 rounded-lg border-2 border-amber-500 bg-amber-50 p-2">
-                            <TriangleAlert
-                              className="h-5 w-5 shrink-0 text-amber-600"
-                              strokeWidth={2.5}
-                              aria-hidden
-                            />
-                            <div className="text-left">
+                          <div className="mt-1 flex items-center justify-between gap-3 rounded-lg border-2 border-amber-500 bg-amber-50 p-2">
+                            <div className="min-w-0 flex-1 text-left">
                               <p className="text-sm font-semibold text-amber-800">
                                 {t.amaran}
                               </p>
@@ -639,6 +627,11 @@ export function JadualClient({
                                 {terangan.amaran}
                               </p>
                             </div>
+                            <TriangleAlert
+                              className="h-7 w-7 shrink-0 text-amber-600"
+                              strokeWidth={2.5}
+                              aria-hidden
+                            />
                           </div>
                         )}
                       </li>
@@ -784,9 +777,24 @@ export function JadualClient({
         </div>
 
         <section className="mt-8 rounded-2xl border-2 border-red-900/30 bg-white p-5 print:hidden">
-          <h2 className="font-display text-lg font-bold text-teal-900">
-            {t.manageRecord}
-          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-display text-lg font-bold text-teal-900">
+              {t.manageRecord}
+            </h2>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => setConfirmDelete(true)}
+              className="ml-auto min-h-[44px] rounded-xl border-2 border-red-800/80 bg-white px-5 py-3 text-base font-semibold text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+            >
+              <Trash2
+                className="mr-1 inline h-5 w-5"
+                strokeWidth={2.5}
+                aria-hidden
+              />{" "}
+              {deleting ? t.memadam : t.delete}
+            </button>
+          </div>
           <p className="mt-1 text-base text-gray-700">{t.manageRecordHint}</p>
           {deleteError && (
             <p
@@ -796,19 +804,6 @@ export function JadualClient({
               {deleteError}
             </p>
           )}
-          <button
-            type="button"
-            disabled={deleting}
-            onClick={deleteRekod}
-            className="mt-4 min-h-[44px] rounded-xl border-2 border-red-800/80 bg-white px-5 py-3 text-base font-semibold text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-          >
-            <Trash2
-              className="mr-1 inline h-5 w-5"
-              strokeWidth={2.5}
-              aria-hidden
-            />{" "}
-            {deleting ? t.memadam : t.delete}
-          </button>
         </section>
       </main>
 
@@ -853,6 +848,21 @@ export function JadualClient({
           if (slot) void applyToggle(slot);
         }}
         onCancel={() => setConfirmUntick(null)}
+      />
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title={
+          lang === "bm" ? `Padam rekod ${rekod.nama}?` : `Delete ${rekod.nama}?`
+        }
+        body={`${deleteDate}. ${t.padamRekodBody}`}
+        confirmLabel={t.delete}
+        cancelLabel={t.kekal}
+        onConfirm={() => {
+          setConfirmDelete(false);
+          void deleteRekod();
+        }}
+        onCancel={() => setConfirmDelete(false)}
       />
     </div>
   );
