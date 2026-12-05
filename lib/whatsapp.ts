@@ -1,6 +1,6 @@
 // UbatKu — WhatsApp share text builder: sorted by time of day (Pagi → Malam)
 // with meal instructions, appointment and disclaimer.
-import { formatTarikh } from "./format";
+import { formatTarikh, formatMasaDiambil, localDateIso } from "./format";
 import type { Lang, Rekod } from "@/shared/types";
 
 /** Canonical time-of-day order; shared by the share text and the schedule
@@ -41,7 +41,9 @@ export function buildTtsText(rekod: Rekod, lang: Lang): string {
   const tm = rekod.extraction.temujanji;
   if (tm?.tarikh) {
     parts.push(
-      (bm ? `Temujanji klinik pada ${formatTarikh(tm.tarikh)}` : `Clinic appointment on ${formatTarikh(tm.tarikh)}`) +
+      (bm
+        ? `Temujanji klinik pada ${formatTarikh(tm.tarikh)}`
+        : `Clinic appointment on ${formatTarikh(tm.tarikh)}`) +
         (tm.masa ? ` ${tm.masa}` : "") +
         (tm.klinik ? (bm ? ` di ${tm.klinik}` : ` at ${tm.klinik}`) : "") +
         ".",
@@ -62,18 +64,19 @@ export function buildProgressText(
     (a, b) => slotRank(a.slot) - slotRank(b.slot),
   );
   const lines: string[] = [
-    bm ? `💊 *Progress ubat — ${rekod.nama} (${formatTarikh(new Date().toISOString().slice(0, 10))})*` : `💊 *Medicine progress — ${rekod.nama}*`,
+    bm
+      ? `💊 *Progress ubat — ${rekod.nama} (${formatTarikh(localDateIso())})*`
+      : `💊 *Medicine progress — ${rekod.nama} (${formatTarikh(localDateIso())})*`,
   ];
   for (const slot of slots) {
     const taken = takenToday[slot.slot];
     if (taken) {
-      const time = new Date(taken.diambilPada).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-      lines.push(`✅ ${slot.slot} — ${time}`);
+      const time = formatMasaDiambil(taken.diambilPada, lang);
+      lines.push(`✅ ${slot.slot} — ${bm ? "ditanda" : "ticked"} ${time}`);
     } else {
-      lines.push(`⬜ ${slot.slot} — ${bm ? "belum" : "not yet"}`);
+      lines.push(
+        `⬜ ${slot.slot} — ${bm ? "belum ditanda" : "not marked yet"}`,
+      );
     }
   }
   if (streak > 0) {
@@ -82,7 +85,8 @@ export function buildProgressText(
   return lines.join("\n");
 }
 
-export function buildWhatsAppText(rekod: Rekod, lang: Lang): string {  const bm = lang === "bm";
+export function buildWhatsAppText(rekod: Rekod, lang: Lang): string {
+  const bm = lang === "bm";
   const lines: string[] = [];
 
   lines.push(

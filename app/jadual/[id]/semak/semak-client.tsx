@@ -11,27 +11,26 @@ import { signOut } from "next-auth/react";
 import { ArrowLeft, Check, Printer } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { formatTarikh } from "@/lib/format";
+import { formatTarikh, formatMasaDiambil, localDateIso } from "@/lib/format";
 import { cardCls } from "@/lib/ui";
 import { SLOT_ORDER } from "@/lib/whatsapp";
-import type { PengambilanListResponse, Rekod } from "@/shared/types";
+import type {
+  Pengambilan,
+  PengambilanListResponse,
+  Rekod,
+} from "@/shared/types";
 
 function slotRank(slot: string): number {
   const i = SLOT_ORDER.indexOf(slot);
   return i === -1 ? 99 : i;
 }
 
-function localDateIso(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-/** Monday → Sunday for the current local week. */
-function currentWeek(): Date[] {
-  const now = new Date();
+/** Monday → Sunday for the given local day (defaults to today). */
+function currentWeek(base: Date = new Date()): Date[] {
   const monday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() - ((now.getDay() + 6) % 7),
+    base.getFullYear(),
+    base.getMonth(),
+    base.getDate() - ((base.getDay() + 6) % 7),
   );
   return Array.from(
     { length: 7 },
@@ -41,19 +40,21 @@ function currentWeek(): Date[] {
 }
 
 export function SemakClient({ id }: { id: string }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [rekod, setRekod] = useState<Rekod | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadErrorKind, setLoadErrorKind] = useState<
     "expired" | "notfound" | "failed" | null
   >(null);
-  const [taken, setTaken] = useState<Record<string, boolean>>({});
+  const [taken, setTaken] = useState<Record<string, Pengambilan>>({});
   const [weekLoaded, setWeekLoaded] = useState(false);
   const [weekErrorKind, setWeekErrorKind] = useState<
     "expired" | "notfound" | "failed" | null
   >(null);
   const [weekError, setWeekError] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
+  const [today, setToday] = useState(() => localDateIso());
+  const [weekReloadNonce, setWeekReloadNonce] = useState(0);
   const [confirmUntick, setConfirmUntick] = useState<{
     slot: string;
     dayIso: string;
@@ -61,41 +62,125 @@ export function SemakClient({ id }: { id: string }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const todayRef = useRef<HTMLTableCellElement | null>(null);
   const stickyRef = useRef<HTMLTableCellElement | null>(null);
+  const busyRef = useRef(false);
+  const pendingReloadRef = useRef(false);
+  const weekTokenRef = useRef(0);
+  const currentDayRef = useRef(today);
+  const currentIdRef = useRef(id);
+  const tRef = useRef(t);
 
-  const loadWeek = useCallback(async () => {
-    setWeekLoaded(false);
-    setWeekError(null);
-    setWeekErrorKind(null);
-    setTaken({});
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
+  useEffect(() => {
+    currentDayRef.current = today;
+  }, [today]);
+
+  useEffect(() => {
+    currentIdRef.current = id;
+  }, [id]);
+
+  const fetchWeek = useCallback(async (): Promise<
+    | { ok: true; taken: Record<string, Pengambilan> }
+    | { ok: false; kind: "expired" | "notfound" | "failed" }
+  > => {
     try {
-      const week = currentWeek();
+      const week = currentWeek(new Date(`${today}T00:00:00`));
       const from = localDateIso(week[0]);
       const to = localDateIso(week[6]);
       const r = await fetch(
         `/api/rekod/${id}/pengambilan?dari=${from}&hingga=${to}`,
       );
-      if (r.status === 401) {
-        setWeekError(t.sessionTamat);
-        setWeekErrorKind("expired");
-        return;
-      }
-      if (r.status === 404) {
-        setWeekError(t.recordNotFound);
-        setWeekErrorKind("notfound");
-        return;
-      }
-      if (!r.ok) throw new Error("checkoff-load-failed");
+      if (r.status === 401) return { ok: false, kind: "expired" };
+      if (r.status === 404) return { ok: false, kind: "notfound" };
+      if (!r.ok) return { ok: false, kind: "failed" };
       const data = (await r.json()) as PengambilanListResponse;
-      const map: Record<string, boolean> = {};
-      for (const p of data.pengambilan) map[`${p.slot}|${p.tarikh}`] = true;
-      setTaken(map);
-      setWeekLoaded(true);
+      const map: Record<string, Pengambilan> = {};
+      for (const p of data.pengambilan) map[`${p.slot}|${p.tarikh}`] = p;
+      return { ok: true, taken: map };
     } catch {
-      setWeekError(t.muatGagal);
-      setWeekErrorKind("failed");
+      return { ok: false, kind: "failed" };
     }
+  }, [id, today]);
+
+  const loadWeek = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (busyRef.current) {
+        pendingReloadRef.current = true;
+        return;
+      }
+      const token = ++weekTokenRef.current;
+      if (!opts?.silent) {
+        setWeekLoaded(false);
+        setWeekError(null);
+        setWeekErrorKind(null);
+        setTaken({});
+      }
+      const result = await fetchWeek();
+      if (token !== weekTokenRef.current) return;
+      if (result.ok) {
+        setTaken(result.taken);
+        setWeekLoaded(true);
+        setWeekError(null);
+        setWeekErrorKind(null);
+      } else {
+        setWeekLoaded(false);
+        setTaken({});
+        setWeekErrorKind(result.kind);
+        setWeekError(
+          result.kind === "expired"
+            ? tRef.current.sessionTamat
+            : result.kind === "notfound"
+              ? tRef.current.recordNotFound
+              : tRef.current.muatGagal,
+        );
+      }
+    },
+    [fetchWeek],
+  );
+
+  // A reload requested while a mutation was in flight is deferred until the
+  // mutation has committed/refreshed. The nonce re-runs against the latest
+  // id/day closure instead of the stale one that was skipped.
+  useEffect(() => {
+    if (weekReloadNonce === 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadWeek();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [weekReloadNonce]);
+
+  // Next Activity can keep this page mounted; refresh on reveal and at local
+  // midnight so an old week/day never remains interactive.
+  useEffect(() => {
+    const update = () => {
+      const next = localDateIso();
+      setToday((prev) => (prev === next ? prev : next));
+      void loadWeek({ silent: true });
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") update();
+    };
+    window.addEventListener("focus", update);
+    window.addEventListener("pageshow", update);
+    document.addEventListener("visibilitychange", onVisible);
+    const now = new Date();
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+    );
+    const timer = window.setTimeout(
+      update,
+      Math.max(1000, nextMidnight.getTime() - now.getTime() + 500),
+    );
+    return () => {
+      window.removeEventListener("focus", update);
+      window.removeEventListener("pageshow", update);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearTimeout(timer);
+    };
+  }, [loadWeek]);
 
   const load = useCallback(async () => {
     try {
@@ -128,39 +213,93 @@ export function SemakClient({ id }: { id: string }) {
 
   // One tick covers the whole slot/day, matching the existing "Sudah Makan"
   // record. Per-medicine persistence would need a new backend contract.
-  const applyToggle = async (slot: string, dayIso: string) => {
+  const applyToggle = async (
+    slot: string,
+    dayIso: string,
+    desiredTaken: boolean,
+  ) => {
+    if (busyRef.current || !weekLoaded) return;
     const key = `${slot}|${dayIso}`;
+    const current = () =>
+      id === currentIdRef.current && today === currentDayRef.current;
+    busyRef.current = true;
+    ++weekTokenRef.current; // invalidate any reveal/midnight load already in flight
     setToggling(key);
     setWeekError(null);
+    setWeekErrorKind(null);
+    let refreshedFinished = false;
+    let authFailed = false;
+    const applyRefresh = async () => {
+      const refreshToken = ++weekTokenRef.current;
+      try {
+        const refreshed = await fetchWeek();
+        if (refreshToken !== weekTokenRef.current || !current()) return;
+        if (!refreshed.ok) {
+          setWeekLoaded(false);
+          setTaken({});
+          setWeekErrorKind(refreshed.kind);
+          setWeekError(
+            refreshed.kind === "expired"
+              ? t.sessionTamat
+              : refreshed.kind === "notfound"
+                ? t.recordNotFound
+                : t.muatGagal,
+          );
+          return;
+        }
+        setTaken(refreshed.taken);
+        setWeekLoaded(true);
+        setWeekErrorKind(null);
+        if (Boolean(refreshed.taken[key]) !== desiredTaken) {
+          setWeekError(t.failed);
+          setWeekErrorKind("failed");
+        }
+      } finally {
+        refreshedFinished = true;
+      }
+    };
     try {
       const r = await fetch(`/api/rekod/${id}/pengambilan`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ slot, tarikh: dayIso }),
       });
+      if (r.status === 401) {
+        authFailed = true;
+        if (current()) {
+          setWeekError(t.sessionTamat);
+          setWeekErrorKind("expired");
+          setWeekLoaded(false);
+        }
+        return;
+      }
       if (!r.ok) throw new Error("toggle-failed");
-      const data = (await r.json()) as { taken: boolean };
-      setTaken((prev) => {
-        const next = { ...prev };
-        if (data.taken) next[key] = true;
-        else delete next[key];
-        return next;
-      });
+      await applyRefresh();
     } catch {
-      setWeekError(t.failed);
+      // The POST response may have been lost after the row was committed.
+      // Re-fetch the authoritative week; only report a real mismatch.
+      await applyRefresh();
     } finally {
+      const dayChanged =
+        id !== currentIdRef.current || today !== currentDayRef.current;
+      const needsReload =
+        dayChanged ||
+        (pendingReloadRef.current && !refreshedFinished && !authFailed);
+      pendingReloadRef.current = false;
+      busyRef.current = false;
       setToggling(null);
+      if (needsReload) setWeekReloadNonce((n) => n + 1);
     }
   };
 
   const toggle = (slot: string, dayIso: string) => {
     const key = `${slot}|${dayIso}`;
-    if (toggling || !weekLoaded) return;
+    if (busyRef.current || toggling || !weekLoaded) return;
     if (taken[key]) {
       setConfirmUntick({ slot, dayIso });
       return;
     }
-    void applyToggle(slot, dayIso);
+    void applyToggle(slot, dayIso, true);
   };
 
   useEffect(() => {
@@ -240,10 +379,14 @@ export function SemakClient({ id }: { id: string }) {
   const slots = [...rekod.jadual.jadualHarian]
     .filter((s) => s.ubat.length > 0)
     .sort((a, b) => slotRank(a.slot) - slotRank(b.slot));
+  const slotLabel = (slot: string) => t.slots[slot.toLowerCase()] ?? slot;
   const itemById = new Map(rekod.extraction.items.map((u) => [u.id, u]));
-  const days = currentWeek();
-  const printedIso = localDateIso(new Date());
-  const todayIso = localDateIso(new Date());
+  const days = currentWeek(new Date(`${today}T00:00:00`));
+  const printedIso = today;
+  const todayIso = today;
+  const untickTaken = confirmUntick
+    ? taken[`${confirmUntick.slot}|${confirmUntick.dayIso}`]
+    : undefined;
 
   return (
     <div className="flex min-h-screen flex-col pb-20 print:min-h-0 print:pb-0">
@@ -316,12 +459,28 @@ export function SemakClient({ id }: { id: string }) {
               ) : (
                 <button
                   type="button"
-                  onClick={loadWeek}
+                  onClick={() => void loadWeek()}
                   className="min-h-[44px] px-2 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 print:hidden"
                 >
                   {t.cubaLagi}
                 </button>
               )}
+            </div>
+          )}
+          {weekLoaded && slots.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-base text-teal-900 print:hidden">
+              <span className="font-semibold">{t.semakToday}:</span>
+              {slots.map((slot) => {
+                const todayTaken = taken[`${slot.slot}|${todayIso}`];
+                return (
+                  <span key={slot.slot}>
+                    {t.slots[slot.slot.toLowerCase()] ?? slot.slot}:{" "}
+                    {todayTaken
+                      ? `${t.ditandaPada} ${formatMasaDiambil(todayTaken.diambilPada, lang)}`
+                      : t.belumDitanda}
+                  </span>
+                );
+              })}
             </div>
           )}
         </div>
@@ -442,8 +601,12 @@ export function SemakClient({ id }: { id: string }) {
                             {(() => {
                               const dayIso = localDateIso(d);
                               const key = `${slot.slot}|${dayIso}`;
-                              const isTaken = !!taken[key];
+                              const takenAt = taken[key];
+                              const isTaken = Boolean(takenAt);
                               const isFuture = dayIso > todayIso;
+                              const time = takenAt
+                                ? formatMasaDiambil(takenAt.diambilPada, lang)
+                                : null;
                               return (
                                 <button
                                   type="button"
@@ -453,7 +616,7 @@ export function SemakClient({ id }: { id: string }) {
                                     isFuture || toggling !== null || !weekLoaded
                                   }
                                   onClick={() => toggle(slot.slot, dayIso)}
-                                  aria-label={`${t.slots[slot.slot.toLowerCase()] ?? slot.slot} ${t.daysLong[d.getDay()]} ${d.getDate()}`}
+                                  aria-label={`${t.slots[slot.slot.toLowerCase()] ?? slot.slot} ${t.daysLong[d.getDay()]} ${d.getDate()}${time ? `, ${t.ditandaPada} ${time}` : ""}`}
                                   className="flex min-h-[44px] w-full items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-teal-900 disabled:opacity-40 print:min-h-0 print:p-1 print:opacity-100"
                                 >
                                   <span
@@ -496,13 +659,21 @@ export function SemakClient({ id }: { id: string }) {
       <ConfirmDialog
         open={confirmUntick !== null}
         title={t.buangTanda}
-        body={t.buangTandaBody}
+        body={
+          confirmUntick
+            ? `${slotLabel(confirmUntick.slot)} · ${formatTarikh(confirmUntick.dayIso)}${
+                untickTaken
+                  ? ` · ${t.ditandaPada} ${formatMasaDiambil(untickTaken.diambilPada, lang)}`
+                  : ""
+              }. ${t.buangTandaBody}`
+            : t.buangTandaBody
+        }
         confirmLabel={t.yaBuang}
         cancelLabel={t.kekal}
         onConfirm={() => {
           const pending = confirmUntick;
           setConfirmUntick(null);
-          if (pending) void applyToggle(pending.slot, pending.dayIso);
+          if (pending) void applyToggle(pending.slot, pending.dayIso, false);
         }}
         onCancel={() => setConfirmUntick(null)}
       />

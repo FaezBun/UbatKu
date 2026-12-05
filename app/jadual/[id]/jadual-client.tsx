@@ -30,7 +30,7 @@ import { LangToggle, useLang } from "@/components/lang-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { WhatsAppPreview } from "@/components/whatsapp-preview";
-import { formatTarikh } from "@/lib/format";
+import { formatTarikh, formatMasaDiambil, localDateIso } from "@/lib/format";
 import { setCalendarContext } from "@/lib/calendar-nav";
 import { cardCls } from "@/lib/ui";
 import {
@@ -46,6 +46,20 @@ import type {
 } from "@/shared/types";
 
 const BIG_VIEW_KEY = "ubatku:paparan-mak-ayah";
+
+type CheckInLoadState = "loading" | "ready" | "error";
+type CheckInErrorKind = "expired" | "failed";
+type CheckInNotice =
+  | { kind: "taken"; slot: string; at: string }
+  | { kind: "removed"; slot: string };
+type CheckInFetchResult =
+  | {
+      ok: true;
+      taken: Record<string, Pengambilan>;
+      streak: number;
+      day: string;
+    }
+  | { ok: false; kind: CheckInErrorKind };
 
 function slotRank(slot: string): number {
   const i = SLOT_ORDER.indexOf(slot);
@@ -77,66 +91,227 @@ export function JadualClient({
   const deleteRef = useRef(false);
   const deleteErrorRef = useRef<HTMLParagraphElement>(null);
 
-  // "Sudah Makan ✓" — check-offs for today + current streak.
+  // "Sudah Makan ✓" — check-offs for today + current streak. The load state
+  // is explicit: an unknown/failed GET must never render an enabled
+  // "not taken" button, because the POST endpoint is a blind toggle and would
+  // delete an existing row.
   const [takenToday, setTakenToday] = useState<Record<string, Pengambilan>>({});
   const [confirmUntick, setConfirmUntick] = useState<string | null>(null);
   const [streak, setStreak] = useState(0);
+  const [checkInState, setCheckInState] = useState<CheckInLoadState>("loading");
+  const [checkInErrorKind, setCheckInErrorKind] =
+    useState<CheckInErrorKind | null>(null);
+  const [checkInRecordId, setCheckInRecordId] = useState(id);
+  const [checkInBusy, setCheckInBusy] = useState(false);
+  const [checkInNotice, setCheckInNotice] = useState<CheckInNotice | null>(
+    null,
+  );
+  const [today, setToday] = useState(() => localDateIso());
+  const [checkInDay, setCheckInDay] = useState<string | null>(null);
+  const checkInTokenRef = useRef(0);
+  const checkInBusyRef = useRef(false);
+  const idRef = useRef(id);
+  const todayRef = useRef(today);
+  const checkInStateRef = useRef(checkInState);
   const [ttsBusy, setTtsBusy] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const localDateIso = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  };
-
-  const loadPengambilan = useCallback(async () => {
-    try {
-      const r = await fetch(`/api/rekod/${id}/pengambilan`);
-      if (!r.ok) return;
-      const data = (await r.json()) as PengambilanListResponse;
-      const today = localDateIso();
-      const map: Record<string, Pengambilan> = {};
-      for (const p of data.pengambilan) {
-        if (p.tarikh === today) map[p.slot] = p;
-      }
-      setTakenToday(map);
-      setStreak(data.streak);
-    } catch {
-      // check-offs are best-effort on load
-    }
+  useEffect(() => {
+    idRef.current = id;
   }, [id]);
 
   useEffect(() => {
-    loadPengambilan();
+    todayRef.current = today;
+  }, [today]);
+
+  useEffect(() => {
+    checkInStateRef.current = checkInState;
+  }, [checkInState]);
+
+  const fetchCheckIns = useCallback(async (): Promise<CheckInFetchResult> => {
+    try {
+      const r = await fetch(`/api/rekod/${id}/pengambilan`);
+      if (r.status === 401) return { ok: false, kind: "expired" };
+      if (!r.ok) return { ok: false, kind: "failed" };
+      const data = (await r.json()) as PengambilanListResponse;
+      const day = today;
+      const map: Record<string, Pengambilan> = {};
+      for (const p of data.pengambilan) {
+        if (p.tarikh === day) map[p.slot] = p;
+      }
+      return { ok: true, taken: map, streak: data.streak, day };
+    } catch {
+      return { ok: false, kind: "failed" };
+    }
+  }, [id, today]);
+
+  const loadPengambilan = useCallback(
+    async (opts?: { silent?: boolean }): Promise<CheckInFetchResult | null> => {
+      const token = ++checkInTokenRef.current;
+      if (!opts?.silent) {
+        setCheckInState("loading");
+        setCheckInErrorKind(null);
+        setCheckInNotice(null);
+      }
+      const result = await fetchCheckIns();
+      if (
+        token !== checkInTokenRef.current ||
+        id !== idRef.current ||
+        today !== todayRef.current
+      ) {
+        return null;
+      }
+      setCheckInRecordId(id);
+      setCheckInDay(today);
+      if (result.ok) {
+        setTakenToday(result.taken);
+        setStreak(result.streak);
+        setCheckInState("ready");
+        setCheckInErrorKind(null);
+      } else {
+        setCheckInState("error");
+        setCheckInErrorKind(result.kind);
+      }
+      return result;
+    },
+    [fetchCheckIns, id, today],
+  );
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadPengambilan();
   }, [loadPengambilan]);
 
-  const applyToggle = async (slotName: string) => {
+  // Next Activity can keep this page mounted. Refresh when the tab becomes
+  // visible, when the window regains focus, and at local midnight so a stale
+  // yesterday map is never presented as today's check-in.
+  useEffect(() => {
+    const update = () => {
+      const next = localDateIso();
+      setToday((prev) => (prev === next ? prev : next));
+      if (next === todayRef.current && checkInStateRef.current === "ready") {
+        void loadPengambilan({ silent: true });
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") update();
+    };
+    window.addEventListener("focus", update);
+    window.addEventListener("pageshow", update);
+    document.addEventListener("visibilitychange", onVisible);
+    const now = new Date();
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+    );
+    const timer = window.setTimeout(
+      update,
+      Math.max(1000, nextMidnight.getTime() - now.getTime() + 500),
+    );
+    return () => {
+      window.removeEventListener("focus", update);
+      window.removeEventListener("pageshow", update);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearTimeout(timer);
+    };
+  }, [loadPengambilan]);
+
+  const applyToggle = async (slotName: string, desiredTaken: boolean) => {
+    const currentDay = localDateIso();
+    if (
+      checkInBusyRef.current ||
+      checkInState !== "ready" ||
+      checkInRecordId !== id ||
+      checkInDay !== today ||
+      checkInDay !== currentDay ||
+      !checkInDay
+    ) {
+      return;
+    }
+    const day = checkInDay;
+    checkInBusyRef.current = true;
+    setCheckInBusy(true);
+    setActionError(null);
+    setCheckInNotice(null);
     try {
       const r = await fetch(`/api/rekod/${id}/pengambilan`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slot: slotName, tarikh: localDateIso() }),
+        body: JSON.stringify({ slot: slotName, tarikh: day }),
       });
-      if (!r.ok) throw new Error();
-      const data = await r.json();
+      if (r.status === 401) {
+        setCheckInState("error");
+        setCheckInErrorKind("expired");
+        return;
+      }
+      if (!r.ok) throw new Error("toggle-failed");
+      const data = (await r.json()) as {
+        taken: boolean;
+        pengambilan?: Pengambilan;
+      };
+      if (id !== idRef.current || day !== todayRef.current) return;
       setTakenToday((prev) => {
         const next = { ...prev };
         if (data.taken && data.pengambilan) next[slotName] = data.pengambilan;
         else delete next[slotName];
         return next;
       });
-      loadPengambilan(); // refresh streak
+      // Use the authoritative GET for the list + streak. If it fails, the
+      // summary switches to its retry state rather than showing a stale 0/N.
+      const refreshed = await loadPengambilan({ silent: true });
+      if (!refreshed) return;
+      if (!refreshed.ok) return;
+      const actual = refreshed.taken[slotName];
+      const actualTaken = Boolean(actual);
+      if (actualTaken === desiredTaken) {
+        setCheckInNotice(
+          actual
+            ? { kind: "taken", slot: slotName, at: actual.diambilPada }
+            : { kind: "removed", slot: slotName },
+        );
+      } else {
+        setActionError(t.failed);
+      }
     } catch {
-      setActionError(t.failed);
+      // Do not blind-retry the blind toggle. Re-fetch and reconcile with the
+      // server's authoritative state; only report an error on a real mismatch.
+      const refreshed = await loadPengambilan({ silent: true });
+      if (!refreshed) return;
+      if (!refreshed.ok) return;
+      const actual = refreshed.taken[slotName];
+      const actualTaken = Boolean(actual);
+      if (actualTaken === desiredTaken) {
+        setCheckInNotice(
+          actual
+            ? { kind: "taken", slot: slotName, at: actual.diambilPada }
+            : { kind: "removed", slot: slotName },
+        );
+      } else {
+        setActionError(t.failed);
+      }
+    } finally {
+      checkInBusyRef.current = false;
+      setCheckInBusy(false);
     }
   };
 
   const toggleSudahMakan = (slotName: string) => {
+    const currentDay = localDateIso();
+    if (
+      checkInBusyRef.current ||
+      checkInState !== "ready" ||
+      checkInRecordId !== id ||
+      checkInDay !== today ||
+      checkInDay !== currentDay
+    ) {
+      return;
+    }
     if (takenToday[slotName]) {
       setConfirmUntick(slotName);
       return;
     }
-    void applyToggle(slotName);
+    void applyToggle(slotName, true);
   };
 
   // "Baca Untuk Saya" — schedule read aloud via ILMU TTS.
@@ -317,6 +492,17 @@ export function JadualClient({
     temujanji?.tarikh && temujanji.tarikh < localDateIso(),
   );
   const appointmentOnly = slots.length === 0 && Boolean(temujanji?.tarikh);
+  const slotLabel = (slot: string) => t.slots[slot.toLowerCase()] ?? slot;
+  const checkInReady =
+    checkInRecordId === id && checkInState === "ready" && checkInDay === today;
+  const checkInFailed =
+    checkInRecordId === id && checkInState === "error" && checkInDay === today;
+  const checkInLoading = !checkInReady && !checkInFailed;
+  const takenCount = checkInReady
+    ? slots.filter((slot) => takenToday[slot.slot]).length
+    : 0;
+  const allSlotsTaken =
+    checkInReady && slots.length > 0 && takenCount === slots.length;
   // Join slot medicines back to the confirmed extraction by stable ID. This
   // is the only source for the recorded label instruction — never a name
   // guess and never text borrowed from another medicine.
@@ -482,6 +668,123 @@ export function JadualClient({
           </Link>
         </div>
 
+        {!appointmentOnly && slots.length > 0 && (
+          <section
+            aria-labelledby="semakan-hari-ini"
+            className={`${cardCls} mt-4 print:hidden`}
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2
+                id="semakan-hari-ini"
+                className="font-display text-lg font-bold text-teal-900"
+              >
+                {t.semakanHariIni}
+              </h2>
+              {checkInReady && (
+                <p className="text-base font-semibold text-teal-900">
+                  {t.semakanProgress
+                    .replace("{done}", String(takenCount))
+                    .replace("{total}", String(slots.length))}
+                </p>
+              )}
+            </div>
+
+            {checkInLoading && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="mt-2 text-base text-teal-800"
+              >
+                {t.semakanLoading}
+              </p>
+            )}
+
+            {checkInFailed && (
+              <div
+                role="alert"
+                className="mt-2 flex flex-wrap items-center gap-2 text-base font-semibold text-red-800"
+              >
+                <span>
+                  {checkInErrorKind === "expired"
+                    ? t.sessionTamat
+                    : t.semakanLoadGagal}
+                </span>
+                {checkInErrorKind === "expired" ? (
+                  <button
+                    type="button"
+                    onClick={() => signOut({ redirectTo: "/?mode=login" })}
+                    className="min-h-[44px] px-2 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  >
+                    {t.logMasukSemula}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void loadPengambilan()}
+                    className="min-h-[44px] px-2 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  >
+                    {t.semakanRetry}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {checkInReady && (
+              <>
+                <p
+                  className={`mt-2 text-lg font-semibold ${
+                    allSlotsTaken ? "text-green-800" : "text-teal-900"
+                  }`}
+                >
+                  {allSlotsTaken ? t.hariLengkap : t.masihBelum}
+                </p>
+                <ul className="mt-2 space-y-1 text-base text-teal-900">
+                  {slots.map((slot) => {
+                    const taken = takenToday[slot.slot];
+                    return (
+                      <li
+                        key={slot.slot}
+                        className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
+                      >
+                        <span className="font-semibold">
+                          {slotLabel(slot.slot)}
+                        </span>
+                        <span
+                          className={taken ? "text-green-800" : "text-gray-700"}
+                        >
+                          {taken
+                            ? `${t.ditandaPada} ${formatMasaDiambil(taken.diambilPada, lang)}`
+                            : t.belumDitanda}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                  {t.semakanHint}
+                </p>
+              </>
+            )}
+          </section>
+        )}
+
+        {checkInRecordId === id && checkInDay === today && checkInNotice && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-3 rounded-lg border-2 border-green-700 bg-green-50 p-3 text-base font-semibold text-green-900 print:hidden"
+          >
+            {checkInNotice.kind === "taken"
+              ? t.semakanTakenNotice
+                  .replace("{slot}", slotLabel(checkInNotice.slot))
+                  .replace("{time}", formatMasaDiambil(checkInNotice.at, lang))
+              : t.semakanRemovedNotice.replace(
+                  "{slot}",
+                  slotLabel(checkInNotice.slot),
+                )}
+          </p>
+        )}
+
         {actionError && (
           <p
             role="alert"
@@ -616,39 +919,29 @@ export function JadualClient({
                 </ul>
 
                 {/* "Sudah Makan ✓" — one tap per slot per day (adherence
-                    check-off + Real User usage evidence). */}
-                {(() => {
-                  const taken = takenToday[slot.slot];
-                  const time = taken
-                    ? new Date(taken.diambilPada).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : null;
-                  return (
-                    <div className="mt-4 print:hidden">
-                      <button
-                        type="button"
-                        onClick={() => toggleSudahMakan(slot.slot)}
-                        aria-pressed={Boolean(taken)}
-                        className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border-2 px-6 py-3 text-lg font-bold shadow-[3px_3px_0_0_rgba(21,128,61,0.35)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900 ${
-                          taken
-                            ? "border-green-900 bg-green-700 text-white"
-                            : "border-green-800 bg-white text-green-900 hover:bg-green-50"
-                        }`}
-                      >
-                        <Check
-                          className="h-7 w-7"
-                          strokeWidth={3}
-                          aria-hidden
-                        />
-                        {taken
-                          ? `${t.sudahMakan} · ${t.diambilPada} ${time}`
-                          : t.sudahMakan}
-                      </button>
-                    </div>
-                  );
-                })()}
+                    check-off + Real User usage evidence). The control only
+                    exists after the authoritative GET succeeds; an unknown
+                    state must not look like an untaken slot. */}
+                {checkInReady && (
+                  <div className="mt-4 print:hidden">
+                    <button
+                      type="button"
+                      onClick={() => toggleSudahMakan(slot.slot)}
+                      aria-pressed={Boolean(takenToday[slot.slot])}
+                      disabled={checkInBusy}
+                      className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border-2 px-6 py-3 text-lg font-bold shadow-[3px_3px_0_0_rgba(21,128,61,0.35)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900 ${
+                        takenToday[slot.slot]
+                          ? "border-green-900 bg-green-700 text-white"
+                          : "border-green-800 bg-white text-green-900 hover:bg-green-50"
+                      }`}
+                    >
+                      <Check className="h-7 w-7" strokeWidth={3} aria-hidden />
+                      {takenToday[slot.slot]
+                        ? `${t.sudahMakan} · ${t.ditandaPada} ${formatMasaDiambil(takenToday[slot.slot].diambilPada, lang)}`
+                        : t.sudahMakan}
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ol>
@@ -703,7 +996,7 @@ export function JadualClient({
           >
             {ttsBusy ? t.sediakanSuara : t.bacaUntukSaya}
           </button>
-          {rekod && (
+          {rekod && checkInReady && (
             <a
               href={`https://wa.me/?text=${encodeURIComponent(
                 buildProgressText(rekod, takenToday, streak, lang),
@@ -794,13 +1087,21 @@ export function JadualClient({
       <ConfirmDialog
         open={confirmUntick !== null}
         title={t.buangTanda}
-        body={t.buangTandaBody}
+        body={
+          confirmUntick
+            ? `${slotLabel(confirmUntick)}${
+                takenToday[confirmUntick]
+                  ? ` · ${t.ditandaPada} ${formatMasaDiambil(takenToday[confirmUntick].diambilPada, lang)}`
+                  : ""
+              }. ${t.buangTandaBody}`
+            : t.buangTandaBody
+        }
         confirmLabel={t.yaBuang}
         cancelLabel={t.kekal}
         onConfirm={() => {
           const slot = confirmUntick;
           setConfirmUntick(null);
-          if (slot) void applyToggle(slot);
+          if (slot) void applyToggle(slot, false);
         }}
         onCancel={() => setConfirmUntick(null)}
       />
