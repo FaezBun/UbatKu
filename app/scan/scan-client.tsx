@@ -9,7 +9,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
-import { Camera, Pencil, X, ZoomIn } from "lucide-react";
+import { ArrowLeft, Camera, Pencil, X, ZoomIn } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DocumentsIllustration } from "@/components/documents-illustration";
@@ -17,6 +17,7 @@ import { IndeterminateProgress } from "@/components/indeterminate-progress";
 import { PatientPicker } from "@/components/patient-picker";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { RekodEditor } from "@/components/rekod-editor";
+import { ScanLabelAnimation } from "@/components/scan-label-animation";
 import { StepProgress } from "@/components/stepper";
 import { fileToCompressedBase64, type ImageData } from "@/lib/image";
 import { apiErrorText } from "@/lib/i18n";
@@ -101,6 +102,7 @@ export function ScanClient({
   const galleryRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLButtonElement>(null);
   const readingRef = useRef<HTMLParagraphElement>(null);
+  const readingCardRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<ImageData | null>(null);
   const pickTokenRef = useRef(0);
   const focusPickerRef = useRef(false);
@@ -121,6 +123,7 @@ export function ScanClient({
   const [stage, setStage] = useState<
     "pick" | "reading" | "review" | "analyzing" | "creating" | "saving"
   >(initialManual ? "review" : "pick");
+  const prevStageRef = useRef(stage);
   const [extraction, setExtraction] = useState<ExtractionResult | null>(
     initialManual
       ? { items: [], temujanji: null, amaranKabur: [], perluSemak: false }
@@ -162,8 +165,28 @@ export function ScanClient({
   useEffect(() => {
     if (stage !== "reading") return;
     readingRef.current?.focus();
+    requestAnimationFrame(() =>
+      readingCardRef.current?.scrollIntoView({ block: "nearest" }),
+    );
     const id = window.setTimeout(() => setSlow(true), 15_000);
     return () => window.clearTimeout(id);
+  }, [stage]);
+
+  // Reading unmounts the focused status on success/error/cancel. Move focus
+  // to the next stable target so keyboard/screen-reader users do not fall back
+  // to <body> and lose the review/error context.
+  useEffect(() => {
+    const previous = prevStageRef.current;
+    if (previous === "reading") {
+      if (stage === "review") {
+        requestAnimationFrame(() => document.getElementById("nama2")?.focus());
+      } else if (stage === "pick") {
+        requestAnimationFrame(() =>
+          document.getElementById("scan-error")?.focus(),
+        );
+      }
+    }
+    prevStageRef.current = stage;
   }, [stage]);
 
   // After a photo is chosen, keep the picker label clear of the fixed bottom
@@ -824,9 +847,14 @@ export function ScanClient({
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
-          ← {t.back}
+          <ArrowLeft
+            className="h-8 w-8 shrink-0"
+            strokeWidth={2.5}
+            aria-hidden
+          />{" "}
+          {t.back}
         </button>
         <div className="flex items-center gap-3">
           {userName && (
@@ -879,13 +907,39 @@ export function ScanClient({
             <div
               role="group"
               aria-label={t.startOverConfirm}
-              className="mt-4 rounded-xl border-2 border-red-400 bg-red-50 p-4"
+              className="relative mt-4 rounded-xl border-2 border-red-400 bg-red-50 p-4"
             >
-              <p className="text-base font-semibold text-red-900">
-                {t.startOverConfirm}
-              </p>
-              <p className="mt-1 text-base text-red-900">{t.startOverBody}</p>
-              <div className="mt-3 flex flex-wrap gap-3">
+              <button
+                type="button"
+                autoFocus
+                aria-label={t.keepReviewing}
+                aria-describedby="scan-start-over-title scan-start-over-body"
+                title={t.keepReviewing}
+                onClick={() => {
+                  setConfirmReset(false);
+                  requestAnimationFrame(() =>
+                    document.getElementById("scan-start-over")?.focus(),
+                  );
+                }}
+                className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 border-teal-800 bg-white text-teal-900 shadow-[2px_2px_0_0_rgba(19,78,74,0.25)] hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                <X className="h-6 w-6" strokeWidth={2.5} aria-hidden />
+              </button>
+              <div className="pr-12">
+                <p
+                  id="scan-start-over-title"
+                  className="text-base font-semibold text-red-900"
+                >
+                  {t.startOverConfirm}
+                </p>
+                <p
+                  id="scan-start-over-body"
+                  className="mt-1 text-base text-red-900"
+                >
+                  {t.startOverBody}
+                </p>
+              </div>
+              <div className="mt-3 flex justify-end">
                 <button
                   type="button"
                   onClick={resetDraft}
@@ -893,27 +947,16 @@ export function ScanClient({
                 >
                   {t.startOverYes}
                 </button>
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => {
-                    setConfirmReset(false);
-                    requestAnimationFrame(() =>
-                      document.getElementById("scan-start-over")?.focus(),
-                    );
-                  }}
-                  className="min-h-[44px] rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                >
-                  {t.keepReviewing}
-                </button>
               </div>
             </div>
           )}
 
           {(stage === "pick" || stage === "reading") && error && (
             <p
+              id="scan-error"
+              tabIndex={-1}
               role="alert"
-              className="mt-4 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-sm text-red-800"
+              className="mt-4 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-sm text-red-800 focus:outline-none"
             >
               {error}
             </p>
@@ -953,7 +996,7 @@ export function ScanClient({
                   type="button"
                   disabled={stage === "reading" || preparing}
                   onClick={() => galleryRef.current?.click()}
-                  className="mx-auto mt-0.5 flex min-h-[44px] items-center px-2 text-sm font-semibold text-teal-700 underline decoration-teal-700/40 underline-offset-2 hover:text-teal-900 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  className="mx-auto mt-2.5 flex min-h-[44px] items-center px-2 text-sm font-semibold text-teal-700 underline decoration-teal-700/40 underline-offset-2 hover:text-teal-900 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   {t.pilihFotoLain}
                 </button>
@@ -1018,15 +1061,21 @@ export function ScanClient({
             <p className={hintCls}>{t.imageHint}</p>
 
             {stage === "reading" ? (
-              <div className="rounded-xl border-2 border-teal-900/80 bg-white p-4 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
+              <div
+                ref={readingCardRef}
+                className="rounded-xl border-2 border-teal-900/80 bg-white p-4 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]"
+              >
                 <div role="status" aria-live="polite">
-                  <p
-                    ref={readingRef}
-                    tabIndex={-1}
-                    className="text-lg font-semibold text-teal-900 focus:outline-none"
-                  >
-                    {t.membacaLabel}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <ScanLabelAnimation className="pointer-events-none h-12 w-12 shrink-0 min-[360px]:h-14 min-[360px]:w-14 lg:h-16 lg:w-16" />
+                    <p
+                      ref={readingRef}
+                      tabIndex={-1}
+                      className="min-w-0 flex-1 text-lg font-semibold text-teal-900 focus:outline-none"
+                    >
+                      {t.membacaLabel}
+                    </p>
+                  </div>
                   <IndeterminateProgress label={t.membacaLabel} />
                   {slow && (
                     <p className="mt-2 text-base text-gray-600">

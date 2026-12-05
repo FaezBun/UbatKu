@@ -28,7 +28,8 @@ Dec 2026).
 - 🗓️ **In-app calendar** — no .ics import needed (elderly-friendly); appointment
   days marked 📅
 - ✏️ **Full editing** — add/edit/remove medicines (e.g. discontinued) and
-  appointments (postpone/cancel); individual time slots can be removed
+  appointments (postpone/cancel); saving regenerates the schedule, including
+  removing an OCR-derived time slot
 - 💬 **WhatsApp share** — schedule sorted by time of day with meal instructions
 - 🖨️ Print-friendly view
 - 🔐 **Accounts** — email + password (bcrypt) or Google sign-in; every record is

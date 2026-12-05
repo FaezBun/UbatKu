@@ -190,6 +190,47 @@ html {
   }
 }
 
+/* FE-11 Phase 2 — decorative scan beam inside the reading illustration. */
+@keyframes ubatku-label-scan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  4% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  92% {
+    transform: translateY(34px);
+    opacity: 1;
+  }
+  96%,
+  100% {
+    transform: translateY(34px);
+    opacity: 0;
+  }
+}
+
+.ubatku-label-scan-beam {
+  animation: ubatku-label-scan 2.4s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ubatku-label-scan-beam {
+    animation: none;
+    opacity: 0.55;
+    transform: translateY(11.66px);
+  }
+}
+
+@media (forced-colors: active) {
+  .ubatku-label-scan-beam {
+    display: none;
+  }
+}
+
 /* Login/signup flip card. Both faces share one grid cell, so the card keeps a
    single size; the hidden face is inert/aria-hidden in the component. */
 .auth-flip-shell {

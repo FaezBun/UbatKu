@@ -77,12 +77,12 @@ export function NavBar() {
               }
             }}
             aria-current={active ? "page" : undefined}
-            className="relative flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl pb-2 pt-2 transition-colors duration-200 hover:bg-white/50 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-teal-900"
+            className="relative flex min-h-[64px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 rounded-2xl pb-2 pt-2 transition-colors duration-200 hover:bg-white/50 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-teal-900"
           >
             {active && (
               <span
                 aria-hidden
-                className="absolute inset-1 rounded-2xl bg-teal-100 shadow-[4px_4px_12px_rgba(19,78,74,0.12),-4px_-4px_12px_rgba(255,255,255,0.8)] ring-1 ring-white/60"
+                className="absolute inset-1.5 rounded-xl bg-teal-100 shadow-[0_1px_2px_rgba(19,78,74,0.08),0_4px_10px_rgba(19,78,74,0.08)] ring-1 ring-teal-900/5"
               />
             )}
             <Icon

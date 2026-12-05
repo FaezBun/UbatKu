@@ -3,10 +3,10 @@
 // UbatKu — appointment form (add/edit/remove) with optional card scanning,
 // rebuilt for FE-06 on the native <dialog> (focus containment, Escape,
 // inert background, focus returns to the invoker — same pattern as
-// PhotoViewer). Every field is labelled, errors are announced, removal
-// requires an inline two-step confirmation, and closing with unsaved
-// changes asks before discarding. Saves via PATCH (no LLM cost unless the
-// card scan is used).
+// PhotoViewer). Every field is labelled, errors are announced, removal is
+// immediate (red action, inline error/focus recovery), and closing with
+// unsaved changes asks before discarding. Saves via PATCH (no LLM cost unless
+// the card scan is used).
 import { useEffect, useRef, useState } from "react";
 import { Calendar, ImagePlus, Pencil, X } from "lucide-react";
 import { fileToCompressedBase64 } from "@/lib/image";
@@ -36,7 +36,6 @@ export function TemujanjiForm({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const removeBtnRef = useRef<HTMLButtonElement>(null);
-  const confirmCancelRef = useRef<HTMLButtonElement>(null);
   const discardCancelRef = useRef<HTMLButtonElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   const saveRef = useRef(false);
@@ -55,7 +54,6 @@ export function TemujanjiForm({
   const [dateInvalid, setDateInvalid] = useState(false);
   const [fromCard, setFromCard] = useState(false);
   const [cardName, setCardName] = useState<string | null>(null);
-  const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const dirty =
@@ -76,7 +74,6 @@ export function TemujanjiForm({
   const requestClose = () => {
     if (busy) return; // never close while a save/remove is in flight
     if (dirty) {
-      setConfirmRemove(false);
       setConfirmDiscard(true);
       return;
     }
@@ -84,13 +81,11 @@ export function TemujanjiForm({
   };
 
   // Esc on a native dialog fires "cancel" then "close"; intercept cancel so
-  // unsaved changes are not silently discarded. Collapse any open remove
-  // confirmation so the two panels never stack.
+  // unsaved changes are not silently discarded.
   const onCancel = (e: React.SyntheticEvent<HTMLDialogElement>) => {
     if (busy) e.preventDefault();
     else if (dirty) {
       e.preventDefault();
-      setConfirmRemove(false);
       setConfirmDiscard(true);
     }
   };
@@ -153,11 +148,10 @@ export function TemujanjiForm({
       onSaved(null);
     } catch {
       setError(t.failed);
-      setConfirmRemove(false);
-      // The focused "Ya, buang" button just unmounted — return focus to a
-      // stable control inside the dialog (the remove button).
-      removeBtnRef.current?.focus();
+      // Clear busy before focusing: the remove button is disabled while a
+      // request is in flight, so focusing it earlier is a no-op.
       setBusy(null);
+      requestAnimationFrame(() => removeBtnRef.current?.focus());
     } finally {
       removeRef.current = false;
     }
@@ -219,10 +213,6 @@ export function TemujanjiForm({
 
   const nameMismatch =
     cardName && cardName.trim() && cardName.trim() !== rekod.nama.trim();
-
-  const removeContext = existing
-    ? `${formatTarikhLocal(existing.tarikh)}${existing.klinik ? ` (${existing.klinik})` : ""}`
-    : "";
 
   return (
     <dialog
@@ -416,58 +406,13 @@ export function TemujanjiForm({
               ref={removeBtnRef}
               type="button"
               disabled={busy !== null}
-              onClick={() => {
-                setConfirmRemove(true);
-                // APG: initial focus goes to the LEAST destructive action
-                // for an irreversible operation — the user must actively
-                // move to "Ya, buang" to confirm.
-                window.setTimeout(() => confirmCancelRef.current?.focus(), 0);
-              }}
-              className="rounded-xl border-2 border-red-800/80 bg-white px-5 py-3 text-base font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+              onClick={() => void doRemove()}
+              className="rounded-xl border-2 border-red-900 bg-red-700 px-5 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(153,27,27,0.35)] hover:bg-red-800 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
             >
               {busy === "remove" ? t.membuangTemu : t.buangTemujanji}
             </button>
           )}
         </div>
-
-        {/* Inline two-step confirmation for removal (WCAG 3.3.4 / G168):
-            states exactly what will be removed; focus starts on the action
-            so keyboard users read the context before confirming. role=group
-            (not alertdialog): the native dialog already owns the modal. */}
-        {confirmRemove && (
-          <div
-            role="group"
-            aria-label={t.buangPengesahan}
-            className="mt-4 rounded-xl border-2 border-red-800/70 bg-red-50 p-4"
-          >
-            <p className="text-base font-semibold text-red-900">
-              {t.buangPengesahan} {removeContext}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-3">
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={doRemove}
-                className="rounded-xl border-2 border-red-800 bg-red-700 px-5 py-3 text-base font-semibold text-white hover:bg-red-800 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-              >
-                {busy === "remove" ? t.membuangTemu : t.yaBuang}
-              </button>
-              <button
-                ref={confirmCancelRef}
-                type="button"
-                autoFocus
-                disabled={busy !== null}
-                onClick={() => {
-                  setConfirmRemove(false);
-                  removeBtnRef.current?.focus();
-                }}
-                className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-              >
-                {t.batal}
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Closing with unsaved changes: confirm before discarding (COGA
             data-loss guidance). */}
@@ -508,11 +453,4 @@ export function TemujanjiForm({
       </div>
     </dialog>
   );
-}
-
-// Local copy so this module stays self-contained (lib/format is a 12-line
-// helper; date display stays DD-MM-YYYY).
-function formatTarikhLocal(tarikh: string): string {
-  const m = tarikh?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : (tarikh ?? "");
 }

@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 import {
+  ArrowLeft,
   Calendar,
   Check,
   CircleCheck,
@@ -22,10 +23,8 @@ import {
   Pill,
   Pencil,
   Printer,
-  Send,
   Trash2,
   TriangleAlert,
-  Volume2,
 } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -44,7 +43,6 @@ import type {
   Pengambilan,
   PengambilanListResponse,
   Rekod,
-  SlotMasa,
 } from "@/shared/types";
 
 const BIG_VIEW_KEY = "ubatku:paparan-mak-ayah";
@@ -77,6 +75,7 @@ export function JadualClient({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const deleteRef = useRef(false);
+  const deleteErrorRef = useRef<HTMLParagraphElement>(null);
 
   // "Sudah Makan ✓" — check-offs for today + current streak.
   const [takenToday, setTakenToday] = useState<Record<string, Pengambilan>>({});
@@ -243,9 +242,11 @@ export function JadualClient({
       }
       setDeleteError(t.padamGagal);
       setDeleting(false);
+      requestAnimationFrame(() => deleteErrorRef.current?.focus());
     } catch {
       setDeleteError(t.masalahRangkaian);
       setDeleting(false);
+      requestAnimationFrame(() => deleteErrorRef.current?.focus());
     } finally {
       deleteRef.current = false;
     }
@@ -371,45 +372,20 @@ export function JadualClient({
     </section>
   ) : null;
 
-  // Remove one time-of-day slot (e.g. doctor stopped the night dose).
-  // Identity-based (not display index): the list is sorted for display, so
-  // the visible position must never be used to index the original array.
-  const deleteSlot = async (slot: SlotMasa) => {
-    const slotName = t.slots[slot.slot.toLowerCase()] ?? slot.slot;
-    if (!window.confirm(`${t.buangSlot} (${slotName})`)) return;
-    const jadualBaru = {
-      ...rekod.jadual,
-      jadualHarian: rekod.jadual.jadualHarian.filter((s) => s !== slot),
-    };
-    try {
-      const res = await fetch(`/api/rekod/${id}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          extraction: rekod.extraction,
-          jadual: jadualBaru,
-        }),
-      });
-      if (res.ok) {
-        setActionError(null);
-        load();
-      } else {
-        setActionError(t.padamGagal);
-      }
-    } catch {
-      setActionError(t.masalahRangkaian);
-    }
-  };
-
   return (
     <div className="flex min-h-screen flex-col pb-20 print:min-h-0 print:pb-0">
       <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
-          ← {t.back}
+          <ArrowLeft
+            className="h-8 w-8 shrink-0"
+            strokeWidth={2.5}
+            aria-hidden
+          />{" "}
+          {t.back}
         </button>
         <div className="flex items-center gap-3">
           {userName && (
@@ -453,7 +429,7 @@ export function JadualClient({
         </p>
 
         {!appointmentOnly && temujanji?.tarikh && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-gray-700 print:hidden">
+          <div className="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 text-base text-gray-700 print:hidden">
             <span className="tabular-nums inline-flex items-center gap-1">
               <Calendar
                 className="h-5 w-5 text-teal-700"
@@ -499,9 +475,9 @@ export function JadualClient({
           </button>
           <Link
             href={`/jadual/${id}/semak`}
-            className="ml-auto inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="ml-auto inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-lg font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.3)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
-            <ListChecks className="h-5 w-5" strokeWidth={2.5} aria-hidden />{" "}
+            <ListChecks className="h-6 w-6" strokeWidth={2.5} aria-hidden />{" "}
             {t.semakLink}
           </Link>
         </div>
@@ -673,19 +649,6 @@ export function JadualClient({
                     </div>
                   );
                 })()}
-
-                <details className="mt-3 border-t-2 border-teal-900/10 pt-1 print:hidden">
-                  <summary className="flex min-h-[44px] cursor-pointer items-center text-base font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900">
-                    {t.manageSlot}
-                  </summary>
-                  <button
-                    type="button"
-                    onClick={() => deleteSlot(slot)}
-                    className="mt-1 min-h-[44px] rounded-lg border-2 border-red-800/80 bg-white px-4 py-2 text-base font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-                  >
-                    {t.removeSlotBtn}
-                  </button>
-                </details>
               </li>
             ))}
           </ol>
@@ -738,11 +701,6 @@ export function JadualClient({
             disabled={ttsBusy || !rekod}
             className="rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
           >
-            <Volume2
-              className="mr-1 inline h-5 w-5"
-              strokeWidth={2.5}
-              aria-hidden
-            />{" "}
             {ttsBusy ? t.sediakanSuara : t.bacaUntukSaya}
           </button>
           {rekod && (
@@ -754,11 +712,6 @@ export function JadualClient({
               rel="noopener noreferrer"
               className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
             >
-              <Send
-                className="mr-1 inline h-5 w-5"
-                strokeWidth={2.5}
-                aria-hidden
-              />{" "}
               {t.hantarProgress}
             </a>
           )}
@@ -798,6 +751,8 @@ export function JadualClient({
           <p className="mt-1 text-base text-gray-700">{t.manageRecordHint}</p>
           {deleteError && (
             <p
+              ref={deleteErrorRef}
+              tabIndex={-1}
               role="alert"
               className="mt-3 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-base text-red-800"
             >

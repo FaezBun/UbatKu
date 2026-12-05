@@ -1,20 +1,22 @@
 "use client";
 
-// UbatKu — home: saved records list + scan CTA (session-aware).
+// UbatKu — home: saved records list (session-aware).
 // FE-09: explicit session/records state machine — the session check, the
 // record fetch, and their failures are NEVER rendered as the login form or
 // the empty state. Error ≠ empty (WCAG 4.1.3 status messages), 401 gets its
-// own expired-session state, and a failed refresh keeps the old list.
-// Logged-out visitors get the unified AuthPanel. Record summaries show the
+// own expired-session state. Logged-out visitors get the unified AuthPanel. Record summaries show the
 // content language (Rekod.lang) and localized dates in <time> elements.
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Pill } from "lucide-react";
+import { ArrowRight, Pill } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { AuthPanel } from "@/components/auth-panel";
+import { HomeTips } from "@/components/home-tips";
 import { formatTarikh } from "@/lib/format";
 import type { Rekod } from "@/shared/types";
+
+const TIP_STORAGE_KEY = "ubatku:home-tip";
 
 type RecordsState =
   | { kind: "loading" }
@@ -27,20 +29,20 @@ export default function Home() {
   const { t } = useLang();
   const { data: session, status } = useSession();
   const [state, setState] = useState<RecordsState>({ kind: "loading" });
-  const [refreshFailed, setRefreshFailed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const [tipIndex, setTipIndex] = useState(0);
+  const tipTouchedRef = useRef(false);
+  const [tipsOpen, setTipsOpen] = useState(false);
+  const tipsToggleRef = useRef<HTMLButtonElement>(null);
+  const tipsPanelRef = useRef<HTMLDivElement>(null);
 
   const loggedIn = status === "authenticated" && Boolean(session?.user);
 
-  const load = useCallback((keepOld: boolean) => {
+  const load = useCallback(() => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setRefreshFailed(false);
-    setState((prev) =>
-      // A refresh after a successful load keeps the old list visible.
-      keepOld && prev.kind === "success" ? prev : { kind: "loading" },
-    );
+    setState({ kind: "loading" });
     fetch("/api/rekod", { signal: controller.signal })
       .then(async (r) => {
         if (r.status === 401) throw new Error("expired");
@@ -59,16 +61,69 @@ export default function Home() {
           setState({ kind: "expired" });
           return;
         }
-        setState((prev) => {
-          // Refresh failure with data on screen: keep the list, flag it.
-          if (keepOld && prev.kind === "success") {
-            return prev;
-          }
-          return { kind: "error" };
-        });
-        if (keepOld && state.kind === "success") setRefreshFailed(true);
+        setState({ kind: "error" });
       });
   }, []);
+
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(TIP_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { index?: unknown; touched?: unknown };
+      if (
+        saved.touched === true &&
+        typeof saved.index === "number" &&
+        Number.isInteger(saved.index) &&
+        saved.index >= 0 &&
+        saved.index < 3
+      ) {
+        tipTouchedRef.current = true;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setTipIndex(saved.index);
+      }
+    } catch {
+      // Storage unavailable: start with the state-based tip.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!tipsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (tipsPanelRef.current?.contains(target)) return;
+      if (tipsToggleRef.current?.contains(target)) return;
+      setTipsOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setTipsOpen(false);
+      requestAnimationFrame(() => tipsToggleRef.current?.focus());
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [tipsOpen]);
+
+  const changeTip = (next: number) => {
+    const safe = ((next % 3) + 3) % 3;
+    tipTouchedRef.current = true;
+    setTipIndex(safe);
+    try {
+      window.sessionStorage.setItem(
+        TIP_STORAGE_KEY,
+        JSON.stringify({ index: safe, touched: true }),
+      );
+    } catch {
+      // Best-effort persistence only.
+    }
+  };
+
+  const tipStart = state.kind === "empty" ? 1 : 0;
+  const displayedTip = tipTouchedRef.current ? tipIndex : tipStart;
 
   // Start the fetch when the authenticated USER is known (not merely
   // loggedIn) so a login/user switch never flashes the empty state; abort
@@ -80,7 +135,7 @@ export default function Home() {
       setState({ kind: "loading" });
       return;
     }
-    load(false);
+    load();
     return () => abortRef.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loggedIn, userKey]);
@@ -95,7 +150,7 @@ export default function Home() {
           : "bg-[#dcf7ea] bg-[url('/medical-pattern.jpg')] bg-cover bg-center bg-no-repeat"
       }`}
     >
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
+      <header className="relative z-30 flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <Pill
             className="h-7 w-7 text-teal-700"
@@ -112,16 +167,49 @@ export default function Home() {
               </span>
               <button
                 type="button"
-                onClick={() => signOut({ redirectTo: "/" })}
+                onClick={() => {
+                  setTipsOpen(false);
+                  void signOut({ redirectTo: "/" });
+                }}
                 className="min-h-[44px] px-2 text-sm font-medium text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
               >
                 {t.logout}
               </button>
             </>
           ) : null}
-          <LangToggle />
+          <div className="relative flex flex-col items-end gap-1">
+            <LangToggle />
+          </div>
         </div>
       </header>
+
+      {loggedIn && (
+        <div className="relative z-20 flex justify-end px-5 pt-3 print:hidden">
+          <div className="relative">
+            <button
+              ref={tipsToggleRef}
+              id="home-tips-toggle"
+              type="button"
+              aria-label={tipsOpen ? t.tipsClose : t.tipsOpen}
+              aria-expanded={tipsOpen}
+              aria-controls="home-tips-panel"
+              onClick={() => setTipsOpen((open) => !open)}
+              className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border-2 border-teal-800 bg-white text-lg font-bold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            >
+              <span aria-hidden>?</span>
+            </button>
+            {tipsOpen && (
+              <div
+                ref={tipsPanelRef}
+                id="home-tips-panel"
+                className="absolute right-0 top-full z-50 mt-2 w-[min(92vw,34rem)]"
+              >
+                <HomeTips index={displayedTip} onChange={changeTip} />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <main
         className={`relative z-10 mx-auto w-full max-w-2xl flex-1 px-5 py-8 ${
@@ -145,18 +233,6 @@ export default function Home() {
               {t.tagline}
             </h1>
 
-            <Link
-              href="/scan"
-              className="mt-6 block rounded-2xl bg-teal-700 px-6 py-5 text-center text-lg font-semibold text-white shadow hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-            >
-              <Camera
-                className="mr-2 inline h-6 w-6"
-                strokeWidth={2.5}
-                aria-hidden
-              />{" "}
-              {t.scanCta}
-            </Link>
-
             {/* RULE-01: synthetic-data notice (demo copy only). */}
             <p className="mt-4 rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-base font-medium text-amber-900">
               {t.tiadaRekodAmaran}
@@ -168,20 +244,6 @@ export default function Home() {
               </h2>
               {records && (
                 <p className="mt-1 text-base text-gray-700">{t.recordsHint}</p>
-              )}
-              {refreshFailed && state.kind === "success" && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-amber-500 bg-amber-50 p-3">
-                  <p role="status" className="text-base text-amber-900">
-                    {t.kemasKiniGagal}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => load(true)}
-                    className="min-h-[44px] rounded-xl border-2 border-amber-800 bg-white px-4 py-2 text-base font-semibold text-amber-900 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
-                  >
-                    {t.cubaLagi}
-                  </button>
-                </div>
               )}
               {state.kind === "loading" && (
                 <p
@@ -199,7 +261,7 @@ export default function Home() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => load(false)}
+                    onClick={() => load()}
                     className="mt-3 min-h-[44px] rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                   >
                     {t.cubaLagi}
@@ -281,9 +343,16 @@ export default function Home() {
                               ? ` · ${future ? t.appointment : t.temuLabel}: ${formatTarikh(r.extraction.temujanji.tarikh)}`
                               : ""}
                           </p>
-                          <span className="mt-3 inline-flex items-center gap-1 text-base font-semibold text-teal-800">
-                            {t.viewSchedule} <span aria-hidden>→</span>
-                          </span>
+                          <div className="mt-3 flex items-center justify-between gap-3">
+                            <span className="text-base font-semibold text-teal-800">
+                              {t.viewSchedule}
+                            </span>
+                            <ArrowRight
+                              className="h-8 w-8 shrink-0 text-teal-700"
+                              strokeWidth={2.5}
+                              aria-hidden
+                            />
+                          </div>
                         </Link>
                       </li>
                     );
