@@ -19,12 +19,12 @@ export function StepProgress({ current }: { current: 1 | 2 | 3 }) {
 
   return (
     <ol
-      className="mt-4 flex items-center gap-2"
+      className="mt-4 flex items-center justify-between gap-1"
       aria-label={
         lang === "bm" ? "Kemajuan imbasan ubat" : "Medicine scan progress"
       }
     >
-      {steps.map((s, i) => {
+      {steps.map((s) => {
         const state =
           s.n < current ? "done" : s.n === current ? "current" : "todo";
         return (
@@ -32,7 +32,7 @@ export function StepProgress({ current }: { current: 1 | 2 | 3 }) {
             key={s.n}
             aria-current={state === "current" ? "step" : undefined}
             aria-label={`${prefix} ${s.n} ${of} 3: ${s.label}`}
-            className="flex min-w-0 flex-1 items-center gap-2"
+            className="flex min-w-0 items-center gap-1.5"
           >
             <span
               aria-hidden
@@ -47,20 +47,12 @@ export function StepProgress({ current }: { current: 1 | 2 | 3 }) {
               {state === "done" ? "✓" : s.n}
             </span>
             <span
-              className={`truncate text-base font-semibold ${
+              className={`whitespace-nowrap text-lg font-semibold ${
                 state === "todo" ? "text-gray-500" : "text-teal-900"
               }`}
             >
               {s.label}
             </span>
-            {i < steps.length - 1 && (
-              <span
-                aria-hidden
-                className={`h-0.5 min-w-3 flex-1 rounded ${
-                  s.n < current ? "bg-teal-600" : "bg-teal-200"
-                }`}
-              />
-            )}
           </li>
         );
       })}

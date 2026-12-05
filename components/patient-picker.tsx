@@ -27,7 +27,7 @@ export function PatientPicker({
   onChange: (value: string) => void;
   options: string[];
   placeholder: string;
-  hint: string;
+  hint?: string;
   showListLabel: string;
   existingLabel: string;
   noMatchLabel: string;
@@ -134,7 +134,7 @@ export function PatientPicker({
               ? `${id}-option-${activeOption}`
               : undefined
           }
-          aria-describedby={hintId}
+          aria-describedby={hint ? hintId : undefined}
           className={`${inputCls} disabled:bg-gray-50 disabled:text-gray-600`}
           style={{ paddingRight: "3.25rem" }}
           placeholder={placeholder}
@@ -204,7 +204,7 @@ export function PatientPicker({
                       aria-selected={selected}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => selectOption(option)}
-                      className={`flex min-h-[44px] cursor-pointer items-center gap-2 px-4 py-2.5 text-left text-base hover:bg-teal-50 ${
+                      className={`flex min-h-[44px] cursor-pointer items-center gap-2 px-4 py-2 text-left text-base hover:bg-teal-50 ${
                         selected
                           ? "bg-teal-100 font-semibold text-teal-900"
                           : "text-gray-900"
@@ -235,9 +235,11 @@ export function PatientPicker({
           </div>
         )}
       </div>
-      <p id={hintId} className={hintCls}>
-        {hint}
-      </p>
+      {hint && (
+        <p id={hintId} className={hintCls}>
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

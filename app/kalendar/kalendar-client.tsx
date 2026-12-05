@@ -13,6 +13,7 @@ import { Calendar, CircleCheck, Flame, Pill, Star } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { formatTarikh } from "@/lib/format";
+import { CALENDAR_CONTEXT_KEY } from "@/lib/calendar-nav";
 import { cardCls, inputCls, labelCls } from "@/lib/ui";
 import { SLOT_ORDER } from "@/lib/whatsapp";
 import type { PengambilanListResponse, Rekod } from "@/shared/types";
@@ -51,6 +52,8 @@ export function KalendarClient({
   const [showTemujanji, setShowTemujanji] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const initialContextChecked = useRef(false);
+  const appliedInitialRekod = useRef<string | null>(null);
+  const appliedInitialTarikh = useRef<string | null>(null);
 
   // Keep the URL in step with the selected record/day without forcing a
   // server navigation (native history is supported by the App Router docs).
@@ -73,20 +76,62 @@ export function KalendarClient({
   // A new schedule -> Calendar navigation can reuse this preserved page.
   // Adopt the new incoming record context instead of keeping the old one.
   useEffect(() => {
-    if (!initialRekodId) return;
+    if (!initialRekodId || appliedInitialRekod.current === initialRekodId)
+      return;
+    appliedInitialRekod.current = initialRekodId;
     setRekodId(initialRekodId);
     setContextMissing(false);
     initialContextChecked.current = false;
   }, [initialRekodId]);
 
   // "View in calendar" passes the appointment date; open that month/day.
+  // Apply a genuinely new query only — Activity reveals must not reset the
+  // record/day the user selected later.
   useEffect(() => {
-    if (!initialTarikh || !/^\d{4}-\d{2}-\d{2}$/.test(initialTarikh)) return;
+    if (
+      !initialTarikh ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(initialTarikh) ||
+      appliedInitialTarikh.current === initialTarikh
+    )
+      return;
+    appliedInitialTarikh.current = initialTarikh;
     const d = new Date(initialTarikh + "T00:00:00");
     if (Number.isNaN(d.getTime())) return;
     setSelectedDay(initialTarikh);
     setCursor(new Date(d.getFullYear(), d.getMonth(), 1));
   }, [initialTarikh]);
+
+  // One-shot context from an explicit "View in calendar" / nav tap. The
+  // component is preserved by Activity, so the URL props alone cannot tell a
+  // reveal from a fresh navigation with the same values. The flags above only
+  // cover new prop values; this consumes the navigation identity once.
+  useEffect(() => {
+    let context: { rekodId?: unknown; tarikh?: unknown } | null = null;
+    try {
+      const raw = window.sessionStorage.getItem(CALENDAR_CONTEXT_KEY);
+      if (!raw) return;
+      window.sessionStorage.removeItem(CALENDAR_CONTEXT_KEY);
+      context = JSON.parse(raw) as { rekodId?: unknown; tarikh?: unknown };
+    } catch {
+      return;
+    }
+    if (typeof context?.rekodId === "string" && context.rekodId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRekodId(context.rekodId);
+      setContextMissing(false);
+      initialContextChecked.current = false;
+    }
+    if (
+      typeof context?.tarikh === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(context.tarikh)
+    ) {
+      const d = new Date(context.tarikh + "T00:00:00");
+      if (!Number.isNaN(d.getTime())) {
+        setSelectedDay(context.tarikh);
+        setCursor(new Date(d.getFullYear(), d.getMonth(), 1));
+      }
+    }
+  }, []);
 
   // "Sudah Makan ✓" — day → set of taken slot names + current streak.
   const [takenByDay, setTakenByDay] = useState<Record<string, Set<string>>>({});
@@ -373,16 +418,16 @@ export function KalendarClient({
             )}
 
             {/* Month header */}
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => changeMonth(-1)}
-                className="min-h-[44px] rounded-lg border-2 border-teal-800/60 bg-white px-4 py-2 text-lg font-bold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="flex h-12 w-12 items-center justify-center rounded-lg text-2xl font-bold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 aria-label={t.prevMonth}
               >
                 ‹
               </button>
-              <div className="text-center">
+              <div className="w-40 text-center">
                 <h2
                   aria-live="polite"
                   className="text-lg font-bold text-teal-900"
@@ -399,7 +444,7 @@ export function KalendarClient({
               <button
                 type="button"
                 onClick={() => changeMonth(1)}
-                className="min-h-[44px] rounded-lg border-2 border-teal-800/60 bg-white px-4 py-2 text-lg font-bold text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="flex h-12 w-12 items-center justify-center rounded-lg text-2xl font-bold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 aria-label={t.nextMonth}
               >
                 ›
@@ -490,7 +535,7 @@ export function KalendarClient({
               {temujanji ? t.suntingTemujanji : t.tambahTemujanji}
             </button>
             {temujanji?.tarikh && (
-              <p className="tabular-nums mt-2 text-base font-medium text-amber-900">
+              <p className="tabular-nums mt-2 text-lg font-medium leading-relaxed text-amber-900">
                 {[
                   formatTarikh(temujanji.tarikh),
                   temujanji.masa,

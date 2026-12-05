@@ -63,7 +63,7 @@ export function LangToggle() {
       type="button"
       onClick={() => setLang(target)}
       aria-label={lang === "bm" ? t.tukarKeEn : t.tukarKeBm}
-      className="rounded-full border border-teal-300 bg-white px-4 py-2.5 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-teal-300 bg-white px-4 py-2 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
     >
       <span lang={target === "bm" ? "ms" : "en"}>{target.toUpperCase()}</span>
     </button>

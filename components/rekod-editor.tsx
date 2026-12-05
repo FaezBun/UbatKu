@@ -168,12 +168,13 @@ export function RekodEditor({
       {extraction.items.map((item, i) => {
         const key = itemKey(item);
         const review = status.perItem[i];
-        const origin =
-          aiIds && manualIds.has(item.id)
+        const origin = aiIds
+          ? manualIds.has(item.id)
             ? "manual"
-            : aiIds && aiIds.has(item.id)
+            : aiIds.has(item.id)
               ? "ai"
-              : "unknown";
+              : "manual"
+          : "unknown";
         const showLowConfidence =
           item.confidence === "low" && origin !== "manual";
         const namaMissing = review.missing.includes("nama");

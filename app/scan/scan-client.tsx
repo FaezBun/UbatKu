@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 import { Camera, ImagePlus, Pencil, X, ZoomIn } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DocumentsIllustration } from "@/components/documents-illustration";
 import { IndeterminateProgress } from "@/components/indeterminate-progress";
 import { PatientPicker } from "@/components/patient-picker";
@@ -68,6 +69,23 @@ function looksLikeExtraction(v: unknown): v is ExtractionResult {
   });
 }
 
+function looksLikeJadual(v: unknown): v is Jadual {
+  if (typeof v !== "object" || v === null) return false;
+  const j = v as {
+    jadualHarian?: unknown;
+    teranganUbat?: unknown;
+    ringkasan?: unknown;
+    disclaimer?: unknown;
+  };
+  return (
+    Array.isArray(j.jadualHarian) &&
+    typeof j.ringkasan === "string" &&
+    typeof j.disclaimer === "string" &&
+    typeof j.teranganUbat === "object" &&
+    j.teranganUbat !== null
+  );
+}
+
 export function ScanClient({
   userName,
   userId,
@@ -93,11 +111,13 @@ export function ScanClient({
   const inFlightRef = useRef(false);
   const saveRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
+  const sampleRef = useRef(false);
 
   const [nama, setNama] = useState("");
   const [pesakitNames, setPesakitNames] = useState<string[]>([]);
   const [image, setImage] = useState<ImageData | null>(null);
   const [preparing, setPreparing] = useState(false);
+  const [sampleBusy, setSampleBusy] = useState(false);
   const [stage, setStage] = useState<
     "pick" | "reading" | "review" | "analyzing" | "creating" | "saving"
   >(initialManual ? "review" : "pick");
@@ -131,6 +151,7 @@ export function ScanClient({
     "analyze" | "create" | "save" | null
   >(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmRemovePhoto, setConfirmRemovePhoto] = useState(false);
 
   // Session-only, per-account draft key: another account in the same browser
   // never sees this user's draft, and closing the tab clears it.
@@ -179,12 +200,30 @@ export function ScanClient({
           extraction?: unknown;
           createdId?: unknown;
           createdNama?: unknown;
+          aiIds?: unknown;
+          analysis?: unknown;
+          analysisKey?: unknown;
         };
         if (draft.nama) setNama(draft.nama);
         if (draft.stage === "review" && looksLikeExtraction(draft.extraction)) {
           setExtraction(draft.extraction);
           setStage("review");
           setRestored(true);
+          if (
+            Array.isArray(draft.aiIds) &&
+            draft.aiIds.every((v) => typeof v === "string")
+          ) {
+            setAiIds(new Set(draft.aiIds));
+          }
+          if (
+            typeof draft.analysisKey === "string" &&
+            looksLikeJadual(draft.analysis)
+          ) {
+            setAnalysis(
+              draft.analysis as Jadual & { extraction?: ExtractionResult },
+            );
+            setAnalysisKey(draft.analysisKey);
+          }
           // A known created record id survives reload/route eviction, so a
           // retry can PATCH that row instead of creating a duplicate. If the
           // create response was lost, no id exists — backend idempotency is
@@ -235,6 +274,9 @@ export function ScanClient({
             extraction,
             createdId,
             createdNama,
+            aiIds: aiIds ? [...aiIds] : null,
+            analysis,
+            analysisKey,
           }),
         );
       } else if (stage === "pick" && nama) {
@@ -248,7 +290,18 @@ export function ScanClient({
     } catch {
       // storage full/unavailable — drafts are best-effort
     }
-  }, [hydrated, stage, nama, extraction, draftKey, createdId, createdNama]);
+  }, [
+    hydrated,
+    stage,
+    nama,
+    extraction,
+    draftKey,
+    createdId,
+    createdNama,
+    aiIds,
+    analysis,
+    analysisKey,
+  ]);
 
   const clearPipeline = () => {
     setAnalysis(null);
@@ -294,8 +347,11 @@ export function ScanClient({
     resetInMemory();
     // Let the fresh picker commit before Next snapshots this route in
     // Activity; pushing in the same tick can preserve the old saving state
-    // and revive a disabled form on browser Back.
-    window.setTimeout(() => router.push(`/jadual/${id}`), 0);
+    // and revive a disabled form on browser Back. A soft navigation away
+    // during the save must not redirect the user later.
+    window.setTimeout(() => {
+      if (window.location.pathname === "/scan") router.push(`/jadual/${id}`);
+    }, 0);
   };
 
   const requestReset = () => setConfirmReset(true);
@@ -539,6 +595,12 @@ export function ScanClient({
         }),
       });
       if (!saved.ok) {
+        // The record was deleted elsewhere: clear the stale id so the next
+        // retry creates a fresh record instead of PATCHing a 404 forever.
+        if (saved.status === 404) {
+          setCreatedId(null);
+          setCreatedNama(null);
+        }
         const body = await saved.json().catch(() => null);
         throw new Error(
           body?.error?.code ? `api:${body.error.code}` : "save-failed",
@@ -593,6 +655,32 @@ export function ScanClient({
     setNamaPrefilled(false);
   }, []);
 
+  // F1: load the bundled synthetic label through the same pickFile path as a
+  // real photo. No API call here — extraction still needs the explicit
+  // "Baca label / kad" tap, so the sample never spends ILMU credit on load.
+  const loadSample = async () => {
+    if (stage === "reading" || preparing || sampleRef.current) return;
+    sampleRef.current = true;
+    setError(null);
+    setPreparing(true);
+    setSampleBusy(true);
+    try {
+      const res = await fetch("/samples/contoh-label.png");
+      if (!res.ok) throw new Error("sample");
+      const blob = await res.blob();
+      const file = new File([blob], "contoh-label.png", {
+        type: blob.type || "image/png",
+      });
+      await pickFile(file);
+    } catch {
+      setError(t.contohGagal);
+    } finally {
+      sampleRef.current = false;
+      setSampleBusy(false);
+      setPreparing(false);
+    }
+  };
+
   // A client-side navigation to ?manual=1 can reuse this preserved page.
   // Open manual entry only on a false→true transition; Activity reveals keep
   // the existing state, and an unfinished draft is restored rather than
@@ -609,6 +697,9 @@ export function ScanClient({
             extraction?: unknown;
             createdId?: unknown;
             createdNama?: unknown;
+            aiIds?: unknown;
+            analysis?: unknown;
+            analysisKey?: unknown;
           };
           if (
             draft.stage === "review" &&
@@ -618,6 +709,21 @@ export function ScanClient({
             setExtraction(draft.extraction);
             setStage("review");
             setRestored(true);
+            if (
+              Array.isArray(draft.aiIds) &&
+              draft.aiIds.every((v) => typeof v === "string")
+            ) {
+              setAiIds(new Set(draft.aiIds));
+            }
+            if (
+              typeof draft.analysisKey === "string" &&
+              looksLikeJadual(draft.analysis)
+            ) {
+              setAnalysis(
+                draft.analysis as Jadual & { extraction?: ExtractionResult },
+              );
+              setAnalysisKey(draft.analysisKey);
+            }
             if (typeof draft.createdId === "string") {
               setCreatedId(draft.createdId);
             }
@@ -653,7 +759,6 @@ export function ScanClient({
         onChange={onNamaChange}
         options={pesakitNames}
         placeholder={t.namaPlaceholder}
-        hint={t.pesakitAda}
         showListLabel={t.tunjukSenaraiPesakit}
         existingLabel={t.pesakitSediaAda}
         noMatchLabel={t.tiadaPesakitSepadan}
@@ -763,7 +868,7 @@ export function ScanClient({
               <button
                 type="button"
                 onClick={requestReset}
-                className="min-h-[44px] px-2 text-sm font-semibold text-teal-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="min-h-[44px] rounded-lg border-2 border-red-800 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
               >
                 {t.buangDraf}
               </button>
@@ -774,17 +879,17 @@ export function ScanClient({
             <div
               role="group"
               aria-label={t.startOverConfirm}
-              className="mt-4 rounded-xl border-2 border-amber-700 bg-amber-50 p-4"
+              className="mt-4 rounded-xl border-2 border-red-400 bg-red-50 p-4"
             >
-              <p className="text-base font-semibold text-amber-900">
+              <p className="text-base font-semibold text-red-900">
                 {t.startOverConfirm}
               </p>
-              <p className="mt-1 text-base text-amber-900">{t.startOverBody}</p>
+              <p className="mt-1 text-base text-red-900">{t.startOverBody}</p>
               <div className="mt-3 flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={resetDraft}
-                  className="min-h-[44px] rounded-xl border-2 border-amber-800 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+                  className="min-h-[44px] rounded-xl border-2 border-red-900 bg-red-700 px-5 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(153,27,27,0.35)] transition-transform hover:bg-red-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
                 >
                   {t.startOverYes}
                 </button>
@@ -823,7 +928,7 @@ export function ScanClient({
               <div className="relative rounded-2xl border-2 border-teal-900/80 bg-white p-3 shadow-[4px_4px_0_0_rgba(19,78,74,0.12)]">
                 <button
                   type="button"
-                  onClick={removePhoto}
+                  onClick={() => setConfirmRemovePhoto(true)}
                   disabled={stage === "reading" || preparing}
                   aria-label={t.buangFoto}
                   title={t.buangFoto}
@@ -880,31 +985,33 @@ export function ScanClient({
                 {t.pilihFotoLain}
               </button>
             ) : (
-              <button
-                id="scan-photo-picker"
-                ref={pickerRef}
-                type="button"
-                disabled={stage === "reading" || preparing}
-                aria-describedby="scan-pick-hint"
-                onClick={() => galleryRef.current?.click()}
-                style={{
-                  backgroundImage:
-                    "radial-gradient(circle, #134e4a 2px, transparent 2.2px)",
-                  backgroundSize: "12px 12px",
-                  backgroundPosition: "-4px -4px",
-                }}
-                className="group mx-auto flex aspect-square w-4/5 max-w-[360px] rounded-2xl p-1 shadow-[4px_4px_0_0_rgba(19,78,74,0.25)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-              >
-                <span className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-white px-6 py-8 transition-colors group-hover:bg-teal-50">
-                  <DocumentsIllustration className="h-16 w-16" />
-                  <span className="text-lg font-semibold leading-snug text-teal-900">
-                    {t.pilihFotoTemujanji}
+              <div className="py-2">
+                <button
+                  id="scan-photo-picker"
+                  ref={pickerRef}
+                  type="button"
+                  disabled={stage === "reading" || preparing}
+                  aria-describedby="scan-pick-hint"
+                  onClick={() => galleryRef.current?.click()}
+                  style={{
+                    backgroundImage:
+                      "radial-gradient(circle, #134e4a 2px, transparent 2.2px)",
+                    backgroundSize: "12px 12px",
+                    backgroundPosition: "-4px -4px",
+                  }}
+                  className="group mx-auto flex aspect-square w-4/5 max-w-[360px] rounded-2xl p-1 shadow-[4px_4px_0_0_rgba(19,78,74,0.25)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                >
+                  <span className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-white px-6 py-8 transition-colors group-hover:bg-teal-50">
+                    <DocumentsIllustration className="h-16 w-16" />
+                    <span className="text-lg font-semibold leading-snug text-teal-900">
+                      {t.pilihFotoTemujanji}
+                    </span>
+                    <span className="text-base text-gray-600">
+                      {t.pilihFotoHint}
+                    </span>
                   </span>
-                  <span className="text-base text-gray-600">
-                    {t.pilihFotoHint}
-                  </span>
-                </span>
-              </button>
+                </button>
+              </div>
             )}
             <input
               ref={galleryRef}
@@ -968,7 +1075,14 @@ export function ScanClient({
                 />{" "}
                 {t.isiManual}
               </button>
-              <p className="mt-2 text-sm text-gray-500">{t.manualHint}</p>
+              <button
+                type="button"
+                onClick={loadSample}
+                disabled={stage === "reading" || preparing || sampleBusy}
+                className="mt-2 inline-flex min-h-[44px] items-center justify-center px-2 text-lg font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                {sampleBusy ? t.menyediakanGambar : t.cubaContoh}
+              </button>
             </div>
           </div>
         ) : (
@@ -1066,7 +1180,7 @@ export function ScanClient({
                   type="button"
                   onClick={requestReset}
                   disabled={busy}
-                  className="min-h-[44px] w-full text-sm font-medium text-gray-500 underline disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  className="min-h-[44px] w-full rounded-xl border-2 border-red-800 bg-white px-5 py-3 text-base font-semibold text-red-800 hover:bg-red-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
                 >
                   {t.buangDraf}
                 </button>
@@ -1081,6 +1195,19 @@ export function ScanClient({
         alt={t.altPreview}
         open={viewerOpen && !!image}
         onClose={() => setViewerOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmRemovePhoto}
+        title={t.buangFoto}
+        body={t.buangFotoBody}
+        confirmLabel={t.yaBuang}
+        cancelLabel={t.kekal}
+        onConfirm={() => {
+          setConfirmRemovePhoto(false);
+          removePhoto();
+        }}
+        onCancel={() => setConfirmRemovePhoto(false)}
       />
     </div>
   );

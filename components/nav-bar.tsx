@@ -2,19 +2,19 @@
 
 // UbatKu — bottom navigation (Utama / Imbas / Kalendar).
 // Rendered ONCE from the root layout so it never unmounts during route
-// changes — that persistence is what lets the Motion layoutId pill SLIDE
-// between tabs instead of jumping (a per-page NavBar remounts and loses
-// the animation). Soft-UI surface + teal active capsule are a nav-only visual
-// treatment; page content keeps the teal/amber identity. Hidden on the auth
-// pages. Elderly-friendly: 64px targets, 24px icons at 2.5 stroke,
+// changes. The active capsule is a static, per-tab background: no shared
+// layout animation, so the three tabs never slide or resize between pages.
+// Soft-UI surface + teal active capsule are a nav-only visual treatment;
+// page content keeps the teal/amber identity. Hidden on the auth pages.
+// Elderly-friendly: 64px targets, 24px icons at 2.5 stroke,
 // aria-current="page", MotionConfig reducedMotion="user" (app layout)
-// disables the slide for reduced motion.
+// disables any remaining Motion animation for reduced motion.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { motion } from "motion/react";
 import { Calendar, Camera, House } from "lucide-react";
 import { useLang } from "./lang-provider";
+import { setCalendarContext } from "@/lib/calendar-nav";
 
 const HIDDEN_ROUTES = ["/login", "/signup"];
 
@@ -55,7 +55,7 @@ export function NavBar() {
       aria-label={lang === "bm" ? "Navigasi utama" : "Main navigation"}
     >
       {items.map((item) => {
-        const active = pathname === item.href;
+        const active = pathname === item.href.split("?")[0];
         const Icon = item.icon;
         return (
           <Link
@@ -64,21 +64,25 @@ export function NavBar() {
             onClick={(event) => {
               // Clicking the tab you are already on must not reset local
               // state (e.g. Calendar's selected patient/day query).
-              if (active) event.preventDefault();
+              if (active) {
+                event.preventDefault();
+                return;
+              }
+              if (item.href.startsWith("/kalendar")) {
+                const params = new URLSearchParams(
+                  item.href.split("?")[1] ?? "",
+                );
+                const rekod = params.get("rekod");
+                if (rekod) setCalendarContext({ rekodId: rekod });
+              }
             }}
             aria-current={active ? "page" : undefined}
             className="relative flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl pb-2 pt-2 transition-colors duration-200 hover:bg-white/50 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-teal-900"
           >
             {active && (
-              <motion.span
-                layoutId="nav-active-pill"
-                transition={{
-                  type: "tween",
-                  duration: 0.26,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="absolute inset-1 rounded-2xl bg-teal-100 shadow-[4px_4px_12px_rgba(19,78,74,0.12),-4px_-4px_12px_rgba(255,255,255,0.8)] ring-1 ring-white/60"
+              <span
                 aria-hidden
+                className="absolute inset-1 rounded-2xl bg-teal-100 shadow-[4px_4px_12px_rgba(19,78,74,0.12),-4px_-4px_12px_rgba(255,255,255,0.8)] ring-1 ring-white/60"
               />
             )}
             <Icon

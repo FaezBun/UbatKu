@@ -17,6 +17,7 @@ import {
   Check,
   CircleCheck,
   Glasses,
+  ListChecks,
   MessageCircle,
   Pill,
   Pencil,
@@ -27,9 +28,11 @@ import {
   Volume2,
 } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { WhatsAppPreview } from "@/components/whatsapp-preview";
 import { formatTarikh } from "@/lib/format";
+import { setCalendarContext } from "@/lib/calendar-nav";
 import { cardCls } from "@/lib/ui";
 import {
   SLOT_ORDER,
@@ -76,6 +79,7 @@ export function JadualClient({
 
   // "Sudah Makan ✓" — check-offs for today + current streak.
   const [takenToday, setTakenToday] = useState<Record<string, Pengambilan>>({});
+  const [confirmUntick, setConfirmUntick] = useState<string | null>(null);
   const [streak, setStreak] = useState(0);
   const [ttsBusy, setTtsBusy] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -106,8 +110,7 @@ export function JadualClient({
     loadPengambilan();
   }, [loadPengambilan]);
 
-  const toggleSudahMakan = async (slotName: string) => {
-    if (takenToday[slotName] && !window.confirm(t.buangTanda)) return;
+  const applyToggle = async (slotName: string) => {
     try {
       const r = await fetch(`/api/rekod/${id}/pengambilan`, {
         method: "POST",
@@ -126,6 +129,14 @@ export function JadualClient({
     } catch {
       setActionError(t.failed);
     }
+  };
+
+  const toggleSudahMakan = (slotName: string) => {
+    if (takenToday[slotName]) {
+      setConfirmUntick(slotName);
+      return;
+    }
+    void applyToggle(slotName);
   };
 
   // "Baca Untuk Saya" — schedule read aloud via ILMU TTS.
@@ -352,6 +363,12 @@ export function JadualClient({
           </p>
           <Link
             href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
+            onClick={() =>
+              setCalendarContext({
+                rekodId: id,
+                tarikh: temujanji.tarikh,
+              })
+            }
             className="mt-3 inline-flex min-h-[44px] items-center rounded-lg border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 print:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
             {t.viewInCalendar}
@@ -458,6 +475,12 @@ export function JadualClient({
             </span>
             <Link
               href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
+              onClick={() =>
+                setCalendarContext({
+                  rekodId: id,
+                  tarikh: temujanji.tarikh,
+                })
+              }
               className="inline-flex min-h-[44px] items-center font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
             >
               {t.viewInCalendar}
@@ -467,7 +490,7 @@ export function JadualClient({
 
         {/* WCAG G178 in-page text control: prominent, labelled, ≥44px,
             state exposed via aria-pressed (never colour alone). */}
-        <div className="mt-4 print:hidden">
+        <div className="mt-4 flex flex-col items-start gap-3 print:hidden">
           <button
             type="button"
             onClick={toggleBig}
@@ -481,6 +504,13 @@ export function JadualClient({
             <Glasses className="h-6 w-6" strokeWidth={2.5} aria-hidden />{" "}
             {t.paparanBesar}
           </button>
+          <Link
+            href={`/jadual/${id}/semak`}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          >
+            <ListChecks className="h-5 w-5" strokeWidth={2.5} aria-hidden />{" "}
+            {t.semakLink}
+          </Link>
         </div>
 
         {actionError && (
@@ -595,13 +625,13 @@ export function JadualClient({
                           </div>
                         )}
                         {terangan?.amaran && (
-                          <div className="mt-1 flex items-start gap-2 rounded-lg border-2 border-amber-500 bg-amber-50 p-2">
+                          <div className="mt-1 flex flex-row-reverse items-center gap-2 rounded-lg border-2 border-amber-500 bg-amber-50 p-2">
                             <TriangleAlert
-                              className="mt-1 h-5 w-5 shrink-0 text-amber-600"
+                              className="h-5 w-5 shrink-0 text-amber-600"
                               strokeWidth={2.5}
                               aria-hidden
                             />
-                            <div>
+                            <div className="text-left">
                               <p className="text-sm font-semibold text-amber-800">
                                 {t.amaran}
                               </p>
@@ -634,7 +664,7 @@ export function JadualClient({
                         aria-pressed={Boolean(taken)}
                         className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border-2 px-6 py-3 text-lg font-bold shadow-[3px_3px_0_0_rgba(21,128,61,0.35)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900 ${
                           taken
-                            ? "border-green-900 bg-green-600 text-white"
+                            ? "border-green-900 bg-green-700 text-white"
                             : "border-green-800 bg-white text-green-900 hover:bg-green-50"
                         }`}
                       >
@@ -810,6 +840,20 @@ export function JadualClient({
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={confirmUntick !== null}
+        title={t.buangTanda}
+        body={t.buangTandaBody}
+        confirmLabel={t.yaBuang}
+        cancelLabel={t.kekal}
+        onConfirm={() => {
+          const slot = confirmUntick;
+          setConfirmUntick(null);
+          if (slot) void applyToggle(slot);
+        }}
+        onCancel={() => setConfirmUntick(null)}
+      />
     </div>
   );
 }

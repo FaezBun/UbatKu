@@ -49,7 +49,7 @@ export function PhotoViewer({
           type="button"
           autoFocus
           onClick={onClose}
-          className="inline-flex items-center gap-2 rounded-xl border-2 border-teal-800 bg-white px-4 py-2.5 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
           <X className="h-5 w-5" strokeWidth={2.5} aria-hidden />{" "}
           {t.closeViewer}
