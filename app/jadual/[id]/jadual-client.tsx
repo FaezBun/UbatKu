@@ -18,7 +18,9 @@ import {
   Calendar,
   Check,
   CircleCheck,
+  Download,
   Glasses,
+  Info,
   MessageCircle,
   Pill,
   Pencil,
@@ -119,6 +121,11 @@ export function JadualClient({
   const todayRef = useRef(today);
   const checkInStateRef = useRef(checkInState);
   const [ttsBusy, setTtsBusy] = useState(false);
+  const [icsBusy, setIcsBusy] = useState(false);
+  // Per-medicine "Maklumat ubat" disclosure (fungsi/tips/amaran). Collapsed by
+  // default to keep long schedules short; content stays in the DOM and is
+  // force-shown for print via `print:block`.
+  const [openInfo, setOpenInfo] = useState<Record<string, boolean>>({});
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -360,6 +367,40 @@ export function JadualClient({
     }
   };
 
+  // FR-08: schedule + appointment → downloadable .ics calendar file. The
+  // in-app calendar is a viewing aid; this is the portable export.
+  const exportIcs = async () => {
+    if (!rekod || icsBusy) return;
+    setIcsBusy(true);
+    setActionError(null);
+    try {
+      const r = await fetch("/api/export/ics", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jadual: rekod.jadual,
+          temujanji: rekod.extraction.temujanji,
+          tarikhMula: localDateIso(),
+          lang: rekod.lang,
+        }),
+      });
+      if (!r.ok) throw new Error();
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "ubatku-jadual.ics";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setActionError(t.eksportIcsGagal);
+    } finally {
+      setIcsBusy(false);
+    }
+  };
+
   // Page-scoped large-text view: restore the persisted preference after
   // mount (avoids hydration mismatch) and REMOVE the class on unmount so
   // SPA navigation to other pages never leaks the 125% root size there.
@@ -581,18 +622,31 @@ export function JadualClient({
           <p className="mt-2 text-base font-medium text-teal-900">
             {t.appointmentOnlyNote}
           </p>
-          <Link
-            href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
-            onClick={() =>
-              setCalendarContext({
-                rekodId: id,
-                tarikh: temujanji.tarikh,
-              })
-            }
-            className="mt-3 inline-flex min-h-[44px] items-center rounded-lg border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 print:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-          >
-            {t.viewInCalendar}
-          </Link>
+          <div className="mt-3 flex flex-wrap items-center gap-3 print:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setTemuStatus(null);
+                setShowTemujanji(true);
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border-2 border-amber-700 bg-amber-100 px-3 py-1.5 font-semibold text-amber-950 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+            >
+              <Pencil className="h-5 w-5" strokeWidth={2.5} aria-hidden />{" "}
+              {t.suntingTemujanji}
+            </button>
+            <Link
+              href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
+              onClick={() =>
+                setCalendarContext({
+                  rekodId: id,
+                  tarikh: temujanji.tarikh,
+                })
+              }
+              className="inline-flex min-h-[44px] items-center rounded-lg border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 print:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            >
+              {t.viewInCalendar}
+            </Link>
+          </div>
         </>
       )}
     </section>
@@ -668,6 +722,17 @@ export function JadualClient({
             <span className="rounded-full border-2 border-amber-600 bg-amber-100 px-2 py-0.5 text-sm font-bold text-amber-900">
               {appointmentPast ? t.temuSudahLepas : t.temuAkanDatang}
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                setTemuStatus(null);
+                setShowTemujanji(true);
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border-2 border-amber-700 bg-amber-100 px-3 py-1.5 font-semibold text-amber-950 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+            >
+              <Pencil className="h-5 w-5" strokeWidth={2.5} aria-hidden />{" "}
+              {t.suntingTemujanji}
+            </button>
             <Link
               href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
               onClick={() =>
@@ -956,41 +1021,73 @@ export function JadualClient({
                               {recordedInstruction}
                             </p>
                           )}
-                          {terangan?.fungsiMudah && (
+                          {(terangan?.fungsiMudah ||
+                            terangan?.tips ||
+                            terangan?.amaran) && (
                             <div className="mt-1">
-                              <p className="text-sm font-semibold text-teal-800">
-                                {t.fungsi}
-                              </p>
-                              <p className="text-base leading-relaxed text-gray-700">
-                                {terangan.fungsiMudah}
-                              </p>
-                            </div>
-                          )}
-                          {terangan?.tips && (
-                            <div className="mt-1">
-                              <p className="text-sm font-semibold text-teal-800">
-                                {t.tips}
-                              </p>
-                              <p className="text-base leading-relaxed text-gray-700">
-                                {terangan.tips}
-                              </p>
-                            </div>
-                          )}
-                          {terangan?.amaran && (
-                            <div className="mt-1 flex items-center justify-between gap-3 rounded-lg border-2 border-amber-500 bg-amber-50 p-2">
-                              <div className="min-w-0 flex-1 text-left">
-                                <p className="text-sm font-semibold text-amber-800">
-                                  {t.amaran}
-                                </p>
-                                <p className="text-base leading-relaxed text-amber-900">
-                                  {terangan.amaran}
-                                </p>
+                              <button
+                                type="button"
+                                aria-expanded={openInfo[u.id] ?? false}
+                                onClick={() =>
+                                  setOpenInfo((prev) => ({
+                                    ...prev,
+                                    [u.id]: !prev[u.id],
+                                  }))
+                                }
+                                className="ubat-info-toggle inline-flex min-h-[44px] items-center gap-1 rounded-lg border-2 border-teal-800/40 bg-white px-3 py-1 text-sm font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 print:hidden"
+                              >
+                                <Info
+                                  className="h-4 w-4"
+                                  strokeWidth={2.5}
+                                  aria-hidden
+                                />{" "}
+                                {openInfo[u.id] ? t.tutup : t.ubatInfo}
+                              </button>
+                              <div
+                                className={
+                                  openInfo[u.id]
+                                    ? "ubat-info-panel mt-1"
+                                    : "ubat-info-panel mt-1 hidden"
+                                }
+                              >
+                                {terangan?.fungsiMudah && (
+                                  <div className="mt-1">
+                                    <p className="text-sm font-semibold text-teal-800">
+                                      {t.fungsi}
+                                    </p>
+                                    <p className="text-base leading-relaxed text-gray-700">
+                                      {terangan.fungsiMudah}
+                                    </p>
+                                  </div>
+                                )}
+                                {terangan?.tips && (
+                                  <div className="mt-1">
+                                    <p className="text-sm font-semibold text-teal-800">
+                                      {t.tips}
+                                    </p>
+                                    <p className="text-base leading-relaxed text-gray-700">
+                                      {terangan.tips}
+                                    </p>
+                                  </div>
+                                )}
+                                {terangan?.amaran && (
+                                  <div className="mt-1 flex items-center justify-between gap-3 rounded-lg border-2 border-amber-500 bg-amber-50 p-2">
+                                    <div className="min-w-0 flex-1 text-left">
+                                      <p className="text-sm font-semibold text-amber-800">
+                                        {t.amaran}
+                                      </p>
+                                      <p className="text-base leading-relaxed text-amber-900">
+                                        {terangan.amaran}
+                                      </p>
+                                    </div>
+                                    <TriangleAlert
+                                      className="h-7 w-7 shrink-0 text-amber-600"
+                                      strokeWidth={2.5}
+                                      aria-hidden
+                                    />
+                                  </div>
+                                )}
                               </div>
-                              <TriangleAlert
-                                className="h-7 w-7 shrink-0 text-amber-600"
-                                strokeWidth={2.5}
-                                aria-hidden
-                              />
                             </div>
                           )}
                         </li>
@@ -1050,19 +1147,34 @@ export function JadualClient({
           </Link>
           <button
             type="button"
-            onClick={() => {
-              setTemuStatus(null);
-              setShowTemujanji(true);
-            }}
-            className="rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+            onClick={() => void exportIcs()}
+            disabled={icsBusy || !rekod}
+            className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
-            <Calendar
+            <Download
               className="mr-1 inline h-5 w-5"
               strokeWidth={2.5}
               aria-hidden
             />{" "}
-            {temujanji ? t.suntingTemujanji : t.tambahTemujanji}
+            {icsBusy ? t.eksportIcsSedia : t.exportIcs}
           </button>
+          {!temujanji?.tarikh && (
+            <button
+              type="button"
+              onClick={() => {
+                setTemuStatus(null);
+                setShowTemujanji(true);
+              }}
+              className="rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+            >
+              <Calendar
+                className="mr-1 inline h-5 w-5"
+                strokeWidth={2.5}
+                aria-hidden
+              />{" "}
+              {t.tambahTemujanji}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setWaOpen(true)}

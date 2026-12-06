@@ -12,6 +12,24 @@ const toggleSchema = z.object({
 
 type Params = { params: Promise<{ id: string }> };
 
+// The product targets Malaysia. Containers run UTC, so "today" must be
+// computed in Asia/Kuala_Lumpur or a MYT user between 00:00–08:00 is told
+// "Tarikh belum tiba lagi" for their own today's date (M1).
+const MYT_DATE = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Kuala_Lumpur",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function todayInMalaysia(): string {
+  return MYT_DATE.format(new Date());
+}
+
+function malaysiaDateDaysAgo(days: number): string {
+  return MYT_DATE.format(new Date(Date.now() - days * 86_400_000));
+}
+
 /**
  * Streak = consecutive days (ending today, or yesterday when today is not yet
  * complete) on which EVERY slot in the schedule was checked off.
@@ -73,19 +91,20 @@ export async function GET(request: NextRequest, { params }: Params) {
     });
 
     // Streak needs the full history (bounded: last 90 days is plenty).
-    const ninetyDays = new Date();
-    ninetyDays.setDate(ninetyDays.getDate() - 90);
-    const cutoff = `${ninetyDays.getFullYear()}-${String(ninetyDays.getMonth() + 1).padStart(2, "0")}-${String(ninetyDays.getDate()).padStart(2, "0")}`;
+    const cutoff = malaysiaDateDaysAgo(90);
     const allRows = await db.pengambilan.findMany({
       where: { rekodId: id, tarikh: { gte: cutoff } },
       select: { slot: true, tarikh: true },
     });
 
     const slotNames = (
-      await db.slotMasa.findMany({ where: { rekodId: id }, select: { slot: true } })
+      await db.slotMasa.findMany({
+        where: { rekodId: id },
+        select: { slot: true },
+      })
     ).map((s) => s.slot);
 
-    const today = new Date().toISOString().slice(0, 10); // server date; client also sends its own
+    const today = todayInMalaysia(); // MYT date, not the container's UTC date
     const body: PengambilanListResponse = {
       pengambilan: rows.map((r) => ({
         id: r.id,
@@ -94,7 +113,12 @@ export async function GET(request: NextRequest, { params }: Params) {
         diambilPada: r.diambilPada.toISOString(),
       })),
       streak: computeStreak(
-        allRows.map((r) => ({ id: "", slot: r.slot, tarikh: r.tarikh, diambilPada: "" })),
+        allRows.map((r) => ({
+          id: "",
+          slot: r.slot,
+          tarikh: r.tarikh,
+          diambilPada: "",
+        })),
         slotNames,
         today,
       ),
@@ -121,9 +145,8 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
     const { slot, tarikh } = parsed.data;
 
-    // Future-dated check-offs make no sense; block them.
-    const today = new Date();
-    const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    // Future-dated check-offs make no sense; block them (MYT today).
+    const todayIso = todayInMalaysia();
     if (tarikh > todayIso) {
       return apiError(400, "BAD_REQUEST", "Tarikh belum tiba lagi.");
     }

@@ -155,6 +155,10 @@ export async function saveRekodContent(
   if (data.extraction) {
     await db.ubatItem.createMany({
       data: data.extraction.items.map((u) => ({
+        // Preserve the extraction id: SlotMasa.ubatIds references these ids,
+        // and silently re-keying rows here breaks every slot ↔ medicine link
+        // (the "0 jenis ubat" schedule bug).
+        ...(u.id ? { id: u.id } : {}),
         rekodId: id,
         namaLabel: u.namaLabel,
         warnaBentuk: u.warnaBentuk ?? null,

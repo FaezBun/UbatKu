@@ -172,6 +172,15 @@ html.paparan-mak-ayah {
     orphans: 2;
     widows: 2;
   }
+  /* Per-medicine info is collapsed on screen (C1/scroll work); the printed
+     schedule must still carry the explanations, so force the panel visible
+     and hide its toggle. */
+  .ubat-info-panel {
+    display: block !important;
+  }
+  .ubat-info-toggle {
+    display: none !important;
+  }
 }
 
 /* FE-08 (WCAG 2.4.11): keep keyboard focus near the bottom of the page

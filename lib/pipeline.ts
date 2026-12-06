@@ -221,6 +221,63 @@ function normalize(
   return { items, temujanji, amaranKabur: parsed.amaranKabur, perluSemak };
 }
 
+// Canonical slot labels for deterministic fallback placement when the model
+// omits a slot's `ubat` membership (the schema defaults it to []).
+const SLOT_LABEL_BY_MASA: Record<string, string> = {
+  pagi: "Pagi",
+  "tengah hari": "Tengah hari",
+  tengahari: "Tengah hari",
+  petang: "Petang",
+  malam: "Malam",
+};
+
+/**
+ * C1 invariant: every confirmed medicine must appear in at least one slot.
+ * When a model response is schema-valid but omits slot medicines, rebuild the
+ * missing membership deterministically from the extraction's masaCadangan so
+ * the saved schedule never renders "0 jenis ubat" for a confirmed medicine.
+ */
+function mergeMissingMedicines(
+  slots: Jadual["jadualHarian"],
+  missing: ExtractionResult["items"],
+): Jadual["jadualHarian"] {
+  const result = slots.map((s) => ({ ...s, ubat: [...s.ubat] }));
+  const findSlot = (label: string) =>
+    result.find((s) => s.slot.trim().toLowerCase() === label.toLowerCase());
+  for (const item of missing) {
+    const wantedLabels = [
+      ...new Set(
+        item.masaCadangan
+          .map((m) => SLOT_LABEL_BY_MASA[m.trim().toLowerCase()])
+          .filter((label): label is string => Boolean(label)),
+      ),
+    ];
+    const labels =
+      wantedLabels.length > 0 ? wantedLabels : [SLOT_LABEL_BY_MASA.pagi];
+    for (const label of labels) {
+      let slot = findSlot(label);
+      if (!slot) {
+        if (result.length > 0 && wantedLabels.length === 0) {
+          // No timing hint at all: append to the first existing slot.
+          slot = result[0];
+        } else {
+          slot = { slot: label, waktuCadangan: "", ubat: [], peringatan: "" };
+          result.push(slot);
+        }
+      }
+      if (!slot.ubat.some((u) => u.id === item.id)) {
+        slot.ubat.push({
+          id: item.id,
+          namaLabel: item.namaLabel,
+          warnaBentuk: item.warnaBentuk ?? null,
+          dos: item.dos,
+        });
+      }
+    }
+  }
+  return result;
+}
+
 /** Confirmed extraction → friendly schedule (POST /api/analyze). */
 export async function analyzeExtraction(
   extraction: ExtractionResult,
@@ -276,8 +333,25 @@ export async function analyzeExtraction(
         peringatan: s.peringatan,
       }));
 
+      // C1: every confirmed medicine must land in ≥1 slot (see helper above).
+      // Retry once to get a natural model answer; otherwise repair locally.
+      const covered = new Set(
+        jadualHarian.flatMap((s) => s.ubat.map((u) => u.id)),
+      );
+      const missing = extraction.items.filter((i) => !covered.has(i.id));
+      if (missing.length > 0) {
+        if (attempt === 0) continue;
+        console.warn(
+          `[ubatku] analyze: ${missing.length} medicine(s) missing from slots — repaired deterministically`,
+        );
+      }
+      const finalSlots =
+        missing.length > 0
+          ? mergeMissingMedicines(jadualHarian, missing)
+          : jadualHarian;
+
       return {
-        jadualHarian,
+        jadualHarian: finalSlots,
         teranganUbat,
         ringkasan: parsed.ringkasan,
         disclaimer: DISCLAIMER[lang], // server-side, never model-generated

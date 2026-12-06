@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { apiError, internalError } from "@/lib/api-error";
 import { MODEL_TTS, ilmu } from "@/lib/ilmu";
+import { rateLimit, rateLimited } from "@/lib/rate-limit";
 
 const ttsSchema = z.object({
   teks: z.string().min(1).max(2000),
@@ -12,6 +13,14 @@ const ttsSchema = z.object({
 // Voices are evidence-tested; the backend passes through whatever ILMU serves.
 export async function POST(request: NextRequest) {
   try {
+    // C2: paid, unauthenticated endpoint — per-IP limit before any LLM work.
+    const retryAfter = rateLimit(request, {
+      name: "tts",
+      limit: 15,
+      windowMs: 60_000,
+    });
+    if (retryAfter !== null) return rateLimited(retryAfter);
+
     const parsed = ttsSchema.safeParse(await request.json());
     if (!parsed.success) {
       return apiError(400, "BAD_REQUEST", "Send { teks, lang }.");
@@ -38,7 +47,11 @@ export async function POST(request: NextRequest) {
   } catch (e) {
     const status = (e as { status?: number })?.status;
     if (status === 429) {
-      return apiError(429, "RATE_LIMITED", "Had laju dicapai — cuba sebentar lagi.");
+      return apiError(
+        429,
+        "RATE_LIMITED",
+        "Had laju dicapai — cuba sebentar lagi.",
+      );
     }
     return internalError(e);
   }
