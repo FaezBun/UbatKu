@@ -1123,7 +1123,7 @@ export function ScanClient({
                 type="button"
                 onClick={loadSample}
                 disabled={stage === "reading" || preparing || sampleBusy}
-                className="mt-2 inline-flex min-h-[44px] items-center justify-center px-2 text-lg font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="relative left-[3px] mt-2 inline-flex min-h-[44px] items-center justify-center px-2 text-lg font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
                 {sampleBusy ? t.menyediakanGambar : t.cubaContoh}
               </button>

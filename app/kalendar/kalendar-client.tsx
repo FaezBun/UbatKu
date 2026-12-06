@@ -9,19 +9,13 @@
 // as label data with an honesty note — never as calendar recurrence.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Calendar,
-  ChevronDown,
-  CircleCheck,
-  Flame,
-  Pill,
-  Star,
-} from "lucide-react";
+import { Calendar, CircleCheck, Flame, Pill, Star } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
+import { RecordSelect } from "@/components/record-select";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { formatTarikh } from "@/lib/format";
 import { CALENDAR_CONTEXT_KEY } from "@/lib/calendar-nav";
-import { cardCls, inputCls, labelCls } from "@/lib/ui";
+import { cardCls, labelCls } from "@/lib/ui";
 import { SLOT_ORDER } from "@/lib/whatsapp";
 import type { PengambilanListResponse, Rekod } from "@/shared/types";
 
@@ -395,25 +389,16 @@ export function KalendarClient({
                   <label className={labelCls} htmlFor="pesakit">
                     {t.pilihPesakit}
                   </label>
-                  <div className="relative">
-                    <select
-                      id="pesakit"
-                      className={`${inputCls} appearance-none pr-12`}
-                      value={rekodId ?? ""}
-                      onChange={(e) => selectRekod(e.target.value)}
-                    >
-                      {rekods.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {optionLabel(r)}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown
-                      aria-hidden
-                      strokeWidth={2.5}
-                      className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-800"
-                    />
-                  </div>
+                  <RecordSelect
+                    id="pesakit"
+                    label={t.pilihPesakit}
+                    value={rekodId ?? ""}
+                    options={rekods.map((r) => ({
+                      id: r.id,
+                      label: optionLabel(r),
+                    }))}
+                    onChange={selectRekod}
+                  />
                 </>
               ) : (
                 <p className="text-lg font-semibold text-teal-900">

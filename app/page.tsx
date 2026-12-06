@@ -327,7 +327,7 @@ export default function Home() {
                                 </time>
                               </span>
                             </div>
-                            <div className="mt-1 flex items-center justify-between gap-3">
+                            <div className="relative top-2 mt-1 flex items-center justify-between gap-3">
                               <p className="min-w-0 text-sm text-gray-600">
                                 {appointmentOnly ? (
                                   t.appointmentOnlyNote
