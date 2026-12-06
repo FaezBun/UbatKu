@@ -135,8 +135,26 @@ export interface Rekod {
   lang: Lang;
   extraction: ExtractionResult; // user-confirmed version
   jadual: Jadual;
+  /**
+   * EXP-04: optional user-defined routine cues keyed by canonical slot name
+   * ("Pagi" | "Tengah hari" | "Petang" | "Malam"). Display-only; never a
+   * prescription instruction or timing override.
+   */
+  rutin?: Record<string, string>;
   createdAt: string;
   updatedAt: string;
+}
+
+// ---- EXP-04 routine context ----
+
+export interface RutinUpdateRequest {
+  slot: string;
+  cue: string | null;
+}
+
+export interface RutinUpdateResponse {
+  slot: string;
+  cue: string | null;
 }
 
 // ---- "Sudah Makan ✓" (check-off) — additive contract v2.2 ----

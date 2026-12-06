@@ -30,6 +30,7 @@ import {
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { OneStepSchedule } from "@/components/one-step-schedule";
+import { RoutineCueField } from "@/components/routine-cue-field";
 import { ScheduleViewMenu } from "@/components/schedule-view-menu";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { WhatsAppPreview } from "@/components/whatsapp-preview";
@@ -598,7 +599,7 @@ export function JadualClient({
   ) : null;
 
   return (
-    <div className="flex min-h-screen flex-col pb-20 print:min-h-0 print:pb-0">
+    <div className="flex min-h-screen flex-col pb-28 print:min-h-0 print:pb-0">
       <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
         <button
           type="button"
@@ -896,6 +897,20 @@ export function JadualClient({
                       </span>
                     </div>
                   </div>
+                  <RoutineCueField
+                    rekodId={id}
+                    slot={slot.slot}
+                    cue={rekod.rutin?.[slot.slot] ?? null}
+                    onSaved={(slotName, cue) => {
+                      setRekod((prev) => {
+                        if (!prev) return prev;
+                        const rutin = { ...(prev.rutin ?? {}) };
+                        if (cue) rutin[slotName] = cue;
+                        else delete rutin[slotName];
+                        return { ...prev, rutin };
+                      });
+                    }}
+                  />
                   {/* Plain-language action line first (COGA: the important
                     information at the beginning of the chunk). */}
                   {slot.peringatan && (
@@ -1108,7 +1123,7 @@ export function JadualClient({
             onClick={() => setConfirmDelete(true)}
             aria-label={deleting ? t.memadam : t.delete}
             title={deleting ? t.memadam : t.delete}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border-2 border-red-800/80 bg-white text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-none border-2 border-red-800/80 bg-white text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
           >
             <Trash2 className="h-5 w-5" strokeWidth={2.5} aria-hidden />
           </button>

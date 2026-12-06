@@ -104,3 +104,30 @@ export const updateRekodRequestSchema = z.object({
   extraction: extractionSchema.optional(),
   jadual: jadualSchema.optional(),
 });
+
+// ---- EXP-04 routine cue (display-only context per slot) ----
+
+/**
+ * Slot names are free strings in SlotMasa, so validate the shape here and let
+ * the route's owner-scoped existence check decide whether the record actually
+ * has that slot. This matches the check-in route and tolerates future slots.
+ */
+export const rutinSlotSchema = z.string().trim().min(1).max(40);
+
+const RUTIN_CUE_MAX = 120;
+const controlChars = /[\u0000-\u001f\u007f]/;
+
+export const rutinUpdateRequestSchema = z.object({
+  slot: rutinSlotSchema,
+  // Trim before validating: an empty string is valid and means "remove".
+  cue: z
+    .string()
+    .nullable()
+    .transform((value) => (value === null ? null : value.trim()))
+    .refine(
+      (value) =>
+        value === null ||
+        (value.length <= RUTIN_CUE_MAX && !controlChars.test(value)),
+      { message: "Cue mesti 120 aksara atau kurang, tanpa aksara kawalan." },
+    ),
+});

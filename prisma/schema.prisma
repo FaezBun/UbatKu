@@ -34,6 +34,7 @@ model Rekod {
   temujanji  Temujanji?
   slot       SlotMasa[]
   pengambilan Pengambilan[]
+  rutin      RoutineCue[]
 }
 
 model UbatItem {
@@ -86,4 +87,17 @@ model Pengambilan {
   diambilPada DateTime @default(now())
 
   @@unique([rekodId, slot, tarikh])
+}
+
+// EXP-04 — user-defined routine cue per slot. Display-only context; never
+// part of the generated jadual, ICS, WhatsApp text or check-off logic.
+model RoutineCue {
+  id        String   @id @default(cuid())
+  rekodId   String
+  rekod     Rekod    @relation(fields: [rekodId], references: [id], onDelete: Cascade)
+  slot      String // "Pagi" | "Tengah hari" | "Petang" | "Malam"
+  cue       String
+  updatedAt DateTime @updatedAt
+
+  @@unique([rekodId, slot])
 }

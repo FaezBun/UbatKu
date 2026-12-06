@@ -13,6 +13,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useLang } from "@/components/lang-provider";
+import { RoutineCueField } from "@/components/routine-cue-field";
 import { formatMasaDiambil } from "@/lib/format";
 import { cardCls } from "@/lib/ui";
 import type { Pengambilan, Rekod, SlotMasa } from "@/shared/types";
@@ -135,6 +136,13 @@ export function OneStepSchedule({
           {slot.waktuCadangan}
         </p>
       )}
+
+      <RoutineCueField
+        rekodId={rekod.id}
+        slot={slot.slot}
+        cue={rekod.rutin?.[slot.slot] ?? null}
+        editable={false}
+      />
 
       {slot.peringatan && (
         <p className="mt-3 flex items-start gap-2 text-xl leading-relaxed text-teal-900">

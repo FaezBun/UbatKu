@@ -8,18 +8,25 @@ import { DISCLAIMER } from "./ilmu";
 import { extractionSchema, jadualSchema } from "./schemas";
 
 type RekodWithRelations = Prisma.RekodGetPayload<{
-  include: { ubat: true; slot: true; temujanji: true };
+  include: { ubat: true; slot: true; temujanji: true; rutin: true };
 }>;
 
 type ExtractionIn = z.infer<typeof extractionSchema>;
 type JadualIn = z.infer<typeof jadualSchema>;
 
-const include = { ubat: true, slot: true, temujanji: true } as const;
+const include = {
+  ubat: true,
+  slot: true,
+  temujanji: true,
+  rutin: true,
+} as const;
 
 function safeJsonArray(value: string): string[] {
   try {
     const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.filter((v) => typeof v === "string") : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((v) => typeof v === "string")
+      : [];
   } catch {
     return [];
   }
@@ -64,6 +71,13 @@ export function toWireRekod(rek: RekodWithRelations): Rekod {
     disclaimer: rek.disclaimer || DISCLAIMER[rek.lang === "en" ? "en" : "bm"],
   };
 
+  // EXP-04: only expose cues for slots this record's jadual still has; a cue
+  // left behind after a schedule regeneration must not surface.
+  const slotNames = new Set(rek.slot.map((s) => s.slot));
+  const rutin: Record<string, string> = Object.fromEntries(
+    rek.rutin.filter((r) => slotNames.has(r.slot)).map((r) => [r.slot, r.cue]),
+  );
+
   return {
     id: rek.id,
     nama: rek.nama,
@@ -83,6 +97,7 @@ export function toWireRekod(rek: RekodWithRelations): Rekod {
       perluSemak: items.some((i) => i.confidence === "low"),
     },
     jadual,
+    rutin,
     createdAt: rek.createdAt.toISOString(),
     updatedAt: rek.updatedAt.toISOString(),
   };

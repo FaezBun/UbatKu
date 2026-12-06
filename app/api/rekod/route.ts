@@ -5,7 +5,12 @@ import { db } from "@/lib/db";
 import { listRekods, toWireRekod } from "@/lib/rekod";
 import { createRekodRequestSchema } from "@/lib/schemas";
 
-const include = { ubat: true, slot: true, temujanji: true } as const;
+const include = {
+  ubat: true,
+  slot: true,
+  temujanji: true,
+  rutin: true,
+} as const;
 
 // GET /api/rekod — list the session user's records (?nama= filters by name).
 export async function GET(request: NextRequest) {

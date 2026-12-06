@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, CircleCheck, Flame, Pill, Star } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { RecordSelect } from "@/components/record-select";
+import { RoutineCueField } from "@/components/routine-cue-field";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { formatTarikh } from "@/lib/format";
 import { CALENDAR_CONTEXT_KEY } from "@/lib/calendar-nav";
@@ -635,6 +636,12 @@ export function KalendarClient({
                           </span>
                         )}
                       </p>
+                      <RoutineCueField
+                        rekodId={rekod.id}
+                        slot={slot.slot}
+                        cue={rekod.rutin?.[slot.slot] ?? null}
+                        editable={false}
+                      />
                       <ul className="mt-1 space-y-1">
                         {slot.ubat.map((u) => (
                           <li key={u.id} className="text-lg text-gray-800">
