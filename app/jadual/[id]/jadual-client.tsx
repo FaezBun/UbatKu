@@ -14,20 +14,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 import {
   ArrowLeft,
+  BookOpen,
   Calendar,
   Check,
   CircleCheck,
   Glasses,
-  ListChecks,
   MessageCircle,
   Pill,
   Pencil,
   Printer,
+  Send,
   Trash2,
   TriangleAlert,
 } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { OneStepSchedule } from "@/components/one-step-schedule";
+import { ScheduleViewMenu } from "@/components/schedule-view-menu";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { WhatsAppPreview } from "@/components/whatsapp-preview";
 import { formatTarikh, formatMasaDiambil, localDateIso } from "@/lib/format";
@@ -85,6 +88,7 @@ export function JadualClient({
   const [temuStatus, setTemuStatus] = useState<string | null>(null);
   const [waOpen, setWaOpen] = useState(false);
   const [big, setBig] = useState(false);
+  const [oneStepFor, setOneStepFor] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -127,6 +131,21 @@ export function JadualClient({
   useEffect(() => {
     checkInStateRef.current = checkInState;
   }, [checkInState]);
+
+  // A record switch or local-midnight rollover must not leave the guided view
+  // pointing at a previous patient/day.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOneStepFor(null);
+  }, [id, today]);
+
+  // Check-in confirmations are transient; clear them after a few seconds so
+  // they do not remain above the schedule or inside the guided view.
+  useEffect(() => {
+    if (!checkInNotice) return;
+    const timer = window.setTimeout(() => setCheckInNotice(null), 1200);
+    return () => window.clearTimeout(timer);
+  }, [checkInNotice]);
 
   const fetchCheckIns = useCallback(async (): Promise<CheckInFetchResult> => {
     try {
@@ -503,6 +522,26 @@ export function JadualClient({
     : 0;
   const allSlotsTaken =
     checkInReady && slots.length > 0 && takenCount === slots.length;
+  const oneStepSlots = slots.filter((slot) => slot.ubat.length > 0);
+  const oneStep = oneStepFor === id && oneStepSlots.length > 0;
+  const oneStepCheckInPhase = checkInReady
+    ? "ready"
+    : checkInFailed
+      ? "error"
+      : "loading";
+  const oneStepCheckInErrorKind = checkInFailed ? checkInErrorKind : null;
+  const activeCheckInNotice =
+    checkInRecordId === id && checkInDay === today ? checkInNotice : null;
+  const closeOneStep = () => {
+    setOneStepFor(null);
+    requestAnimationFrame(() =>
+      document.getElementById("schedule-view-toggle")?.focus(),
+    );
+  };
+  const toggleOneStep = () => {
+    if (oneStep) closeOneStep();
+    else setOneStepFor(id);
+  };
   // Join slot medicines back to the confirmed extraction by stable ID. This
   // is the only source for the recorded label instruction — never a name
   // guess and never text borrowed from another medicine.
@@ -659,16 +698,15 @@ export function JadualClient({
             <Glasses className="h-6 w-6" strokeWidth={2.5} aria-hidden />{" "}
             {t.paparanBesar}
           </button>
-          <Link
-            href={`/jadual/${id}/semak`}
-            className="ml-auto inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-lg font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.3)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-          >
-            <ListChecks className="h-6 w-6" strokeWidth={2.5} aria-hidden />{" "}
-            {t.semakLink}
-          </Link>
+          <ScheduleViewMenu
+            id={id}
+            oneStep={oneStep}
+            oneStepAvailable={oneStepSlots.length > 0}
+            onToggleOneStep={toggleOneStep}
+          />
         </div>
 
-        {!appointmentOnly && slots.length > 0 && (
+        {!oneStep && !appointmentOnly && slots.length > 0 && (
           <section
             aria-labelledby="semakan-hari-ini"
             className={`${cardCls} mt-4 print:hidden`}
@@ -768,19 +806,22 @@ export function JadualClient({
           </section>
         )}
 
-        {checkInRecordId === id && checkInDay === today && checkInNotice && (
+        {!oneStep && activeCheckInNotice && (
           <p
             role="status"
             aria-live="polite"
             className="mt-3 rounded-lg border-2 border-green-700 bg-green-50 p-3 text-base font-semibold text-green-900 print:hidden"
           >
-            {checkInNotice.kind === "taken"
+            {activeCheckInNotice.kind === "taken"
               ? t.semakanTakenNotice
-                  .replace("{slot}", slotLabel(checkInNotice.slot))
-                  .replace("{time}", formatMasaDiambil(checkInNotice.at, lang))
+                  .replace("{slot}", slotLabel(activeCheckInNotice.slot))
+                  .replace(
+                    "{time}",
+                    formatMasaDiambil(activeCheckInNotice.at, lang),
+                  )
               : t.semakanRemovedNotice.replace(
                   "{slot}",
-                  slotLabel(checkInNotice.slot),
+                  slotLabel(activeCheckInNotice.slot),
                 )}
           </p>
         )}
@@ -818,138 +859,169 @@ export function JadualClient({
             </p>
           )
         ) : (
-          <ol className="mt-6 space-y-4">
-            {slots.map((slot, i) => (
-              <li key={i} className={cardCls}>
-                <div className="flex items-baseline justify-between gap-3 print:break-after-avoid">
-                  <h2 className="font-display text-xl font-bold text-teal-900">
-                    {t.slots[slot.slot.toLowerCase()] ?? slot.slot}
-                  </h2>
-                  <div className="flex min-w-0 items-center gap-2">
-                    {slot.waktuCadangan && (
-                      <span className="tabular-nums text-lg text-gray-600">
-                        {slot.waktuCadangan}
+          <>
+            {oneStep && (
+              <OneStepSchedule
+                rekod={rekod}
+                slots={oneStepSlots}
+                takenToday={takenToday}
+                checkInPhase={oneStepCheckInPhase}
+                checkInErrorKind={oneStepCheckInErrorKind}
+                checkInBusy={checkInBusy}
+                notice={activeCheckInNotice}
+                onToggleSlot={toggleSudahMakan}
+                onRetry={() => void loadPengambilan()}
+                onExpired={() => signOut({ redirectTo: "/?mode=login" })}
+                onExit={closeOneStep}
+              />
+            )}
+            <ol
+              className={`mt-6 space-y-4${oneStep ? " hidden print:block" : ""}`}
+            >
+              {slots.map((slot, i) => (
+                <li key={i} className={cardCls}>
+                  <div className="flex items-baseline justify-between gap-3 print:break-after-avoid">
+                    <h2 className="font-display text-xl font-bold text-teal-900">
+                      {t.slots[slot.slot.toLowerCase()] ?? slot.slot}
+                    </h2>
+                    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+                      {slot.waktuCadangan && (
+                        <span className="tabular-nums text-lg text-gray-600">
+                          {slot.waktuCadangan}
+                        </span>
+                      )}
+                      <span className="rounded-full border-2 border-teal-700 bg-teal-50 px-2 py-0.5 text-sm font-bold text-teal-900">
+                        {slot.ubat.length}{" "}
+                        {slot.ubat.length === 1 ? t.ubatJenisSatu : t.ubatJenis}
                       </span>
-                    )}
+                    </div>
                   </div>
-                </div>
-                {/* Plain-language action line first (COGA: the important
+                  {/* Plain-language action line first (COGA: the important
                     information at the beginning of the chunk). */}
-                {slot.peringatan && (
-                  <p className="mt-2 flex items-start gap-2 text-lg leading-relaxed text-teal-900">
-                    <CircleCheck
-                      className="mt-1 h-6 w-6 shrink-0 text-teal-700"
-                      strokeWidth={2.5}
-                      aria-hidden
-                    />
-                    <span>{slot.peringatan}</span>
-                  </p>
-                )}
-                <ul className="mt-2 space-y-2">
-                  {slot.ubat.map((u) => {
-                    const terangan = rekod.jadual.teranganUbat[u.id];
-                    const recordedInstruction =
-                      itemById.get(u.id)?.arahan?.trim() || null;
-                    return (
-                      <li
-                        key={u.id}
-                        className="rounded-lg border-2 border-teal-800/20 bg-teal-50 px-4 py-3 print:break-inside-avoid"
-                      >
-                        {/* UMS: dose clearly separated from timing, adjacent
+                  {slot.peringatan && (
+                    <p className="mt-2 flex items-start gap-2 text-lg leading-relaxed text-teal-900">
+                      <CircleCheck
+                        className="mt-1 h-6 w-6 shrink-0 text-teal-700"
+                        strokeWidth={2.5}
+                        aria-hidden
+                      />
+                      <span>{slot.peringatan}</span>
+                    </p>
+                  )}
+                  <ul className="mt-2 space-y-2">
+                    {slot.ubat.map((u) => {
+                      const terangan = rekod.jadual.teranganUbat[u.id];
+                      const recordedInstruction =
+                        itemById.get(u.id)?.arahan?.trim() || null;
+                      return (
+                        <li
+                          key={u.id}
+                          className="rounded-lg border-2 border-teal-800/20 bg-teal-50 px-4 py-3 print:break-inside-avoid"
+                        >
+                          {/* UMS: dose clearly separated from timing, adjacent
                             to the name, numerals, prominent. */}
-                        <p className="text-lg font-semibold text-teal-900">
-                          {u.namaLabel}{" "}
-                          <span className="ml-1 inline-block max-w-full break-words rounded-md border-2 border-teal-800/70 bg-white px-2 py-0.5 text-lg font-bold tabular-nums text-teal-900">
-                            {u.dos}
-                          </span>
-                        </p>
-                        {u.warnaBentuk && (
-                          <p className="text-base text-gray-600">
-                            {u.warnaBentuk}
+                          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-lg font-semibold text-teal-900">
+                            <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                              {u.namaLabel}
+                            </span>
+                            <span className="font-bold tabular-nums text-teal-900">
+                              {u.dos}
+                            </span>
                           </p>
-                        )}
-                        {recordedInstruction && (
-                          <p className="mt-1 text-base leading-relaxed text-teal-900">
-                            <span className="font-semibold">
-                              {t.recordedInstruction}:
-                            </span>{" "}
-                            {recordedInstruction}
-                          </p>
-                        )}
-                        {terangan?.fungsiMudah && (
-                          <div className="mt-1">
-                            <p className="text-sm font-semibold text-teal-800">
-                              {t.fungsi}
+                          {u.warnaBentuk && (
+                            <p className="text-base text-gray-600">
+                              {u.warnaBentuk}
                             </p>
-                            <p className="text-base leading-relaxed text-gray-700">
-                              {terangan.fungsiMudah}
+                          )}
+                          {recordedInstruction && (
+                            <p className="mt-1 text-base leading-relaxed text-teal-900">
+                              <span className="font-semibold">
+                                {t.recordedInstruction}:
+                              </span>{" "}
+                              {recordedInstruction}
                             </p>
-                          </div>
-                        )}
-                        {terangan?.tips && (
-                          <div className="mt-1">
-                            <p className="text-sm font-semibold text-teal-800">
-                              {t.tips}
-                            </p>
-                            <p className="text-base leading-relaxed text-gray-700">
-                              {terangan.tips}
-                            </p>
-                          </div>
-                        )}
-                        {terangan?.amaran && (
-                          <div className="mt-1 flex items-center justify-between gap-3 rounded-lg border-2 border-amber-500 bg-amber-50 p-2">
-                            <div className="min-w-0 flex-1 text-left">
-                              <p className="text-sm font-semibold text-amber-800">
-                                {t.amaran}
+                          )}
+                          {terangan?.fungsiMudah && (
+                            <div className="mt-1">
+                              <p className="text-sm font-semibold text-teal-800">
+                                {t.fungsi}
                               </p>
-                              <p className="text-base leading-relaxed text-amber-900">
-                                {terangan.amaran}
+                              <p className="text-base leading-relaxed text-gray-700">
+                                {terangan.fungsiMudah}
                               </p>
                             </div>
-                            <TriangleAlert
-                              className="h-7 w-7 shrink-0 text-amber-600"
-                              strokeWidth={2.5}
-                              aria-hidden
-                            />
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                          )}
+                          {terangan?.tips && (
+                            <div className="mt-1">
+                              <p className="text-sm font-semibold text-teal-800">
+                                {t.tips}
+                              </p>
+                              <p className="text-base leading-relaxed text-gray-700">
+                                {terangan.tips}
+                              </p>
+                            </div>
+                          )}
+                          {terangan?.amaran && (
+                            <div className="mt-1 flex items-center justify-between gap-3 rounded-lg border-2 border-amber-500 bg-amber-50 p-2">
+                              <div className="min-w-0 flex-1 text-left">
+                                <p className="text-sm font-semibold text-amber-800">
+                                  {t.amaran}
+                                </p>
+                                <p className="text-base leading-relaxed text-amber-900">
+                                  {terangan.amaran}
+                                </p>
+                              </div>
+                              <TriangleAlert
+                                className="h-7 w-7 shrink-0 text-amber-600"
+                                strokeWidth={2.5}
+                                aria-hidden
+                              />
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
 
-                {/* "Sudah Makan ✓" — one tap per slot per day (adherence
+                  {/* "Sudah Makan ✓" — one tap per slot per day (adherence
                     check-off + Real User usage evidence). The control only
                     exists after the authoritative GET succeeds; an unknown
                     state must not look like an untaken slot. */}
-                {checkInReady && (
-                  <div className="mt-4 print:hidden">
-                    <button
-                      type="button"
-                      onClick={() => toggleSudahMakan(slot.slot)}
-                      aria-pressed={Boolean(takenToday[slot.slot])}
-                      disabled={checkInBusy}
-                      className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border-2 px-6 py-3 text-lg font-bold shadow-[3px_3px_0_0_rgba(21,128,61,0.35)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900 ${
-                        takenToday[slot.slot]
-                          ? "border-green-900 bg-green-700 text-white"
-                          : "border-green-800 bg-white text-green-900 hover:bg-green-50"
-                      }`}
-                    >
-                      <Check className="h-7 w-7" strokeWidth={3} aria-hidden />
-                      {takenToday[slot.slot]
-                        ? `${t.sudahMakan} · ${t.ditandaPada} ${formatMasaDiambil(takenToday[slot.slot].diambilPada, lang)}`
-                        : t.sudahMakan}
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
+                  {checkInReady && (
+                    <div className="mt-4 print:hidden">
+                      <button
+                        type="button"
+                        onClick={() => toggleSudahMakan(slot.slot)}
+                        aria-pressed={Boolean(takenToday[slot.slot])}
+                        disabled={checkInBusy}
+                        className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border-2 px-6 py-3 text-lg font-bold shadow-[3px_3px_0_0_rgba(21,128,61,0.35)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900 ${
+                          takenToday[slot.slot]
+                            ? "border-green-900 bg-green-700 text-white"
+                            : "border-green-800 bg-white text-green-900 hover:bg-green-50"
+                        }`}
+                      >
+                        <Check
+                          className="h-7 w-7"
+                          strokeWidth={3}
+                          aria-hidden
+                        />
+                        {takenToday[slot.slot]
+                          ? `${t.sudahMakan} · ${t.ditandaPada} ${formatMasaDiambil(takenToday[slot.slot].diambilPada, lang)}`
+                          : t.sudahMakan}
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </>
         )}
 
         {!appointmentOnly && appointmentSection}
 
-        <div className="mt-6 flex flex-wrap gap-3 print:hidden">
+        <div
+          className={`mt-6 flex flex-wrap gap-3 print:hidden${oneStep ? " hidden" : ""}`}
+        >
           <Link
             href={`/jadual/${id}/sunting`}
             className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
@@ -994,6 +1066,11 @@ export function JadualClient({
             disabled={ttsBusy || !rekod}
             className="rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
           >
+            <BookOpen
+              className="mr-1 inline h-5 w-5"
+              strokeWidth={2.5}
+              aria-hidden
+            />{" "}
             {ttsBusy ? t.sediakanSuara : t.bacaUntukSaya}
           </button>
           {rekod && checkInReady && (
@@ -1005,6 +1082,11 @@ export function JadualClient({
               rel="noopener noreferrer"
               className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
             >
+              <Send
+                className="mr-1 inline h-5 w-5"
+                strokeWidth={2.5}
+                aria-hidden
+              />{" "}
               {t.hantarProgress}
             </a>
           )}
@@ -1020,39 +1102,28 @@ export function JadualClient({
             />{" "}
             {t.print}
           </button>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={() => setConfirmDelete(true)}
+            aria-label={deleting ? t.memadam : t.delete}
+            title={deleting ? t.memadam : t.delete}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border-2 border-red-800/80 bg-white text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+          >
+            <Trash2 className="h-5 w-5" strokeWidth={2.5} aria-hidden />
+          </button>
         </div>
 
-        <section className="mt-8 rounded-2xl border-2 border-red-900/30 bg-white p-5 print:hidden">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-display text-lg font-bold text-teal-900">
-              {t.manageRecord}
-            </h2>
-            <button
-              type="button"
-              disabled={deleting}
-              onClick={() => setConfirmDelete(true)}
-              className="ml-auto min-h-[44px] rounded-xl border-2 border-red-800/80 bg-white px-5 py-3 text-base font-semibold text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-            >
-              <Trash2
-                className="mr-1 inline h-5 w-5"
-                strokeWidth={2.5}
-                aria-hidden
-              />{" "}
-              {deleting ? t.memadam : t.delete}
-            </button>
-          </div>
-          <p className="mt-1 text-base text-gray-700">{t.manageRecordHint}</p>
-          {deleteError && (
-            <p
-              ref={deleteErrorRef}
-              tabIndex={-1}
-              role="alert"
-              className="mt-3 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-base text-red-800"
-            >
-              {deleteError}
-            </p>
-          )}
-        </section>
+        {deleteError && (
+          <p
+            ref={deleteErrorRef}
+            tabIndex={-1}
+            role="alert"
+            className="mt-3 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-base text-red-800"
+          >
+            {deleteError}
+          </p>
+        )}
       </main>
 
       <footer className="px-5 pb-6">

@@ -242,9 +242,6 @@ export default function Home() {
               <h2 className="font-display text-xl font-semibold text-teal-900">
                 {t.recordsTitle}
               </h2>
-              {records && (
-                <p className="mt-1 text-base text-gray-700">{t.recordsHint}</p>
-              )}
               {state.kind === "loading" && (
                 <p
                   role="status"
@@ -286,78 +283,85 @@ export default function Home() {
                 <p className="mt-3 text-lg text-teal-800">{t.empty}</p>
               )}
               {records && (
-                <ul className="mt-3 space-y-3">
-                  {records.map((r) => {
-                    const contentLang =
-                      r.lang === "en" ? t.bahasaEn : t.bahasaMs;
-                    const appointmentOnly =
-                      r.extraction.items.length === 0 &&
-                      r.jadual.jadualHarian.length === 0 &&
-                      Boolean(r.extraction.temujanji?.tarikh);
-                    const future =
-                      r.extraction.temujanji?.tarikh &&
-                      r.extraction.temujanji.tarikh >=
-                        new Date().toISOString().slice(0, 10);
-                    return (
-                      <li key={r.id}>
-                        <Link
-                          href={`/jadual/${r.id}`}
-                          className="block rounded-xl border border-teal-200 bg-white p-4 hover:border-teal-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                        >
-                          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                            <span className="min-w-0 break-words text-base font-semibold text-teal-900">
-                              {r.nama}
-                            </span>
-                            <span className="flex min-w-0 items-center gap-2">
-                              <span
-                                role="img"
-                                aria-label={contentLang}
-                                className="rounded-full border-2 border-teal-700 px-2 py-0.5 text-xs font-bold text-teal-800"
-                              >
-                                {r.lang.toUpperCase()}
+                <div
+                  role="region"
+                  aria-label={t.recordsTitle}
+                  tabIndex={0}
+                  className="mt-3 max-h-[28rem] overflow-y-auto overscroll-contain pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                >
+                  <ul className="space-y-3">
+                    {records.map((r) => {
+                      const contentLang =
+                        r.lang === "en" ? t.bahasaEn : t.bahasaMs;
+                      const appointmentOnly =
+                        r.extraction.items.length === 0 &&
+                        r.jadual.jadualHarian.length === 0 &&
+                        Boolean(r.extraction.temujanji?.tarikh);
+                      const future =
+                        r.extraction.temujanji?.tarikh &&
+                        r.extraction.temujanji.tarikh >=
+                          new Date().toISOString().slice(0, 10);
+                      return (
+                        <li key={r.id}>
+                          <Link
+                            href={`/jadual/${r.id}`}
+                            className="block rounded-xl border border-teal-200 bg-white p-4 hover:border-teal-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                          >
+                            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                              <span className="min-w-0 break-words text-base font-semibold text-teal-900">
+                                {r.nama}
                               </span>
-                              <time
-                                dateTime={r.updatedAt}
-                                className="tabular-nums text-sm text-gray-600"
-                              >
-                                {formatTarikh(r.updatedAt.slice(0, 10))}
-                              </time>
-                            </span>
-                          </div>
-                          <p className="mt-1 text-sm text-gray-600">
-                            {appointmentOnly ? (
-                              t.appointmentOnlyNote
-                            ) : (
-                              <>
-                                {r.extraction.items.length}{" "}
-                                {r.extraction.items.length === 1
-                                  ? t.ubatJenisSatu
-                                  : t.ubatJenis}{" "}
-                                · {r.jadual.jadualHarian.length}{" "}
-                                {r.jadual.jadualHarian.length === 1
-                                  ? t.waktuSatu
-                                  : t.waktuLabel}
-                              </>
-                            )}
-                            {r.extraction.temujanji
-                              ? ` · ${future ? t.appointment : t.temuLabel}: ${formatTarikh(r.extraction.temujanji.tarikh)}`
-                              : ""}
-                          </p>
-                          <div className="mt-3 flex items-center justify-between gap-3">
-                            <span className="text-base font-semibold text-teal-800">
-                              {t.viewSchedule}
-                            </span>
-                            <ArrowRight
-                              className="h-8 w-8 shrink-0 text-teal-700"
-                              strokeWidth={2.5}
-                              aria-hidden
-                            />
-                          </div>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+                              <span className="flex min-w-0 items-center gap-2">
+                                <span
+                                  role="img"
+                                  aria-label={contentLang}
+                                  className="rounded-full border-2 border-teal-700 px-2 py-0.5 text-xs font-bold text-teal-800"
+                                >
+                                  {r.lang.toUpperCase()}
+                                </span>
+                                <time
+                                  dateTime={r.updatedAt}
+                                  className="tabular-nums text-sm text-gray-600"
+                                >
+                                  {formatTarikh(r.updatedAt.slice(0, 10))}
+                                </time>
+                              </span>
+                            </div>
+                            <div className="mt-1 flex items-center justify-between gap-3">
+                              <p className="min-w-0 text-sm text-gray-600">
+                                {appointmentOnly ? (
+                                  t.appointmentOnlyNote
+                                ) : (
+                                  <>
+                                    {r.extraction.items.length}{" "}
+                                    {r.extraction.items.length === 1
+                                      ? t.ubatJenisSatu
+                                      : t.ubatJenis}{" "}
+                                    · {r.jadual.jadualHarian.length}{" "}
+                                    {r.jadual.jadualHarian.length === 1
+                                      ? t.waktuSatu
+                                      : t.waktuLabel}
+                                  </>
+                                )}
+                                {r.extraction.temujanji
+                                  ? ` · ${future ? t.appointment : t.temuLabel}: ${formatTarikh(r.extraction.temujanji.tarikh)}`
+                                  : ""}
+                              </p>
+                              <span className="flex shrink-0 items-center gap-1 text-base font-semibold text-teal-800">
+                                {t.viewSchedule}
+                                <ArrowRight
+                                  className="h-6 w-6 shrink-0 text-teal-700"
+                                  strokeWidth={2.5}
+                                  aria-hidden
+                                />
+                              </span>
+                            </div>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               )}
               {records && (
                 <p role="status" className="sr-only tabular-nums">
