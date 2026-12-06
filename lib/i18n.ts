@@ -120,8 +120,18 @@ export const dict = {
     semakDisclaimer: "Alat bantu ingatan, bukan rekod perubatan.",
     semakEmpty: "Tiada ubat dalam jadual ini.",
     semakMedicine: "Ubat",
-    semakDigitalHint: "Klik kotak untuk tanda digital.",
+    semakDigitalHint:
+      "Klik kotak untuk tanda digital. Tekan Info untuk rekod terakhir.",
     semakLoadingTicks: "Memuatkan tanda...",
+    latestCheckinTrigger: "Info",
+    latestCheckinOpen: "Lihat rekod terakhir",
+    latestCheckinTitle: "Rekod terakhir",
+    latestCheckinSlot: "Slot",
+    latestCheckinLoading: "Memuatkan rekod terakhir...",
+    latestCheckinEmpty: "Belum ada rekod ditanda untuk slot ini.",
+    latestCheckinLoadFailed: "Rekod terakhir tidak dapat dimuatkan.",
+    latestCheckinNote:
+      "Ini hanya rekod tanda yang disimpan. Ia tidak mengesahkan ubat telah dimakan.",
     back: "Halaman Utama",
     delete: "Padam Rekod",
     disclaimer:
@@ -482,8 +492,18 @@ export const dict = {
     semakDisclaimer: "A memory aid, not a medical record.",
     semakEmpty: "No medicines in this schedule.",
     semakMedicine: "Medicine",
-    semakDigitalHint: "Click a box to tick digitally.",
+    semakDigitalHint:
+      "Click a box to tick digitally. Press Info for the latest check-in.",
     semakLoadingTicks: "Loading ticks...",
+    latestCheckinTrigger: "Info",
+    latestCheckinOpen: "View latest check-in",
+    latestCheckinTitle: "Latest check-in",
+    latestCheckinSlot: "Slot",
+    latestCheckinLoading: "Loading latest check-in...",
+    latestCheckinEmpty: "No check-in recorded for this slot yet.",
+    latestCheckinLoadFailed: "Could not load the latest check-in.",
+    latestCheckinNote:
+      "This is only the saved check-in record. It does not confirm the medicine was taken.",
     back: "Home",
     delete: "Delete Record",
     disclaimer:

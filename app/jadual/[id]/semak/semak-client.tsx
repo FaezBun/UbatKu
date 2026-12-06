@@ -8,9 +8,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
-import { ArrowLeft, Check, Printer } from "lucide-react";
+import { ArrowLeft, Check, History, Printer } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { LatestCheckinDialog } from "@/components/latest-checkin-dialog";
 import { formatTarikh, formatMasaDiambil, localDateIso } from "@/lib/format";
 import { cardCls } from "@/lib/ui";
 import { SLOT_ORDER } from "@/lib/whatsapp";
@@ -59,6 +60,7 @@ export function SemakClient({ id }: { id: string }) {
     slot: string;
     dayIso: string;
   } | null>(null);
+  const [latestSlot, setLatestSlot] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const todayRef = useRef<HTMLTableCellElement | null>(null);
   const stickyRef = useRef<HTMLTableCellElement | null>(null);
@@ -544,16 +546,35 @@ export function SemakClient({ id }: { id: string }) {
               </thead>
               {slots.map((slot) => (
                 <tbody key={slot.slot}>
-                  <tr className="print:hidden">
+                  <tr className="bg-teal-50 print:hidden">
                     <th
                       scope="rowgroup"
-                      className="sticky left-0 z-10 w-[38%] border-b-2 border-teal-900/20 bg-teal-50 px-2 py-2 text-left text-base font-bold text-teal-900"
+                      className="sticky left-0 z-10 w-[38%] border-b-2 border-teal-900/20 bg-teal-50 px-2 py-2 text-left align-middle text-base font-bold text-teal-900"
                     >
-                      {t.slots[slot.slot.toLowerCase()] ?? slot.slot}
+                      {slotLabel(slot.slot)}
                       {slot.waktuCadangan && (
                         <span className="sr-only">{slot.waktuCadangan}</span>
                       )}
                     </th>
+                    <td
+                      colSpan={days.length}
+                      className="border-b-2 border-teal-900/20 bg-teal-50 py-2 pr-[12px] text-right align-middle"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setLatestSlot(slot.slot)}
+                        aria-haspopup="dialog"
+                        aria-label={`${t.latestCheckinTrigger}: ${t.latestCheckinOpen} — ${slotLabel(slot.slot)}`}
+                        className="sticky right-[12px] z-20 inline-flex min-h-[44px] w-[120px] items-center justify-center gap-1 rounded-lg border-2 border-teal-800 bg-white px-2 py-1 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                      >
+                        <History
+                          className="h-4 w-4 shrink-0"
+                          strokeWidth={2.5}
+                          aria-hidden
+                        />
+                        {t.latestCheckinTrigger}
+                      </button>
+                    </td>
                   </tr>
                   <tr className="hidden print:table-row print:break-after-avoid">
                     <th
@@ -676,6 +697,15 @@ export function SemakClient({ id }: { id: string }) {
           if (pending) void applyToggle(pending.slot, pending.dayIso, false);
         }}
         onCancel={() => setConfirmUntick(null)}
+      />
+
+      <LatestCheckinDialog
+        open={latestSlot !== null}
+        id={id}
+        patientName={rekod.nama}
+        slot={latestSlot ?? ""}
+        slotLabel={latestSlot ? slotLabel(latestSlot) : ""}
+        onClose={() => setLatestSlot(null)}
       />
     </div>
   );
