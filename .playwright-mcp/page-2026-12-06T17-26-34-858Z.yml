@@ -1,0 +1,12 @@
+- generic [active] [ref=f37e1]:
+  - generic [ref=f37e4]:
+    - banner [ref=f37e5]:
+      - generic [ref=f37e6]: UbatKu
+      - button "Tukar ke Bahasa Inggeris" [ref=f37e13]:
+        - generic [ref=f37e14]: EN
+    - main [ref=f37e15]:
+      - status [ref=f37e17]: Menyemak sesi…
+    - contentinfo [ref=f37e18]:
+      - paragraph [ref=f37e19]: UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.
+  - button "Open Next.js Dev Tools" [ref=f37e25] [cursor=pointer]
+  - alert [ref=f37e29]

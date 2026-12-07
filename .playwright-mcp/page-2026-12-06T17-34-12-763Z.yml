@@ -1,0 +1,166 @@
+- generic [active] [ref=f51e1]:
+  - generic [ref=f51e3]:
+    - generic [ref=f51e4]:
+      - banner [ref=f51e7]:
+        - button "Halaman Utama" [ref=f51e8]
+        - generic [ref=f51e11]:
+          - generic [ref=f51e12]: Demo Hakim (UbatKu)
+          - button "Log Keluar" [ref=f51e13]
+          - button "Tukar ke Bahasa Inggeris" [ref=f51e14]:
+            - generic [ref=f51e15]: EN
+      - main [ref=f51e16]:
+        - article [ref=f51e17]:
+          - generic [ref=f51e18]:
+            - generic [ref=f51e19]:
+              - generic [ref=f51e20]:
+                - paragraph [ref=f51e21]: Pesakit
+                - heading "Mak Aisyah (Demo)" [level=1] [ref=f51e22]
+              - img "Bahasa Malaysia" [ref=f51e23]: BM
+            - paragraph [ref=f51e24]: Jadual Ubat Harian
+            - generic [ref=f51e25]:
+              - generic [ref=f51e26]: 10-12-2026 · 10:40
+              - generic [ref=f51e30]: Akan datang
+              - button "Sunting Temujanji" [ref=f51e31]
+              - link "Lihat dalam kalendar" [ref=f51e35] [cursor=pointer]:
+                - /url: /kalendar?rekod=demo-mak-aisyah&tarikh=2026-12-10
+          - generic [ref=f51e36]:
+            - button "Paparan Mak Ayah" [ref=f51e37]
+            - button "Pilihan paparan" [ref=f51e45]
+          - region "Semakan Hari Ini" [ref=f51e48]:
+            - generic [ref=f51e49]:
+              - heading "Semakan Hari Ini" [level=2] [ref=f51e50]
+              - paragraph [ref=f51e51]: 0 daripada 4 waktu ditanda
+            - paragraph [ref=f51e52]: Belum semua slot ditanda
+            - list [ref=f51e53]:
+              - listitem [ref=f51e54]:
+                - generic [ref=f51e55]: Pagi
+                - generic [ref=f51e56]: Belum ditanda
+              - listitem [ref=f51e57]:
+                - generic [ref=f51e58]: Tengah hari
+                - generic [ref=f51e59]: Belum ditanda
+              - listitem [ref=f51e60]:
+                - generic [ref=f51e61]: Petang
+                - generic [ref=f51e62]: Belum ditanda
+              - listitem [ref=f51e63]:
+                - generic [ref=f51e64]: Malam
+                - generic [ref=f51e65]: Belum ditanda
+            - paragraph [ref=f51e66]: Satu tanda merangkumi semua ubat dalam waktu itu.
+          - list [ref=f51e67]:
+            - listitem [ref=f51e68]:
+              - generic [ref=f51e69]:
+                - heading "Pagi" [level=2] [ref=f51e70]
+                - generic [ref=f51e71]:
+                  - generic [ref=f51e72]: Lepas sarapan (kira-kira 8:00 pagi)
+                  - generic [ref=f51e73]: 3 jenis ubat
+              - button "Tambah konteks rutin" [ref=f51e74]
+              - status [ref=f51e78]
+              - paragraph [ref=f51e79]:
+                - generic [ref=f51e83]: Tiga ubat selepas makan sarapan. Aspirin 100mg ini perlu disahkan dulu dengan doktor atau ahli farmasi.
+              - list [ref=f51e84]:
+                - listitem [ref=f51e85]:
+                  - generic [ref=f51e86]:
+                    - generic [ref=f51e87]: Amlodipine 5mg
+                    - generic [ref=f51e88]: 1 biji
+                  - paragraph [ref=f51e89]: putih bulat
+                  - paragraph [ref=f51e90]:
+                    - generic [ref=f51e91]: "Arahan pada label:"
+                    - text: lepas sarapan
+                  - button "Maklumat ubat" [ref=f51e93]
+                - listitem [ref=f51e96]:
+                  - generic [ref=f51e97]:
+                    - generic [ref=f51e98]: Metformin 500mg
+                    - generic [ref=f51e99]: 1 biji
+                  - paragraph [ref=f51e100]: putih bujur
+                  - paragraph [ref=f51e101]:
+                    - generic [ref=f51e102]: "Arahan pada label:"
+                    - text: selepas makan
+                  - button "Maklumat ubat" [ref=f51e104]
+                - listitem [ref=f51e107]:
+                  - generic [ref=f51e108]:
+                    - generic [ref=f51e109]: Aspirin 100mg
+                    - generic [ref=f51e110]: 1 biji
+                  - paragraph [ref=f51e111]: putih bulat kecil
+                  - paragraph [ref=f51e112]:
+                    - generic [ref=f51e113]: "Arahan pada label:"
+                    - text: selepas makan
+                  - button "Maklumat ubat" [ref=f51e115]
+              - button "Sudah Makan" [ref=f51e119]
+            - listitem [ref=f51e122]:
+              - generic [ref=f51e123]:
+                - heading "Tengah hari" [level=2] [ref=f51e124]
+                - generic [ref=f51e125]: 0 jenis ubat
+              - button "Tambah konteks rutin" [ref=f51e127]
+              - status [ref=f51e131]
+              - button "Sudah Makan" [ref=f51e133]
+            - listitem [ref=f51e136]:
+              - generic [ref=f51e137]:
+                - heading "Petang" [level=2] [ref=f51e138]
+                - generic [ref=f51e139]: 0 jenis ubat
+              - button "Tambah konteks rutin" [ref=f51e141]
+              - status [ref=f51e145]
+              - button "Sudah Makan" [ref=f51e147]
+            - listitem [ref=f51e150]:
+              - generic [ref=f51e151]:
+                - heading "Malam" [level=2] [ref=f51e152]
+                - generic [ref=f51e153]:
+                  - generic [ref=f51e154]: Selepas makan malam, sebelum tidur (kira-kira 9:00 malam)
+                  - generic [ref=f51e155]: 2 jenis ubat
+              - button "Tambah konteks rutin" [ref=f51e156]
+              - status [ref=f51e160]
+              - paragraph [ref=f51e161]:
+                - generic [ref=f51e165]: Metformin lepas makan malam, Simvastatin sebelum tidur.
+              - list [ref=f51e166]:
+                - listitem [ref=f51e167]:
+                  - generic [ref=f51e168]:
+                    - generic [ref=f51e169]: Metformin 500mg
+                    - generic [ref=f51e170]: 1 biji
+                  - paragraph [ref=f51e171]: putih bujur
+                  - paragraph [ref=f51e172]:
+                    - generic [ref=f51e173]: "Arahan pada label:"
+                    - text: selepas makan
+                  - button "Maklumat ubat" [ref=f51e175]
+                - listitem [ref=f51e178]:
+                  - generic [ref=f51e179]:
+                    - generic [ref=f51e180]: Simvastatin 20mg
+                    - generic [ref=f51e181]: 1 biji
+                  - paragraph [ref=f51e182]: putih bujur
+                  - paragraph [ref=f51e183]:
+                    - generic [ref=f51e184]: "Arahan pada label:"
+                    - text: sebelum tidur
+                  - button "Maklumat ubat" [ref=f51e186]
+              - button "Sudah Makan" [ref=f51e190]
+          - generic [ref=f51e193]:
+            - generic [ref=f51e194]:
+              - heading "Temujanji" [level=2] [ref=f51e195]
+              - generic [ref=f51e198]: Akan datang
+            - generic [ref=f51e199]:
+              - term [ref=f51e200]: Tarikh
+              - definition [ref=f51e201]: 10-12-2026
+              - term [ref=f51e202]: Masa
+              - definition [ref=f51e203]: 10:40
+              - term [ref=f51e204]: Klinik
+              - definition [ref=f51e205]: Klinik Kesihatan Melaka
+              - term [ref=f51e206]: Doktor
+              - definition [ref=f51e207]: Dr Siti
+              - term [ref=f51e208]: Nota
+              - definition [ref=f51e209]: Bawak Jadual Ubat
+        - generic [ref=f51e210]:
+          - link "Sunting Rekod & Ubat" [ref=f51e211] [cursor=pointer]:
+            - /url: /jadual/demo-mak-aisyah/sunting
+          - button "Simpan ke Kalendar" [ref=f51e215]
+          - button "Kongsi Jadual (WhatsApp)" [ref=f51e219]
+          - button "Baca Untuk Saya" [ref=f51e222]
+          - link "Kongsi Progress" [ref=f51e225] [cursor=pointer]:
+            - /url: https://wa.me/?text=%F0%9F%92%8A%20*Progress%20ubat%20%E2%80%94%20Mak%20Aisyah%20(Demo)%20(07-12-2026)*%0A%E2%AC%9C%20Pagi%20%E2%80%94%20belum%20ditanda%0A%E2%AC%9C%20Tengah%20hari%20%E2%80%94%20belum%20ditanda%0A%E2%AC%9C%20Petang%20%E2%80%94%20belum%20ditanda%0A%E2%AC%9C%20Malam%20%E2%80%94%20belum%20ditanda
+          - button "Cetak" [ref=f51e229]
+          - button "Padam Rekod" [ref=f51e234]
+      - contentinfo [ref=f51e238]:
+        - paragraph [ref=f51e239]: UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.
+    - navigation "Navigasi utama" [ref=f51e240]:
+      - link "Utama" [ref=f51e241] [cursor=pointer]:
+        - /url: /
+      - link "Imbas" [ref=f51e246] [cursor=pointer]:
+        - /url: /scan
+      - link "Kalendar" [ref=f51e251] [cursor=pointer]:
+        - /url: /kalendar?rekod=demo-mak-aisyah
+  - alert [ref=f51e6]

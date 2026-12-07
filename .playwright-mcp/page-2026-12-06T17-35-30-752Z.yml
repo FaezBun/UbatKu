@@ -1,0 +1,35 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e289]:
+      - banner [ref=e290]:
+        - generic [ref=e291]: UbatKu
+        - generic [ref=e296]:
+          - generic [ref=e297]: Demo Hakim (UbatKu)
+          - button "Log Keluar" [ref=e298]
+          - button "Tukar ke Bahasa Inggeris" [ref=e300]:
+            - generic [ref=e301]: EN
+      - button "Buka tip" [ref=e304]:
+        - generic [aria-hidden] [ref=e305]: "?"
+      - main [ref=e306]:
+        - heading "Pembantu Rekod Ubat & Temujanji Klinik" [level=1] [ref=e307]
+        - paragraph [ref=e308]: Demo ini menggunakan data sintetik dan anda tidak boleh memasukkan maklumat pesakit sebenar.
+        - generic [ref=e309]:
+          - heading "Rekod Tersimpan" [level=2] [ref=e310]
+          - status [ref=e311]: Memuatkan rekod…
+      - contentinfo [ref=e312]:
+        - paragraph [ref=e313]: UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.
+    - navigation "Navigasi utama" [ref=e213]:
+      - link "Utama" [active] [ref=e214] [cursor=pointer]:
+        - /url: /
+      - link "Imbas" [ref=e219] [cursor=pointer]:
+        - /url: /scan
+      - link "Kalendar" [ref=e315] [cursor=pointer]:
+        - /url: /kalendar
+  - button "Open Next.js Dev Tools" [ref=e319] [cursor=pointer]:
+    - generic [ref=e322]:
+      - text: Rendering
+      - generic [ref=e323]:
+        - generic [ref=e324]: .
+        - generic [ref=e325]: .
+        - generic [ref=e326]: .
+  - alert [ref=e228]

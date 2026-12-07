@@ -1,0 +1,11 @@
+- generic [active] [ref=f44e1]:
+  - generic [ref=f44e3]:
+    - status [ref=f44e5]: Memuatkan jadual…
+    - navigation "Navigasi utama" [ref=f44e6]:
+      - link "Utama" [ref=f44e7] [cursor=pointer]:
+        - /url: /
+      - link "Imbas" [ref=f44e12] [cursor=pointer]:
+        - /url: /scan
+      - link "Kalendar" [ref=f44e17] [cursor=pointer]:
+        - /url: /kalendar?rekod=demo-mak-aisyah
+  - alert [ref=f44e21]

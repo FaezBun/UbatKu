@@ -1,0 +1,102 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - banner [ref=e15]:
+        - button "Halaman Utama" [ref=e16]
+        - generic [ref=e19]:
+          - generic [ref=e20]: Demo Hakim (UbatKu)
+          - button "Log Keluar" [ref=e21]
+          - button "Tukar ke Bahasa Inggeris" [ref=e22]:
+            - generic [ref=e23]: EN
+      - main [ref=e24]:
+        - article [ref=e25]:
+          - generic [ref=e26]:
+            - generic [ref=e27]:
+              - generic [ref=e28]:
+                - paragraph [ref=e29]: Pesakit
+                - heading "Mak Aisyah (Demo)" [level=1] [ref=e30]
+              - img "Bahasa Malaysia" [ref=e31]: BM
+            - paragraph [ref=e32]: Jadual Ubat Harian
+            - generic [ref=e33]:
+              - generic [ref=e34]: 10-12-2026 · 10:40
+              - generic [ref=e38]: Akan datang
+              - button "Sunting Temujanji" [ref=e39]
+              - link "Lihat dalam kalendar" [ref=e43] [cursor=pointer]:
+                - /url: /kalendar?rekod=demo-mak-aisyah&tarikh=2026-12-10
+          - generic [ref=e44]:
+            - button "Paparan Mak Ayah" [pressed] [ref=e45]
+            - button "Pilihan paparan" [ref=e53]
+          - 'region "Langkah 2 daripada 2: Malam" [ref=e230]':
+            - navigation "Navigasi langkah" [ref=e231]:
+              - 'button "Waktu sebelum ini: Pagi" [ref=e232]': Sebelum
+              - button "Waktu seterusnya" [disabled]: Seterusnya
+            - paragraph [ref=e235]: Ini langkah terakhir.
+            - 'heading "Langkah 2 daripada 2: Malam" [active] [level=2] [ref=e236]'
+            - paragraph [ref=e237]: Selepas makan malam, sebelum tidur (kira-kira 9:00 malam)
+            - paragraph [ref=e238]:
+              - generic [ref=e242]: Metformin lepas makan malam, Simvastatin sebelum tidur.
+            - list [ref=e243]:
+              - listitem [ref=e244]:
+                - paragraph [ref=e245]:
+                  - generic [ref=e246]: Metformin 500mg
+                  - generic [ref=e247]: 1 biji
+                - paragraph [ref=e248]: putih bujur
+                - paragraph [ref=e249]:
+                  - generic [ref=e250]: "Arahan pada label:"
+                  - text: selepas makan
+                - generic [ref=e251]:
+                  - paragraph [ref=e252]: Fungsi
+                  - paragraph [ref=e253]: Ubat kencing manis. Bantu kawal gula dalam darah.
+                - generic [ref=e254]:
+                  - paragraph [ref=e255]: Tips
+                  - paragraph [ref=e256]: Mesti makan dulu baru makan ubat. Jangan skip makan.
+                - generic [ref=e258]:
+                  - paragraph [ref=e259]: Amaran
+                  - paragraph [ref=e260]: Kalau rasa pening, gementar atau banyak berpeluh, makan sesuatu manis dan beritahu klinik.
+              - listitem [ref=e263]:
+                - paragraph [ref=e264]:
+                  - generic [ref=e265]: Simvastatin 20mg
+                  - generic [ref=e266]: 1 biji
+                - paragraph [ref=e267]: putih bujur
+                - paragraph [ref=e268]:
+                  - generic [ref=e269]: "Arahan pada label:"
+                  - text: sebelum tidur
+                - generic [ref=e270]:
+                  - paragraph [ref=e271]: Fungsi
+                  - paragraph [ref=e272]: Ubat kolesterol. Bantu turunkan kolesterol.
+                - generic [ref=e273]:
+                  - paragraph [ref=e274]: Tips
+                  - paragraph [ref=e275]: Malam sebelum tidur. Elak air oren/greypurut (grapefruit).
+                - generic [ref=e277]:
+                  - paragraph [ref=e278]: Amaran
+                  - paragraph [ref=e279]: Kalau otot rasa sakit atau lemah, beritahu doktor.
+            - generic [ref=e282]:
+              - heading "Sudah makan semua ubat waktu ini?" [level=3] [ref=e283]
+              - button "Tanda slot ini" [ref=e284]
+            - button "Kembali ke jadual penuh" [ref=e287]
+          - generic [ref=e170]:
+            - generic [ref=e171]:
+              - heading "Temujanji" [level=2] [ref=e172]
+              - generic [ref=e175]: Akan datang
+            - generic [ref=e176]:
+              - term [ref=e177]: Tarikh
+              - definition [ref=e178]: 10-12-2026
+              - term [ref=e179]: Masa
+              - definition [ref=e180]: 10:40
+              - term [ref=e181]: Klinik
+              - definition [ref=e182]: Klinik Kesihatan Melaka
+              - term [ref=e183]: Doktor
+              - definition [ref=e184]: Dr Siti
+              - term [ref=e185]: Nota
+              - definition [ref=e186]: Bawak Jadual Ubat
+      - contentinfo [ref=e211]:
+        - paragraph [ref=e212]: UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.
+    - navigation "Navigasi utama" [ref=e213]:
+      - link "Utama" [ref=e214] [cursor=pointer]:
+        - /url: /
+      - link "Imbas" [ref=e219] [cursor=pointer]:
+        - /url: /scan
+      - link "Kalendar" [ref=e224] [cursor=pointer]:
+        - /url: /kalendar?rekod=demo-mak-aisyah
+  - button "Open Next.js Dev Tools" [ref=e11] [cursor=pointer]
+  - alert [ref=e228]

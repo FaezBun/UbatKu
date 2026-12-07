@@ -1,0 +1,4 @@
+- generic [active] [ref=f21e1]:
+  - status [ref=f21e5]: Memuatkan jadual…
+  - button "Open Next.js Dev Tools" [ref=f21e11] [cursor=pointer]
+  - alert [ref=f21e15]

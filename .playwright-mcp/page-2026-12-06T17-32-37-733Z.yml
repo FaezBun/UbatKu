@@ -1,0 +1,133 @@
+- generic [active] [ref=f45e1]:
+  - generic [ref=f45e3]:
+    - generic [ref=f45e4]:
+      - banner [ref=f45e7]:
+        - button "Halaman Utama" [ref=f45e8]
+        - generic [ref=f45e11]:
+          - button "Log Keluar" [ref=f45e12]
+          - button "Tukar ke Bahasa Inggeris" [ref=f45e13]:
+            - generic [ref=f45e14]: EN
+      - main [ref=f45e15]:
+        - article [ref=f45e16]:
+          - generic [ref=f45e17]:
+            - generic [ref=f45e18]:
+              - generic [ref=f45e19]:
+                - paragraph [ref=f45e20]: Pesakit
+                - heading "KAMAL" [level=1] [ref=f45e21]
+              - img "English" [ref=f45e22]: EN
+            - paragraph [ref=f45e23]: Jadual Ubat Harian
+            - paragraph [ref=f45e24]: Kandungan rekod ini dalam English. Menukar bahasa paparan tidak menterjemah kandungan.
+          - generic [ref=f45e25]:
+            - button "Paparan Mak Ayah" [ref=f45e26]
+            - button "Pilihan paparan" [ref=f45e34]
+          - region "Semakan Hari Ini" [ref=f45e37]:
+            - generic [ref=f45e38]:
+              - heading "Semakan Hari Ini" [level=2] [ref=f45e39]
+              - paragraph [ref=f45e40]: 0 daripada 4 waktu ditanda
+            - paragraph [ref=f45e41]: Belum semua slot ditanda
+            - list [ref=f45e42]:
+              - listitem [ref=f45e43]:
+                - generic [ref=f45e44]: Pagi
+                - generic [ref=f45e45]: Belum ditanda
+              - listitem [ref=f45e46]:
+                - generic [ref=f45e47]: Tengah hari
+                - generic [ref=f45e48]: Belum ditanda
+              - listitem [ref=f45e49]:
+                - generic [ref=f45e50]: Petang
+                - generic [ref=f45e51]: Belum ditanda
+              - listitem [ref=f45e52]:
+                - generic [ref=f45e53]: Malam
+                - generic [ref=f45e54]: Belum ditanda
+            - paragraph [ref=f45e55]: Satu tanda merangkumi semua ubat dalam waktu itu.
+          - list [ref=f45e56]:
+            - listitem [ref=f45e57]:
+              - generic [ref=f45e58]:
+                - heading "Pagi" [level=2] [ref=f45e59]
+                - generic [ref=f45e60]:
+                  - generic [ref=f45e61]: Selepas sarapan (kira-kira 8:00 pagi)
+                  - generic [ref=f45e62]: 2 jenis ubat
+              - button "Tambah konteks rutin" [ref=f45e63]
+              - status [ref=f45e67]
+              - paragraph [ref=f45e68]:
+                - generic [ref=f45e72]: Makan kedua-dua ubat selepas sarapan.
+              - list [ref=f45e73]:
+                - listitem [ref=f45e74]:
+                  - generic [ref=f45e75]:
+                    - generic [ref=f45e76]: Amlodipine 5mg
+                    - generic [ref=f45e77]: 1 biji
+                  - paragraph [ref=f45e78]:
+                    - generic [ref=f45e79]: "Arahan pada label:"
+                    - text: Makan selepas sarapan.
+                  - button "Maklumat ubat" [ref=f45e81]
+                - listitem [ref=f45e84]:
+                  - generic [ref=f45e85]:
+                    - generic [ref=f45e86]: Metformin 500mg
+                    - generic [ref=f45e87]: 1 biji
+                  - paragraph [ref=f45e88]:
+                    - generic [ref=f45e89]: "Arahan pada label:"
+                    - text: Makan selepas sarapan dan selepas makan malam.
+                  - button "Maklumat ubat" [ref=f45e91]
+              - button "Sudah Makan" [ref=f45e95]
+            - listitem [ref=f45e98]:
+              - generic [ref=f45e99]:
+                - heading "Tengah hari" [level=2] [ref=f45e100]
+                - generic [ref=f45e101]: 0 jenis ubat
+              - button "Tambah konteks rutin" [ref=f45e103]
+              - status [ref=f45e107]
+              - button "Sudah Makan" [ref=f45e109]
+            - listitem [ref=f45e112]:
+              - generic [ref=f45e113]:
+                - heading "Petang" [level=2] [ref=f45e114]
+                - generic [ref=f45e115]: 0 jenis ubat
+              - button "Tambah konteks rutin" [ref=f45e117]
+              - status [ref=f45e121]
+              - button "Sudah Makan" [ref=f45e123]
+            - listitem [ref=f45e126]:
+              - generic [ref=f45e127]:
+                - heading "Malam" [level=2] [ref=f45e128]
+                - generic [ref=f45e129]:
+                  - generic [ref=f45e130]: Selepas makan malam dan sebelum tidur
+                  - generic [ref=f45e131]: 2 jenis ubat
+              - button "Tambah konteks rutin" [ref=f45e132]
+              - status [ref=f45e136]
+              - paragraph [ref=f45e137]:
+                - generic [ref=f45e141]: Metformin selepas makan malam. Atorvastatin sebelum tidur.
+              - list [ref=f45e142]:
+                - listitem [ref=f45e143]:
+                  - generic [ref=f45e144]:
+                    - generic [ref=f45e145]: Metformin 500mg
+                    - generic [ref=f45e146]: 1 biji
+                  - paragraph [ref=f45e147]:
+                    - generic [ref=f45e148]: "Arahan pada label:"
+                    - text: Makan selepas sarapan dan selepas makan malam.
+                  - button "Maklumat ubat" [ref=f45e150]
+                - listitem [ref=f45e153]:
+                  - generic [ref=f45e154]:
+                    - generic [ref=f45e155]: Atorvastatin 20mg
+                    - generic [ref=f45e156]: 1 biji
+                  - paragraph [ref=f45e157]:
+                    - generic [ref=f45e158]: "Arahan pada label:"
+                    - text: Makan sebelum tidur.
+                  - button "Maklumat ubat" [ref=f45e160]
+              - button "Sudah Makan" [ref=f45e164]
+        - generic [ref=f45e167]:
+          - link "Sunting Rekod & Ubat" [ref=f45e168] [cursor=pointer]:
+            - /url: /jadual/cmxas156d0001j69c81c99e7d/sunting
+          - button "Simpan ke Kalendar" [ref=f45e172]
+          - button "Tambah Temujanji" [ref=f45e176]
+          - button "Kongsi Jadual (WhatsApp)" [ref=f45e179]
+          - button "Baca Untuk Saya" [ref=f45e182]
+          - link "Kongsi Progress" [ref=f45e185] [cursor=pointer]:
+            - /url: https://wa.me/?text=%F0%9F%92%8A%20*Progress%20ubat%20%E2%80%94%20KAMAL%20(07-12-2026)*%0A%E2%AC%9C%20Pagi%20%E2%80%94%20belum%20ditanda%0A%E2%AC%9C%20Tengah%20hari%20%E2%80%94%20belum%20ditanda%0A%E2%AC%9C%20Petang%20%E2%80%94%20belum%20ditanda%0A%E2%AC%9C%20Malam%20%E2%80%94%20belum%20ditanda
+          - button "Cetak" [ref=f45e189]
+          - button "Padam Rekod" [ref=f45e194]
+      - contentinfo [ref=f45e198]:
+        - paragraph [ref=f45e199]: UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.
+    - navigation "Navigasi utama" [ref=f45e200]:
+      - link "Utama" [ref=f45e201] [cursor=pointer]:
+        - /url: /
+      - link "Imbas" [ref=f45e206] [cursor=pointer]:
+        - /url: /scan
+      - link "Kalendar" [ref=f45e211] [cursor=pointer]:
+        - /url: /kalendar?rekod=cmxas156d0001j69c81c99e7d
+  - alert [ref=f45e6]

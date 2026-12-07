@@ -1,0 +1,117 @@
+- generic [ref=f44e1]:
+  - generic [ref=f44e3]:
+    - generic [ref=f44e4]:
+      - banner [ref=f44e22]:
+        - button "Halaman Utama" [ref=f44e294]
+        - generic [ref=f44e26]:
+          - generic [ref=f44e27]: Demo Hakim (UbatKu)
+          - button "Log Keluar" [ref=f44e295]
+          - button "Tukar ke Bahasa Inggeris" [ref=f44e296]:
+            - generic [ref=f44e30]: EN
+      - main [ref=f44e31]:
+        - article [ref=f44e32]:
+          - generic [ref=f44e33]:
+            - generic [ref=f44e34]:
+              - generic [ref=f44e35]:
+                - paragraph [ref=f44e36]: Pesakit
+                - heading "Mak Aisyah (Demo)" [level=1] [ref=f44e37]
+              - img "Bahasa Malaysia" [ref=f44e38]: BM
+            - paragraph [ref=f44e39]: Jadual Ubat Harian
+            - generic [ref=f44e40]:
+              - generic [ref=f44e41]: 10-12-2026 · 10:40
+              - generic [ref=f44e45]: Akan datang
+              - button "Sunting Temujanji" [ref=f44e297]
+              - link "Lihat dalam kalendar" [ref=f44e298] [cursor=pointer]:
+                - /url: /kalendar?rekod=demo-mak-aisyah&tarikh=2026-12-10
+          - generic [ref=f44e51]:
+            - button "Paparan Mak Ayah" [ref=f44e299]
+            - button "Pilihan paparan" [active] [ref=f44e300]
+          - 'region "Langkah 1 daripada 2: Pagi" [ref=f44e343]':
+            - navigation "Navigasi langkah" [ref=f44e344]:
+              - button "Waktu sebelum ini" [disabled]: Sebelum
+              - 'button "Waktu seterusnya: Malam" [ref=f44e345]': Seterusnya
+            - 'heading "Langkah 1 daripada 2: Pagi" [level=2] [ref=f44e348]'
+            - paragraph [ref=f44e349]: Lepas sarapan (kira-kira 8:00 pagi)
+            - paragraph [ref=f44e350]:
+              - generic [ref=f44e354]: Tiga ubat selepas makan sarapan. Aspirin 100mg ini perlu disahkan dulu dengan doktor atau ahli farmasi.
+            - list [ref=f44e355]:
+              - listitem [ref=f44e356]:
+                - paragraph [ref=f44e357]:
+                  - generic [ref=f44e358]: Amlodipine 5mg
+                  - generic [ref=f44e359]: 1 biji
+                - paragraph [ref=f44e360]: putih bulat
+                - paragraph [ref=f44e361]:
+                  - generic [ref=f44e362]: "Arahan pada label:"
+                  - text: lepas sarapan
+                - generic [ref=f44e363]:
+                  - paragraph [ref=f44e364]: Fungsi
+                  - paragraph [ref=f44e365]: Ubat darah tinggi. Bantu turunkan tekanan darah.
+                - generic [ref=f44e366]:
+                  - paragraph [ref=f44e367]: Tips
+                  - paragraph [ref=f44e368]: Minum pada waktu yang sama setiap hari, lepas sarapan.
+                - generic [ref=f44e370]:
+                  - paragraph [ref=f44e371]: Amaran
+                  - paragraph [ref=f44e372]: Kalau rasa pening atau bengkak kaki, beritahu klinik.
+              - listitem [ref=f44e375]:
+                - paragraph [ref=f44e376]:
+                  - generic [ref=f44e377]: Metformin 500mg
+                  - generic [ref=f44e378]: 1 biji
+                - paragraph [ref=f44e379]: putih bujur
+                - paragraph [ref=f44e380]:
+                  - generic [ref=f44e381]: "Arahan pada label:"
+                  - text: selepas makan
+                - generic [ref=f44e382]:
+                  - paragraph [ref=f44e383]: Fungsi
+                  - paragraph [ref=f44e384]: Ubat kencing manis. Bantu kawal gula dalam darah.
+                - generic [ref=f44e385]:
+                  - paragraph [ref=f44e386]: Tips
+                  - paragraph [ref=f44e387]: Mesti makan dulu baru makan ubat. Jangan skip makan.
+                - generic [ref=f44e389]:
+                  - paragraph [ref=f44e390]: Amaran
+                  - paragraph [ref=f44e391]: Kalau rasa pening, gementar atau banyak berpeluh, makan sesuatu manis dan beritahu klinik.
+              - listitem [ref=f44e394]:
+                - paragraph [ref=f44e395]:
+                  - generic [ref=f44e396]: Aspirin 100mg
+                  - generic [ref=f44e397]: 1 biji
+                - paragraph [ref=f44e398]: putih bulat kecil
+                - paragraph [ref=f44e399]:
+                  - generic [ref=f44e400]: "Arahan pada label:"
+                  - text: selepas makan
+                - generic [ref=f44e401]:
+                  - paragraph [ref=f44e402]: Fungsi
+                  - paragraph [ref=f44e403]: Ubat penipis darah. Bantu elak darah beku.
+                - generic [ref=f44e404]:
+                  - paragraph [ref=f44e405]: Tips
+                  - paragraph [ref=f44e406]: Makan lepas sarapan.
+                - generic [ref=f44e408]:
+                  - paragraph [ref=f44e409]: Amaran
+                  - paragraph [ref=f44e410]: Maklumat ubat ini kurang jelas. SILA sahkan dengan doktor atau ahli farmasi sebelum mula makan.
+            - generic [ref=f44e413]:
+              - heading "Sudah makan semua ubat waktu ini?" [level=3] [ref=f44e414]
+              - button "Tanda slot ini" [ref=f44e415]
+            - button "Kembali ke jadual penuh" [ref=f44e418]
+          - generic [ref=f44e208]:
+            - generic [ref=f44e209]:
+              - heading "Temujanji" [level=2] [ref=f44e320]
+              - generic [ref=f44e213]: Akan datang
+            - generic [ref=f44e214]:
+              - term [ref=f44e215]: Tarikh
+              - definition [ref=f44e216]: 10-12-2026
+              - term [ref=f44e217]: Masa
+              - definition [ref=f44e218]: 10:40
+              - term [ref=f44e219]: Klinik
+              - definition [ref=f44e220]: Klinik Kesihatan Melaka
+              - term [ref=f44e221]: Doktor
+              - definition [ref=f44e222]: Dr Siti
+              - term [ref=f44e223]: Nota
+              - definition [ref=f44e224]: Bawak Jadual Ubat
+      - contentinfo [ref=f44e253]:
+        - paragraph [ref=f44e254]: UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.
+    - navigation "Navigasi utama" [ref=f44e328]:
+      - link "Utama" [ref=f44e329] [cursor=pointer]:
+        - /url: /
+      - link "Imbas" [ref=f44e330] [cursor=pointer]:
+        - /url: /scan
+      - link "Kalendar" [ref=f44e331] [cursor=pointer]:
+        - /url: /kalendar?rekod=demo-mak-aisyah
+  - alert [ref=f44e21]

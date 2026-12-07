@@ -1,0 +1,144 @@
+- generic [active] [ref=f35e1]:
+  - generic [ref=f35e3]:
+    - generic [ref=f35e4]:
+      - banner [ref=f35e15]:
+        - button "Halaman Utama" [ref=f35e16]
+        - generic [ref=f35e19]:
+          - button "Log Keluar" [ref=f35e20]
+          - button "Tukar ke Bahasa Inggeris" [ref=f35e21]:
+            - generic [ref=f35e22]: EN
+      - main [ref=f35e23]:
+        - article [ref=f35e24]:
+          - generic [ref=f35e25]:
+            - generic [ref=f35e26]:
+              - generic [ref=f35e27]:
+                - paragraph [ref=f35e28]: Pesakit
+                - heading "Mak Aisyah (Demo)" [level=1] [ref=f35e29]
+              - img "Bahasa Malaysia" [ref=f35e30]: BM
+            - paragraph [ref=f35e31]: Jadual Ubat Harian
+            - generic [ref=f35e32]:
+              - generic [ref=f35e33]: 10-12-2026 · 10:40
+              - generic [ref=f35e37]: Akan datang
+              - button "Sunting Temujanji" [ref=f35e38]
+              - link "Lihat dalam kalendar" [ref=f35e42] [cursor=pointer]:
+                - /url: /kalendar?rekod=demo-mak-aisyah&tarikh=2026-12-10
+          - generic [ref=f35e43]:
+            - button "Paparan Mak Ayah" [ref=f35e44]
+            - button "Pilihan paparan" [ref=f35e52]
+          - region "Semakan Hari Ini" [ref=f35e55]:
+            - heading "Semakan Hari Ini" [level=2] [ref=f35e57]
+            - status [ref=f35e58]: Memuatkan status semakan...
+          - list [ref=f35e59]:
+            - listitem [ref=f35e60]:
+              - generic [ref=f35e61]:
+                - heading "Pagi" [level=2] [ref=f35e62]
+                - generic [ref=f35e63]:
+                  - generic [ref=f35e64]: Lepas sarapan (kira-kira 8:00 pagi)
+                  - generic [ref=f35e65]: 3 jenis ubat
+              - button "Tambah konteks rutin" [ref=f35e66]
+              - status [ref=f35e70]
+              - paragraph [ref=f35e71]:
+                - generic [ref=f35e75]: Tiga ubat selepas makan sarapan. Aspirin 100mg ini perlu disahkan dulu dengan doktor atau ahli farmasi.
+              - list [ref=f35e76]:
+                - listitem [ref=f35e77]:
+                  - generic [ref=f35e78]:
+                    - generic [ref=f35e79]: Amlodipine 5mg
+                    - generic [ref=f35e80]: 1 biji
+                  - paragraph [ref=f35e81]: putih bulat
+                  - paragraph [ref=f35e82]:
+                    - generic [ref=f35e83]: "Arahan pada label:"
+                    - text: lepas sarapan
+                  - button "Maklumat ubat" [ref=f35e85]
+                - listitem [ref=f35e88]:
+                  - generic [ref=f35e89]:
+                    - generic [ref=f35e90]: Metformin 500mg
+                    - generic [ref=f35e91]: 1 biji
+                  - paragraph [ref=f35e92]: putih bujur
+                  - paragraph [ref=f35e93]:
+                    - generic [ref=f35e94]: "Arahan pada label:"
+                    - text: selepas makan
+                  - button "Maklumat ubat" [ref=f35e96]
+                - listitem [ref=f35e99]:
+                  - generic [ref=f35e100]:
+                    - generic [ref=f35e101]: Aspirin 100mg
+                    - generic [ref=f35e102]: 1 biji
+                  - paragraph [ref=f35e103]: putih bulat kecil
+                  - paragraph [ref=f35e104]:
+                    - generic [ref=f35e105]: "Arahan pada label:"
+                    - text: selepas makan
+                  - button "Maklumat ubat" [ref=f35e107]
+            - listitem [ref=f35e110]:
+              - generic [ref=f35e111]:
+                - heading "Tengah hari" [level=2] [ref=f35e112]
+                - generic [ref=f35e113]: 0 jenis ubat
+              - button "Tambah konteks rutin" [ref=f35e115]
+              - status [ref=f35e119]
+            - listitem [ref=f35e120]:
+              - generic [ref=f35e121]:
+                - heading "Petang" [level=2] [ref=f35e122]
+                - generic [ref=f35e123]: 0 jenis ubat
+              - button "Tambah konteks rutin" [ref=f35e125]
+              - status [ref=f35e129]
+            - listitem [ref=f35e130]:
+              - generic [ref=f35e131]:
+                - heading "Malam" [level=2] [ref=f35e132]
+                - generic [ref=f35e133]:
+                  - generic [ref=f35e134]: Selepas makan malam, sebelum tidur (kira-kira 9:00 malam)
+                  - generic [ref=f35e135]: 2 jenis ubat
+              - button "Tambah konteks rutin" [ref=f35e136]
+              - status [ref=f35e140]
+              - paragraph [ref=f35e141]:
+                - generic [ref=f35e145]: Metformin lepas makan malam, Simvastatin sebelum tidur.
+              - list [ref=f35e146]:
+                - listitem [ref=f35e147]:
+                  - generic [ref=f35e148]:
+                    - generic [ref=f35e149]: Metformin 500mg
+                    - generic [ref=f35e150]: 1 biji
+                  - paragraph [ref=f35e151]: putih bujur
+                  - paragraph [ref=f35e152]:
+                    - generic [ref=f35e153]: "Arahan pada label:"
+                    - text: selepas makan
+                  - button "Maklumat ubat" [ref=f35e155]
+                - listitem [ref=f35e158]:
+                  - generic [ref=f35e159]:
+                    - generic [ref=f35e160]: Simvastatin 20mg
+                    - generic [ref=f35e161]: 1 biji
+                  - paragraph [ref=f35e162]: putih bujur
+                  - paragraph [ref=f35e163]:
+                    - generic [ref=f35e164]: "Arahan pada label:"
+                    - text: sebelum tidur
+                  - button "Maklumat ubat" [ref=f35e166]
+          - generic [ref=f35e169]:
+            - generic [ref=f35e170]:
+              - heading "Temujanji" [level=2] [ref=f35e171]
+              - generic [ref=f35e174]: Akan datang
+            - generic [ref=f35e175]:
+              - term [ref=f35e176]: Tarikh
+              - definition [ref=f35e177]: 10-12-2026
+              - term [ref=f35e178]: Masa
+              - definition [ref=f35e179]: 10:40
+              - term [ref=f35e180]: Klinik
+              - definition [ref=f35e181]: Klinik Kesihatan Melaka
+              - term [ref=f35e182]: Doktor
+              - definition [ref=f35e183]: Dr Siti
+              - term [ref=f35e184]: Nota
+              - definition [ref=f35e185]: Bawak Jadual Ubat
+        - generic [ref=f35e186]:
+          - link "Sunting Rekod & Ubat" [ref=f35e187] [cursor=pointer]:
+            - /url: /jadual/demo-mak-aisyah/sunting
+          - button "Simpan ke Kalendar" [ref=f35e191]
+          - button "Kongsi Jadual (WhatsApp)" [ref=f35e195]
+          - button "Baca Untuk Saya" [ref=f35e198]
+          - button "Cetak" [ref=f35e201]
+          - button "Padam Rekod" [ref=f35e206]
+      - contentinfo [ref=f35e210]:
+        - paragraph [ref=f35e211]: UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.
+    - navigation "Navigasi utama" [ref=f35e212]:
+      - link "Utama" [ref=f35e213] [cursor=pointer]:
+        - /url: /
+      - link "Imbas" [ref=f35e218] [cursor=pointer]:
+        - /url: /scan
+      - link "Kalendar" [ref=f35e223] [cursor=pointer]:
+        - /url: /kalendar?rekod=demo-mak-aisyah
+  - button "Open Next.js Dev Tools" [ref=f35e11] [cursor=pointer]
+  - alert [ref=f35e227]

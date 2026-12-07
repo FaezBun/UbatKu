@@ -1,0 +1,145 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e327]:
+      - banner [ref=e328]:
+        - button "Halaman Utama" [ref=e329]
+        - generic [ref=e332]:
+          - button "Log Keluar" [ref=e333]
+          - button "Tukar ke Bahasa Inggeris" [ref=e334]:
+            - generic [ref=e335]: EN
+      - main [ref=e336]:
+        - article [ref=e337]:
+          - generic [ref=e338]:
+            - generic [ref=e339]:
+              - generic [ref=e340]:
+                - paragraph [ref=e341]: Pesakit
+                - heading "Demo Satu Langkah (Synthetic)" [level=1] [ref=e342]
+              - img "Bahasa Malaysia" [ref=e343]: BM
+            - paragraph [ref=e344]: Jadual Ubat Harian
+          - generic [ref=e345]:
+            - button "Paparan Mak Ayah" [active] [ref=e346]
+            - button "Pilihan paparan" [ref=e354]
+          - region "Semakan Hari Ini" [ref=e357]:
+            - generic [ref=e358]:
+              - heading "Semakan Hari Ini" [level=2] [ref=e359]
+              - paragraph [ref=e360]: 0 daripada 4 waktu ditanda
+            - paragraph [ref=e361]: Belum semua slot ditanda
+            - list [ref=e362]:
+              - listitem [ref=e363]:
+                - generic [ref=e364]: Pagi
+                - generic [ref=e365]: Belum ditanda
+              - listitem [ref=e366]:
+                - generic [ref=e367]: Tengah hari
+                - generic [ref=e368]: Belum ditanda
+              - listitem [ref=e369]:
+                - generic [ref=e370]: Petang
+                - generic [ref=e371]: Belum ditanda
+              - listitem [ref=e372]:
+                - generic [ref=e373]: Malam
+                - generic [ref=e374]: Belum ditanda
+            - paragraph [ref=e375]: Satu tanda merangkumi semua ubat dalam waktu itu.
+          - list [ref=e376]:
+            - listitem [ref=e377]:
+              - generic [ref=e378]:
+                - heading "Pagi" [level=2] [ref=e379]
+                - generic [ref=e380]:
+                  - generic [ref=e381]: Lepas sarapan (kira-kira 8:00 pagi)
+                  - generic [ref=e382]: 2 jenis ubat
+              - generic [ref=e384]:
+                - generic:
+                  - paragraph:
+                    - generic [ref=e385]: "Konteks rutin:"
+                    - text: Selepas Makan
+                  - paragraph: Bukan arahan doktor
+                - generic [ref=e386]:
+                  - 'button "Sunting: Konteks rutin — Pagi" [ref=e387]'
+                  - 'button "Buang rutin: Konteks rutin — Pagi" [ref=e391]'
+              - status [ref=e395]
+              - paragraph [ref=e396]:
+                - generic [ref=e400]: Ambil selepas sarapan. Metformin mesti lepas makan, jangan perut kosong.
+              - list [ref=e401]:
+                - listitem [ref=e402]:
+                  - generic [ref=e403]:
+                    - generic [ref=e404]: Amlodipine 5mg
+                    - generic [ref=e405]: 1 biji
+                  - paragraph [ref=e406]: putih bulat
+                  - paragraph [ref=e407]:
+                    - generic [ref=e408]: "Arahan pada label:"
+                    - text: lepas sarapan
+                  - button "Maklumat ubat" [ref=e410]
+                - listitem [ref=e413]:
+                  - generic [ref=e414]:
+                    - generic [ref=e415]: Metformin 500mg
+                    - generic [ref=e416]: 1 biji
+                  - paragraph [ref=e417]: putih bujur
+                  - paragraph [ref=e418]:
+                    - generic [ref=e419]: "Arahan pada label:"
+                    - text: selepas makan
+                  - button "Maklumat ubat" [ref=e421]
+              - button "Sudah Makan" [ref=e425]
+            - listitem [ref=e427]:
+              - generic [ref=e428]:
+                - heading "Tengah hari" [level=2] [ref=e429]
+                - generic [ref=e430]: 0 jenis ubat
+              - button "Tambah konteks rutin" [ref=e432]
+              - status [ref=e436]
+              - button "Sudah Makan" [ref=e438]
+            - listitem [ref=e440]:
+              - generic [ref=e441]:
+                - heading "Petang" [level=2] [ref=e442]
+                - generic [ref=e443]: 0 jenis ubat
+              - button "Tambah konteks rutin" [ref=e445]
+              - status [ref=e449]
+              - button "Sudah Makan" [ref=e451]
+            - listitem [ref=e453]:
+              - generic [ref=e454]:
+                - heading "Malam" [level=2] [ref=e455]
+                - generic [ref=e456]:
+                  - generic [ref=e457]: Selepas makan malam, sebelum tidur (kira-kira 9:00 malam)
+                  - generic [ref=e458]: 2 jenis ubat
+              - button "Tambah konteks rutin" [ref=e459]
+              - status [ref=e463]
+              - paragraph [ref=e464]:
+                - generic [ref=e468]: Metformin selepas makan malam. Simvastatin sebelum tidur.
+              - list [ref=e469]:
+                - listitem [ref=e470]:
+                  - generic [ref=e471]:
+                    - generic [ref=e472]: Metformin 500mg
+                    - generic [ref=e473]: 1 biji
+                  - paragraph [ref=e474]: putih bujur
+                  - paragraph [ref=e475]:
+                    - generic [ref=e476]: "Arahan pada label:"
+                    - text: selepas makan
+                  - button "Maklumat ubat" [ref=e478]
+                - listitem [ref=e481]:
+                  - generic [ref=e482]:
+                    - generic [ref=e483]: Simvastatin 20mg
+                    - generic [ref=e484]: 1 biji
+                  - paragraph [ref=e485]: putih bujur
+                  - paragraph [ref=e486]:
+                    - generic [ref=e487]: "Arahan pada label:"
+                    - text: sebelum tidur
+                  - button "Maklumat ubat" [ref=e489]
+              - button "Sudah Makan" [ref=e493]
+        - generic [ref=e495]:
+          - link "Sunting Rekod & Ubat" [ref=e496] [cursor=pointer]:
+            - /url: /jadual/demo-one-step/sunting
+          - button "Simpan ke Kalendar" [ref=e500]
+          - button "Tambah Temujanji" [ref=e504]
+          - button "Kongsi Jadual (WhatsApp)" [ref=e507]
+          - button "Baca Untuk Saya" [ref=e510]
+          - link "Kongsi Progress" [ref=e513] [cursor=pointer]:
+            - /url: https://wa.me/?text=%F0%9F%92%8A%20*Progress%20ubat%20%E2%80%94%20Demo%20Satu%20Langkah%20(Synthetic)%20(07-12-2026)*%0A%E2%AC%9C%20Pagi%20%E2%80%94%20belum%20ditanda%0A%E2%AC%9C%20Tengah%20hari%20%E2%80%94%20belum%20ditanda%0A%E2%AC%9C%20Petang%20%E2%80%94%20belum%20ditanda%0A%E2%AC%9C%20Malam%20%E2%80%94%20belum%20ditanda
+          - button "Cetak" [ref=e517]
+          - button "Padam Rekod" [ref=e522]
+      - contentinfo [ref=e526]:
+        - paragraph [ref=e527]: UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasihat perubatan. Sahkan jadual dengan farmasi atau klinik anda.
+    - navigation "Navigasi utama" [ref=e213]:
+      - link "Utama" [ref=e214] [cursor=pointer]:
+        - /url: /
+      - link "Imbas" [ref=e219] [cursor=pointer]:
+        - /url: /scan
+      - link "Kalendar" [ref=e528] [cursor=pointer]:
+        - /url: /kalendar?rekod=demo-one-step
+  - button "Open Next.js Dev Tools" [ref=e11] [cursor=pointer]
+  - alert [ref=e228]

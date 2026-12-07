@@ -8,6 +8,11 @@
 // sets html.paparan-mak-ayah (globals.css scales the root font to 125%, so
 // every rem-based Tailwind size grows together). Failed deletes now surface
 // an error instead of failing silently.
+// Clinic-ledger view: the page is one ruled paper sheet scoped by
+// `jadual-ledger` — patient chart header, flat medicine rows with names left
+// and doses in a right-aligned column, no per-medicine cards. All existing
+// handlers, exports, check-in states and print behaviour are unchanged; the
+// layout is styled inline with Tailwind so no global CSS is coupled to it.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,7 +27,6 @@ import {
   Glasses,
   Info,
   MessageCircle,
-  Pill,
   Pencil,
   Printer,
   Send,
@@ -38,7 +42,6 @@ import { TemujanjiForm } from "@/components/temujanji-form";
 import { WhatsAppPreview } from "@/components/whatsapp-preview";
 import { formatTarikh, formatMasaDiambil, localDateIso } from "@/lib/format";
 import { setCalendarContext } from "@/lib/calendar-nav";
-import { cardCls } from "@/lib/ui";
 import {
   SLOT_ORDER,
   buildProgressText,
@@ -490,7 +493,7 @@ export function JadualClient({
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
+      <div className="jadual-ledger flex min-h-screen items-center justify-center bg-teal-50 p-6">
         <div className="w-full max-w-lg rounded-xl border-2 border-red-400 bg-red-50 p-5">
           <p role="alert" className="text-lg text-red-800">
             {error}
@@ -527,7 +530,7 @@ export function JadualClient({
 
   if (!rekod) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-teal-50">
+      <div className="jadual-ledger flex min-h-screen items-center justify-center bg-teal-50">
         <p role="status" aria-live="polite" className="text-lg text-teal-800">
           {t.loadingJadual}
         </p>
@@ -589,49 +592,74 @@ export function JadualClient({
   // guess and never text borrowed from another medicine.
   const itemById = new Map(rekod.extraction.items.map((u) => [u.id, u]));
 
+  // Clinic-ledger appointment block: ruled rows with real label/value pairs
+  // (Tarikh/Masa/Klinik/Doktor/Nota) instead of a run-on line.
   const appointmentSection = temujanji?.tarikh ? (
-    <section className={`${cardCls} mt-6 print:break-inside-avoid`}>
+    <section className="ledger-appointment border-t-2 border-teal-900/30 px-5 py-5 print:break-inside-avoid print:border-teal-900/70 print:px-0 sm:px-7">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display flex min-w-0 items-center gap-2 text-lg font-bold text-teal-900">
+        <h2 className="font-display flex min-w-0 items-center gap-2 text-xl font-bold text-teal-950 sm:text-2xl">
           <Calendar
-            className="h-6 w-6 text-teal-700"
+            className="h-6 w-6 shrink-0 text-teal-700"
             strokeWidth={2.5}
             aria-hidden
           />{" "}
           {t.appointment}
         </h2>
-        <span className="rounded-full border-2 border-amber-600 bg-amber-100 px-3 py-0.5 text-sm font-bold text-amber-900">
+        <span className="shrink-0 border-2 border-amber-600 bg-amber-50 px-2 py-0.5 text-base font-bold text-amber-900">
           {appointmentPast ? t.temuSudahLepas : t.temuAkanDatang}
         </span>
       </div>
-      <p className="tabular-nums mt-2 text-lg text-gray-800">
-        {formatTarikh(temujanji.tarikh)}
-        {temujanji.masa ? ` · ${temujanji.masa}` : ""}
-      </p>
-      {temujanji.klinik && (
-        <p className="text-base text-gray-600">{temujanji.klinik}</p>
-      )}
-      {temujanji.doktor && (
-        <p className="text-base text-gray-600">{temujanji.doktor}</p>
-      )}
-      {temujanji.nota && (
-        <p className="text-base text-gray-500">{temujanji.nota}</p>
-      )}
+      <dl className="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 text-lg">
+        <dt className="font-semibold text-teal-800">{t.date}</dt>
+        <dd className="tabular-nums break-words text-gray-900">
+          {formatTarikh(temujanji.tarikh)}
+        </dd>
+        {temujanji.masa && (
+          <>
+            <dt className="font-semibold text-teal-800">{t.time}</dt>
+            <dd className="tabular-nums break-words text-gray-900">
+              {temujanji.masa}
+            </dd>
+          </>
+        )}
+        {temujanji.klinik && (
+          <>
+            <dt className="font-semibold text-teal-800">{t.clinic}</dt>
+            <dd className="break-words text-gray-900">{temujanji.klinik}</dd>
+          </>
+        )}
+        {temujanji.doktor && (
+          <>
+            <dt className="font-semibold text-teal-800">{t.doctor}</dt>
+            <dd className="break-words text-gray-900">{temujanji.doktor}</dd>
+          </>
+        )}
+        {temujanji.nota && (
+          <>
+            <dt className="font-semibold text-teal-800">{t.notes}</dt>
+            <dd className="break-words text-gray-900">{temujanji.nota}</dd>
+          </>
+        )}
+      </dl>
       {appointmentOnly && (
         <>
-          <p className="mt-2 text-base font-medium text-teal-900">
+          <p className="mt-3 text-lg font-medium text-teal-900">
             {t.appointmentOnlyNote}
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3 print:hidden">
+          <div className="mt-3 flex flex-wrap items-center gap-2 print:hidden">
             <button
               type="button"
               onClick={() => {
                 setTemuStatus(null);
                 setShowTemujanji(true);
               }}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border-2 border-amber-700 bg-amber-100 px-3 py-1.5 font-semibold text-amber-950 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 border-amber-700 bg-amber-100 px-4 py-2 text-base font-semibold text-amber-950 shadow-[2px_2px_0_0_rgba(120,53,15,0.25)] transition-transform hover:bg-amber-200 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
             >
-              <Pencil className="h-5 w-5" strokeWidth={2.5} aria-hidden />{" "}
+              <Pencil
+                className="h-5 w-5 shrink-0"
+                strokeWidth={2.5}
+                aria-hidden
+              />{" "}
               {t.suntingTemujanji}
             </button>
             <Link
@@ -642,7 +670,7 @@ export function JadualClient({
                   tarikh: temujanji.tarikh,
                 })
               }
-              className="inline-flex min-h-[44px] items-center rounded-lg border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 print:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              className="inline-flex min-h-[48px] items-center rounded-md border-2 border-teal-900 bg-white px-4 py-2 text-base font-semibold text-teal-950 shadow-[2px_2px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 print:hidden"
             >
               {t.viewInCalendar}
             </Link>
@@ -653,12 +681,12 @@ export function JadualClient({
   ) : null;
 
   return (
-    <div className="flex min-h-screen flex-col pb-28 print:min-h-0 print:pb-0">
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
+    <div className="jadual-ledger flex min-h-screen flex-col pb-28 print:min-h-0 print:pb-0">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/20 bg-white/85 px-5 py-3 backdrop-blur print:hidden">
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 text-base font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
         >
           <ArrowLeft
             className="h-8 w-8 shrink-0"
@@ -676,7 +704,7 @@ export function JadualClient({
           <button
             type="button"
             onClick={() => signOut({ redirectTo: "/" })}
-            className="min-h-[44px] px-2 text-sm font-medium text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+            className="min-h-[44px] px-2 text-base font-medium text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
           >
             {t.logout}
           </button>
@@ -684,478 +712,503 @@ export function JadualClient({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
-        <h1 className="font-display flex items-center gap-3 text-2xl font-bold text-teal-900 sm:text-3xl">
-          <Pill
-            className="h-8 w-8 text-teal-700"
-            strokeWidth={2.5}
-            aria-hidden
-          />{" "}
-          {rekod.nama}
-        </h1>
-        <p className="mt-1 text-base text-gray-600">{t.jadualTitle}</p>
-        {/* FE-07: the content language is a property of the record —
-            changing the UI language does not translate it. */}
-        <p className="mt-1 text-sm text-gray-600">
-          <span
-            role="img"
-            aria-label={contentLangName}
-            className="rounded-full border-2 border-teal-700 px-2 py-0.5 text-xs font-bold text-teal-800"
-          >
-            {rekod.lang.toUpperCase()}
-          </span>
-          {lang !== rekod.lang &&
-            ` ${t.kandunganNota.replace("{lang}", contentLangName)}`}
-        </p>
-
-        {!appointmentOnly && temujanji?.tarikh && (
-          <div className="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 text-base text-gray-700 print:hidden">
-            <span className="tabular-nums inline-flex items-center gap-1">
-              <Calendar
-                className="h-5 w-5 text-teal-700"
-                strokeWidth={2.5}
-                aria-hidden
-              />
-              {formatTarikh(temujanji.tarikh)}
-              {temujanji.masa ? ` · ${temujanji.masa}` : ""}
-            </span>
-            <span className="rounded-full border-2 border-amber-600 bg-amber-100 px-2 py-0.5 text-sm font-bold text-amber-900">
-              {appointmentPast ? t.temuSudahLepas : t.temuAkanDatang}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setTemuStatus(null);
-                setShowTemujanji(true);
-              }}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border-2 border-amber-700 bg-amber-100 px-3 py-1.5 font-semibold text-amber-950 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
-            >
-              <Pencil className="h-5 w-5" strokeWidth={2.5} aria-hidden />{" "}
-              {t.suntingTemujanji}
-            </button>
-            <Link
-              href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
-              onClick={() =>
-                setCalendarContext({
-                  rekodId: id,
-                  tarikh: temujanji.tarikh,
-                })
-              }
-              className="inline-flex min-h-[44px] items-center font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-            >
-              {t.viewInCalendar}
-            </Link>
-          </div>
-        )}
-
-        {/* WCAG G178 in-page text control: prominent, labelled, ≥44px,
-            state exposed via aria-pressed (never colour alone). */}
-        <div className="mt-4 flex flex-wrap items-center gap-3 print:hidden">
-          <button
-            type="button"
-            onClick={toggleBig}
-            aria-pressed={big}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 px-5 py-3 text-lg font-semibold shadow-[3px_3px_0_0_rgba(19,78,74,0.3)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
-              big
-                ? "border-teal-800 bg-teal-700 text-white"
-                : "border-teal-800 bg-white text-teal-900 hover:bg-teal-50"
-            }`}
-          >
-            <Glasses className="h-6 w-6" strokeWidth={2.5} aria-hidden />{" "}
-            {t.paparanBesar}
-          </button>
-          <ScheduleViewMenu
-            id={id}
-            oneStep={oneStep}
-            oneStepAvailable={oneStepSlots.length > 0}
-            onToggleOneStep={toggleOneStep}
-          />
-        </div>
-
-        {!oneStep && !appointmentOnly && slots.length > 0 && (
-          <section
-            aria-labelledby="semakan-hari-ini"
-            className={`${cardCls} mt-4 print:hidden`}
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2
-                id="semakan-hari-ini"
-                className="font-display text-lg font-bold text-teal-900"
-              >
-                {t.semakanHariIni}
-              </h2>
-              {checkInReady && (
-                <p className="text-base font-semibold text-teal-900">
-                  {t.semakanProgress
-                    .replace("{done}", String(takenCount))
-                    .replace("{total}", String(slots.length))}
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 print:max-w-none print:px-0 print:py-0 sm:px-5">
+        <article className="ledger-sheet border-2 border-teal-900/80 bg-white shadow-[6px_6px_0_0_rgba(19,78,74,0.12)] print:border-0 print:bg-white print:shadow-none">
+          {/* Patient chart header — the ledger's single dominant block. */}
+          <header className="ledger-patient border-b-2 border-teal-900 px-5 pt-5 pb-4 print:border-teal-900/70 print:px-0 sm:px-7">
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+              <div className="min-w-0">
+                <p className="text-sm font-bold tracking-[0.18em] text-teal-700 uppercase">
+                  {t.pesakitLabel}
                 </p>
-              )}
-            </div>
-
-            {checkInLoading && (
-              <p
-                role="status"
-                aria-live="polite"
-                className="mt-2 text-base text-teal-800"
+                <h1 className="font-display mt-1 text-3xl leading-tight font-bold break-words text-teal-950 [overflow-wrap:anywhere] sm:text-4xl">
+                  {rekod.nama}
+                </h1>
+              </div>
+              {/* FE-07: the content language is a property of the record —
+                  changing the UI language does not translate it. */}
+              <span
+                role="img"
+                aria-label={contentLangName}
+                className="shrink-0 border-2 border-teal-800 px-2 py-0.5 text-sm font-bold tracking-wide text-teal-900"
               >
-                {t.semakanLoading}
+                {rekod.lang.toUpperCase()}
+              </span>
+            </div>
+            <p className="mt-2 text-lg font-semibold text-teal-900">
+              {t.jadualTitle}
+            </p>
+            {lang !== rekod.lang && (
+              <p className="mt-1 text-lg leading-relaxed text-gray-700">
+                {t.kandunganNota.replace("{lang}", contentLangName)}
               </p>
             )}
 
-            {checkInFailed && (
-              <div
-                role="alert"
-                className="mt-2 flex flex-wrap items-center gap-2 text-base font-semibold text-red-800"
-              >
-                <span>
-                  {checkInErrorKind === "expired"
-                    ? t.sessionTamat
-                    : t.semakanLoadGagal}
+            {!appointmentOnly && temujanji?.tarikh && (
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-teal-900/20 pt-3 text-base text-gray-800 print:hidden">
+                <span className="inline-flex min-w-0 items-center gap-2 text-lg font-semibold text-teal-950">
+                  <Calendar
+                    className="h-5 w-5 shrink-0 text-teal-700"
+                    strokeWidth={2.5}
+                    aria-hidden
+                  />
+                  <span className="tabular-nums break-words">
+                    {formatTarikh(temujanji.tarikh)}
+                    {temujanji.masa ? ` · ${temujanji.masa}` : ""}
+                  </span>
                 </span>
-                {checkInErrorKind === "expired" ? (
-                  <button
-                    type="button"
-                    onClick={() => signOut({ redirectTo: "/?mode=login" })}
-                    className="min-h-[44px] px-2 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                  >
-                    {t.logMasukSemula}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void loadPengambilan()}
-                    className="min-h-[44px] px-2 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                  >
-                    {t.semakanRetry}
-                  </button>
-                )}
+                <span className="shrink-0 border-2 border-amber-600 bg-amber-50 px-2 py-0.5 text-base font-bold text-amber-900">
+                  {appointmentPast ? t.temuSudahLepas : t.temuAkanDatang}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTemuStatus(null);
+                    setShowTemujanji(true);
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border-2 border-amber-700 bg-amber-100 px-3 py-1.5 text-base font-semibold text-amber-950 transition-transform hover:bg-amber-200 active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+                >
+                  <Pencil
+                    className="h-5 w-5 shrink-0"
+                    strokeWidth={2.5}
+                    aria-hidden
+                  />{" "}
+                  {t.suntingTemujanji}
+                </button>
+                <Link
+                  href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
+                  onClick={() =>
+                    setCalendarContext({
+                      rekodId: id,
+                      tarikh: temujanji.tarikh,
+                    })
+                  }
+                  className="inline-flex min-h-[44px] items-center text-base font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                >
+                  {t.viewInCalendar}
+                </Link>
               </div>
             )}
+          </header>
 
-            {checkInReady && (
-              <>
-                <p
-                  className={`mt-2 text-lg font-semibold ${
-                    allSlotsTaken ? "text-green-800" : "text-teal-900"
-                  }`}
-                >
-                  {allSlotsTaken ? t.hariLengkap : t.masihBelum}
-                </p>
-                <ul className="mt-2 space-y-1 text-base text-teal-900">
-                  {slots.map((slot) => {
-                    const taken = takenToday[slot.slot];
-                    return (
-                      <li
-                        key={slot.slot}
-                        className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
-                      >
-                        <span className="font-semibold">
-                          {slotLabel(slot.slot)}
-                        </span>
-                        <span
-                          className={taken ? "text-green-800" : "text-gray-700"}
-                        >
-                          {taken
-                            ? `${t.ditandaPada} ${formatMasaDiambil(taken.diambilPada, lang)}`
-                            : t.belumDitanda}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                  {t.semakanHint}
-                </p>
-              </>
-            )}
-          </section>
-        )}
-
-        {!oneStep && activeCheckInNotice && (
-          <p
-            role="status"
-            aria-live="polite"
-            className="mt-3 rounded-lg border-2 border-green-700 bg-green-50 p-3 text-base font-semibold text-green-900 print:hidden"
-          >
-            {activeCheckInNotice.kind === "taken"
-              ? t.semakanTakenNotice
-                  .replace("{slot}", slotLabel(activeCheckInNotice.slot))
-                  .replace(
-                    "{time}",
-                    formatMasaDiambil(activeCheckInNotice.at, lang),
-                  )
-              : t.semakanRemovedNotice.replace(
-                  "{slot}",
-                  slotLabel(activeCheckInNotice.slot),
-                )}
-          </p>
-        )}
-
-        {actionError && (
-          <p
-            role="alert"
-            className="mt-4 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-base text-red-800"
-          >
-            {actionError}
-          </p>
-        )}
-
-        {temuStatus && (
-          <p
-            role="status"
-            className="mt-4 rounded-lg border-2 border-teal-700 bg-teal-50 p-3 text-base font-semibold text-teal-900"
-          >
-            {temuStatus}
-          </p>
-        )}
-
-        {/* An appointment-only record is valid: lead with its details and
-            never imply that saving the appointment failed. */}
-        {appointmentOnly && appointmentSection}
-
-        {slots.length === 0 ? (
-          appointmentOnly ? (
-            <p className={`${cardCls} mt-6 text-lg text-teal-900`}>
-              {t.tiadaUbat}
-            </p>
-          ) : (
-            <p className={`${cardCls} mt-6 text-lg text-teal-900`}>
-              {t.jadualBelumDijana}
-            </p>
-          )
-        ) : (
-          <>
-            {oneStep && (
-              <OneStepSchedule
-                rekod={rekod}
-                slots={oneStepSlots}
-                takenToday={takenToday}
-                checkInPhase={oneStepCheckInPhase}
-                checkInErrorKind={oneStepCheckInErrorKind}
-                checkInBusy={checkInBusy}
-                notice={activeCheckInNotice}
-                onToggleSlot={toggleSudahMakan}
-                onRetry={() => void loadPengambilan()}
-                onExpired={() => signOut({ redirectTo: "/?mode=login" })}
-                onExit={closeOneStep}
-              />
-            )}
-            <ol
-              className={`mt-6 space-y-4${oneStep ? " hidden print:block" : ""}`}
+          {/* WCAG G178 in-page text control: prominent, labelled, ≥44px,
+              state exposed via aria-pressed (never colour alone). */}
+          <div className="ledger-controls flex flex-wrap items-center gap-2 px-5 py-3 print:hidden sm:px-7">
+            <button
+              type="button"
+              onClick={toggleBig}
+              aria-pressed={big}
+              className={`inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 px-4 py-2.5 text-lg font-semibold transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
+                big
+                  ? "border-teal-950 bg-teal-900 text-white"
+                  : "border-teal-900 bg-white text-teal-950 shadow-[2px_2px_0_0_rgba(19,78,74,0.25)] hover:bg-teal-50"
+              }`}
             >
-              {slots.map((slot, i) => (
-                <li key={i} className={cardCls}>
-                  <div className="flex items-baseline justify-between gap-3 print:break-after-avoid">
-                    <h2 className="font-display text-xl font-bold text-teal-900">
-                      {t.slots[slot.slot.toLowerCase()] ?? slot.slot}
-                    </h2>
-                    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-                      {slot.waktuCadangan && (
-                        <span className="tabular-nums text-lg text-gray-600">
-                          {slot.waktuCadangan}
-                        </span>
-                      )}
-                      <span className="rounded-full border-2 border-teal-700 bg-teal-50 px-2 py-0.5 text-sm font-bold text-teal-900">
-                        {slot.ubat.length}{" "}
-                        {slot.ubat.length === 1 ? t.ubatJenisSatu : t.ubatJenis}
-                      </span>
-                    </div>
-                  </div>
-                  <RoutineCueField
-                    rekodId={id}
-                    slot={slot.slot}
-                    cue={rekod.rutin?.[slot.slot] ?? null}
-                    onSaved={(slotName, cue) => {
-                      setRekod((prev) => {
-                        if (!prev) return prev;
-                        const rutin = { ...(prev.rutin ?? {}) };
-                        if (cue) rutin[slotName] = cue;
-                        else delete rutin[slotName];
-                        return { ...prev, rutin };
-                      });
-                    }}
-                  />
-                  {/* Plain-language action line first (COGA: the important
-                    information at the beginning of the chunk). */}
-                  {slot.peringatan && (
-                    <p className="mt-2 flex items-start gap-2 text-lg leading-relaxed text-teal-900">
-                      <CircleCheck
-                        className="mt-1 h-6 w-6 shrink-0 text-teal-700"
-                        strokeWidth={2.5}
-                        aria-hidden
-                      />
-                      <span>{slot.peringatan}</span>
-                    </p>
+              <Glasses className="h-6 w-6" strokeWidth={2.5} aria-hidden />{" "}
+              {t.paparanBesar}
+            </button>
+            <ScheduleViewMenu
+              id={id}
+              oneStep={oneStep}
+              oneStepAvailable={oneStepSlots.length > 0}
+              onToggleOneStep={toggleOneStep}
+            />
+          </div>
+
+          {!oneStep && !appointmentOnly && slots.length > 0 && (
+            <section
+              aria-labelledby="semakan-hari-ini"
+              className="ledger-summary border-b border-teal-900/20 px-5 py-4 print:hidden sm:px-7"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2
+                  id="semakan-hari-ini"
+                  className="text-sm font-bold tracking-[0.16em] text-teal-800 uppercase"
+                >
+                  {t.semakanHariIni}
+                </h2>
+                {checkInReady && (
+                  <p className="tabular-nums text-lg font-semibold text-teal-950">
+                    {t.semakanProgress
+                      .replace("{done}", String(takenCount))
+                      .replace("{total}", String(slots.length))}
+                  </p>
+                )}
+              </div>
+
+              {checkInLoading && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="mt-2 text-lg text-teal-800"
+                >
+                  {t.semakanLoading}
+                </p>
+              )}
+
+              {checkInFailed && (
+                <div
+                  role="alert"
+                  className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold text-red-800"
+                >
+                  <span>
+                    {checkInErrorKind === "expired"
+                      ? t.sessionTamat
+                      : t.semakanLoadGagal}
+                  </span>
+                  {checkInErrorKind === "expired" ? (
+                    <button
+                      type="button"
+                      onClick={() => signOut({ redirectTo: "/?mode=login" })}
+                      className="min-h-[44px] px-2 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                    >
+                      {t.logMasukSemula}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void loadPengambilan()}
+                      className="min-h-[44px] px-2 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                    >
+                      {t.semakanRetry}
+                    </button>
                   )}
-                  <ul className="mt-2 space-y-2">
-                    {slot.ubat.map((u) => {
-                      const terangan = rekod.jadual.teranganUbat[u.id];
-                      const recordedInstruction =
-                        itemById.get(u.id)?.arahan?.trim() || null;
+                </div>
+              )}
+
+              {checkInReady && (
+                <>
+                  <p
+                    className={`mt-2 text-lg font-semibold ${
+                      allSlotsTaken ? "text-green-800" : "text-teal-950"
+                    }`}
+                  >
+                    {allSlotsTaken ? t.hariLengkap : t.masihBelum}
+                  </p>
+                  <ul className="mt-2 divide-y divide-teal-900/10 border-y border-teal-900/15 text-lg text-teal-950">
+                    {slots.map((slot) => {
+                      const taken = takenToday[slot.slot];
                       return (
                         <li
-                          key={u.id}
-                          className="rounded-lg border-2 border-teal-800/20 bg-teal-50 px-4 py-3 print:break-inside-avoid"
+                          key={slot.slot}
+                          className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5"
                         >
-                          {/* UMS: dose clearly separated from timing, adjacent
-                            to the name, numerals, prominent. */}
-                          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-lg font-semibold text-teal-900">
-                            <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                              {u.namaLabel}
-                            </span>
-                            <span className="font-bold tabular-nums text-teal-900">
-                              {u.dos}
-                            </span>
-                          </p>
-                          {u.warnaBentuk && (
-                            <p className="text-base text-gray-600">
-                              {u.warnaBentuk}
-                            </p>
-                          )}
-                          {recordedInstruction && (
-                            <p className="mt-1 text-base leading-relaxed text-teal-900">
-                              <span className="font-semibold">
-                                {t.recordedInstruction}:
-                              </span>{" "}
-                              {recordedInstruction}
-                            </p>
-                          )}
-                          {(terangan?.fungsiMudah ||
-                            terangan?.tips ||
-                            terangan?.amaran) && (
-                            <div className="mt-1">
-                              <button
-                                type="button"
-                                aria-expanded={openInfo[u.id] ?? false}
-                                onClick={() =>
-                                  setOpenInfo((prev) => ({
-                                    ...prev,
-                                    [u.id]: !prev[u.id],
-                                  }))
-                                }
-                                className="ubat-info-toggle inline-flex min-h-[44px] items-center gap-1 rounded-lg border-2 border-teal-800/40 bg-white px-3 py-1 text-sm font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 print:hidden"
-                              >
-                                <Info
-                                  className="h-4 w-4"
-                                  strokeWidth={2.5}
-                                  aria-hidden
-                                />{" "}
-                                {openInfo[u.id] ? t.tutup : t.ubatInfo}
-                              </button>
-                              <div
-                                className={
-                                  openInfo[u.id]
-                                    ? "ubat-info-panel mt-1"
-                                    : "ubat-info-panel mt-1 hidden"
-                                }
-                              >
-                                {terangan?.fungsiMudah && (
-                                  <div className="mt-1">
-                                    <p className="text-sm font-semibold text-teal-800">
-                                      {t.fungsi}
-                                    </p>
-                                    <p className="text-base leading-relaxed text-gray-700">
-                                      {terangan.fungsiMudah}
-                                    </p>
-                                  </div>
-                                )}
-                                {terangan?.tips && (
-                                  <div className="mt-1">
-                                    <p className="text-sm font-semibold text-teal-800">
-                                      {t.tips}
-                                    </p>
-                                    <p className="text-base leading-relaxed text-gray-700">
-                                      {terangan.tips}
-                                    </p>
-                                  </div>
-                                )}
-                                {terangan?.amaran && (
-                                  <div className="mt-1 flex items-center justify-between gap-3 rounded-lg border-2 border-amber-500 bg-amber-50 p-2">
-                                    <div className="min-w-0 flex-1 text-left">
-                                      <p className="text-sm font-semibold text-amber-800">
-                                        {t.amaran}
-                                      </p>
-                                      <p className="text-base leading-relaxed text-amber-900">
-                                        {terangan.amaran}
-                                      </p>
-                                    </div>
-                                    <TriangleAlert
-                                      className="h-7 w-7 shrink-0 text-amber-600"
-                                      strokeWidth={2.5}
-                                      aria-hidden
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )}
+                          <span className="font-semibold">
+                            {slotLabel(slot.slot)}
+                          </span>
+                          <span
+                            className={`text-right ${
+                              taken ? "text-green-800" : "text-gray-700"
+                            }`}
+                          >
+                            {taken
+                              ? `${t.ditandaPada} ${formatMasaDiambil(taken.diambilPada, lang)}`
+                              : t.belumDitanda}
+                          </span>
                         </li>
                       );
                     })}
                   </ul>
+                  <p className="mt-2 text-lg leading-relaxed text-gray-600">
+                    {t.semakanHint}
+                  </p>
+                </>
+              )}
+            </section>
+          )}
 
-                  {/* "Sudah Makan ✓" — one tap per slot per day (adherence
+          {!oneStep && activeCheckInNotice && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mx-5 mt-3 rounded-md border-2 border-green-700 bg-green-50 p-3 text-lg font-semibold text-green-900 print:hidden sm:mx-7"
+            >
+              {activeCheckInNotice.kind === "taken"
+                ? t.semakanTakenNotice
+                    .replace("{slot}", slotLabel(activeCheckInNotice.slot))
+                    .replace(
+                      "{time}",
+                      formatMasaDiambil(activeCheckInNotice.at, lang),
+                    )
+                : t.semakanRemovedNotice.replace(
+                    "{slot}",
+                    slotLabel(activeCheckInNotice.slot),
+                  )}
+            </p>
+          )}
+
+          {actionError && (
+            <p
+              role="alert"
+              className="mx-5 mt-4 rounded-md border-2 border-red-400 bg-red-50 p-3 text-lg text-red-800 print:mx-0 sm:mx-7"
+            >
+              {actionError}
+            </p>
+          )}
+
+          {temuStatus && (
+            <p
+              role="status"
+              className="mx-5 mt-4 rounded-md border-2 border-teal-700 bg-teal-50 p-3 text-lg font-semibold text-teal-900 print:mx-0 sm:mx-7"
+            >
+              {temuStatus}
+            </p>
+          )}
+
+          {/* An appointment-only record is valid: lead with its details and
+            never imply that saving the appointment failed. */}
+          {appointmentOnly && appointmentSection}
+
+          {slots.length === 0 ? (
+            <p className="px-5 py-8 text-lg text-teal-950 print:px-0 sm:px-7">
+              {appointmentOnly ? t.tiadaUbat : t.jadualBelumDijana}
+            </p>
+          ) : (
+            <>
+              {oneStep && (
+                <div className="px-5 pt-1 print:hidden sm:px-7">
+                  <OneStepSchedule
+                    rekod={rekod}
+                    slots={oneStepSlots}
+                    takenToday={takenToday}
+                    checkInPhase={oneStepCheckInPhase}
+                    checkInErrorKind={oneStepCheckInErrorKind}
+                    checkInBusy={checkInBusy}
+                    notice={activeCheckInNotice}
+                    onToggleSlot={toggleSudahMakan}
+                    onRetry={() => void loadPengambilan()}
+                    onExpired={() => signOut({ redirectTo: "/?mode=login" })}
+                    onExit={closeOneStep}
+                  />
+                </div>
+              )}
+              {/* Flat ruled ledger: one row per medicine, name left, dose in a
+                consistent right column; no per-medicine cards. */}
+              <ol
+                className={`ledger-slots${oneStep ? " hidden print:block" : ""}`}
+              >
+                {slots.map((slot, i) => (
+                  <li
+                    key={i}
+                    className="ledger-slot border-b border-teal-900/20 px-5 py-5 last:border-b-0 print:border-teal-900/50 print:px-0 sm:px-7"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 print:break-after-avoid">
+                      <h2 className="font-display min-w-0 text-2xl leading-tight font-bold text-teal-950 sm:text-3xl">
+                        {slotLabel(slot.slot)}
+                      </h2>
+                      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 sm:justify-end">
+                        {slot.waktuCadangan && (
+                          <span className="tabular-nums text-lg font-semibold text-gray-700">
+                            {slot.waktuCadangan}
+                          </span>
+                        )}
+                        <span className="text-sm font-bold tracking-wide text-teal-700 uppercase">
+                          {slot.ubat.length}{" "}
+                          {slot.ubat.length === 1
+                            ? t.ubatJenisSatu
+                            : t.ubatJenis}
+                        </span>
+                      </div>
+                    </div>
+                    <RoutineCueField
+                      rekodId={id}
+                      slot={slot.slot}
+                      cue={rekod.rutin?.[slot.slot] ?? null}
+                      onSaved={(slotName, cue) => {
+                        setRekod((prev) => {
+                          if (!prev) return prev;
+                          const rutin = { ...(prev.rutin ?? {}) };
+                          if (cue) rutin[slotName] = cue;
+                          else delete rutin[slotName];
+                          return { ...prev, rutin };
+                        });
+                      }}
+                    />
+                    {/* Plain-language action line first (COGA: the important
+                    information at the beginning of the chunk). */}
+                    {slot.peringatan && (
+                      <p className="mt-2 flex items-start gap-2 text-lg leading-relaxed text-teal-950">
+                        <CircleCheck
+                          className="mt-1 h-6 w-6 shrink-0 text-teal-700"
+                          strokeWidth={2.5}
+                          aria-hidden
+                        />
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                          {slot.peringatan}
+                        </span>
+                      </p>
+                    )}
+                    {/* `empty:hidden` keeps a slot with no medicines from
+                        printing as a pair of stray rules. */}
+                    <ul className="ledger-meds mt-3 divide-y divide-teal-900/15 border-y border-teal-900/25 empty:hidden print:divide-teal-900/60 print:border-teal-900/60">
+                      {slot.ubat.map((u) => {
+                        const terangan = rekod.jadual.teranganUbat[u.id];
+                        const recordedInstruction =
+                          itemById.get(u.id)?.arahan?.trim() || null;
+                        return (
+                          <li
+                            key={u.id}
+                            className="ledger-med py-3 print:break-inside-avoid"
+                          >
+                            {/* UMS: dose clearly separated from timing, adjacent
+                            to the name, numerals, prominent. Name and dose share
+                            one baseline row; dose stays right-aligned when the
+                            row wraps on narrow screens. */}
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                              <span className="ledger-med-name min-w-0 flex-[1_1_14ch] text-lg leading-snug font-bold break-words text-teal-950 [overflow-wrap:anywhere]">
+                                {u.namaLabel}
+                              </span>
+                              <span className="ledger-med-dose ml-auto min-w-0 max-w-full text-right text-xl leading-snug font-bold break-words tabular-nums text-teal-950 [overflow-wrap:anywhere]">
+                                {u.dos}
+                              </span>
+                            </div>
+                            {u.warnaBentuk && (
+                              <p className="mt-0.5 text-lg leading-relaxed break-words text-gray-700 [overflow-wrap:anywhere]">
+                                {u.warnaBentuk}
+                              </p>
+                            )}
+                            {recordedInstruction && (
+                              <p className="mt-1 text-lg leading-relaxed break-words text-teal-950 [overflow-wrap:anywhere]">
+                                <span className="font-semibold">
+                                  {t.recordedInstruction}:
+                                </span>{" "}
+                                {recordedInstruction}
+                              </p>
+                            )}
+                            {(terangan?.fungsiMudah ||
+                              terangan?.tips ||
+                              terangan?.amaran) && (
+                              <div>
+                                <button
+                                  type="button"
+                                  aria-expanded={openInfo[u.id] ?? false}
+                                  onClick={() =>
+                                    setOpenInfo((prev) => ({
+                                      ...prev,
+                                      [u.id]: !prev[u.id],
+                                    }))
+                                  }
+                                  className="ubat-info-toggle inline-flex min-h-[44px] items-center gap-1.5 text-lg font-semibold text-teal-800 underline decoration-teal-700/40 underline-offset-4 hover:text-teal-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 print:hidden"
+                                >
+                                  <Info
+                                    className="h-5 w-5 shrink-0"
+                                    strokeWidth={2.5}
+                                    aria-hidden
+                                  />{" "}
+                                  {openInfo[u.id] ? t.tutup : t.ubatInfo}
+                                </button>
+                                <div
+                                  className={`ubat-info-panel mt-1 border-l-2 border-teal-700/30 pl-4 ${
+                                    openInfo[u.id] ? "" : "hidden"
+                                  }`}
+                                >
+                                  {terangan?.fungsiMudah && (
+                                    <div className="mt-1">
+                                      <p className="text-sm font-bold tracking-wide text-teal-700 uppercase">
+                                        {t.fungsi}
+                                      </p>
+                                      <p className="text-lg leading-relaxed break-words text-gray-700 [overflow-wrap:anywhere]">
+                                        {terangan.fungsiMudah}
+                                      </p>
+                                    </div>
+                                  )}
+                                  {terangan?.tips && (
+                                    <div className="mt-2">
+                                      <p className="text-sm font-bold tracking-wide text-teal-700 uppercase">
+                                        {t.tips}
+                                      </p>
+                                      <p className="text-lg leading-relaxed break-words text-gray-700 [overflow-wrap:anywhere]">
+                                        {terangan.tips}
+                                      </p>
+                                    </div>
+                                  )}
+                                  {terangan?.amaran && (
+                                    <div className="mt-2 flex items-center justify-between gap-3 rounded-md border-2 border-amber-500 bg-amber-50 p-3 print:break-inside-avoid">
+                                      <div className="min-w-0 flex-1 text-left">
+                                        <p className="text-sm font-bold tracking-wide text-amber-800 uppercase">
+                                          {t.amaran}
+                                        </p>
+                                        <p className="text-lg leading-relaxed break-words text-amber-900 [overflow-wrap:anywhere]">
+                                          {terangan.amaran}
+                                        </p>
+                                      </div>
+                                      <TriangleAlert
+                                        className="h-7 w-7 shrink-0 text-amber-600"
+                                        strokeWidth={2.5}
+                                        aria-hidden
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    {/* "Sudah Makan ✓" — one tap per slot per day (adherence
                     check-off + Real User usage evidence). The control only
                     exists after the authoritative GET succeeds; an unknown
                     state must not look like an untaken slot. */}
-                  {checkInReady && (
-                    <div className="mt-4 print:hidden">
-                      <button
-                        type="button"
-                        onClick={() => toggleSudahMakan(slot.slot)}
-                        aria-pressed={Boolean(takenToday[slot.slot])}
-                        disabled={checkInBusy}
-                        className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border-2 px-6 py-3 text-lg font-bold shadow-[3px_3px_0_0_rgba(21,128,61,0.35)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900 ${
-                          takenToday[slot.slot]
-                            ? "border-green-900 bg-green-700 text-white"
-                            : "border-green-800 bg-white text-green-900 hover:bg-green-50"
-                        }`}
-                      >
-                        <Check
-                          className="h-7 w-7"
-                          strokeWidth={3}
-                          aria-hidden
-                        />
-                        {takenToday[slot.slot]
-                          ? `${t.sudahMakan} · ${t.ditandaPada} ${formatMasaDiambil(takenToday[slot.slot].diambilPada, lang)}`
-                          : t.sudahMakan}
-                      </button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
+                    {checkInReady && (
+                      <div className="mt-4 print:hidden">
+                        <button
+                          type="button"
+                          onClick={() => toggleSudahMakan(slot.slot)}
+                          aria-pressed={Boolean(takenToday[slot.slot])}
+                          disabled={checkInBusy}
+                          className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-md border-2 px-6 py-3 text-lg font-bold shadow-[2px_2px_0_0_rgba(21,128,61,0.35)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900 ${
+                            takenToday[slot.slot]
+                              ? "border-green-900 bg-green-700 text-white"
+                              : "border-green-800 bg-white text-green-900 hover:bg-green-50"
+                          }`}
+                        >
+                          <Check
+                            className="h-7 w-7"
+                            strokeWidth={3}
+                            aria-hidden
+                          />
+                          {takenToday[slot.slot]
+                            ? `${t.sudahMakan} · ${t.ditandaPada} ${formatMasaDiambil(takenToday[slot.slot].diambilPada, lang)}`
+                            : t.sudahMakan}
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
 
-        {!appointmentOnly && appointmentSection}
+          {!appointmentOnly && appointmentSection}
+        </article>
 
         <div
-          className={`mt-6 flex flex-wrap gap-3 print:hidden${oneStep ? " hidden" : ""}`}
+          className={`ledger-actions mt-5 flex flex-wrap items-center gap-2 print:hidden${oneStep ? " hidden" : ""}`}
         >
           <Link
             href={`/jadual/${id}/sunting`}
-            className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 border-teal-950 bg-teal-800 px-4 py-2.5 text-base font-semibold text-white shadow-[2px_2px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-900 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-950"
           >
             <Pencil
-              className="mr-1 inline h-5 w-5"
+              className="h-5 w-5 shrink-0"
               strokeWidth={2.5}
               aria-hidden
-            />{" "}
+            />
             {t.suntingBtn}
           </Link>
           <button
             type="button"
             onClick={() => void exportIcs()}
             disabled={icsBusy || !rekod}
-            className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 border-teal-900 bg-white px-4 py-2.5 text-base font-semibold text-teal-950 shadow-[2px_2px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
             <Download
-              className="mr-1 inline h-5 w-5"
+              className="h-5 w-5 shrink-0"
               strokeWidth={2.5}
               aria-hidden
-            />{" "}
+            />
             {icsBusy ? t.eksportIcsSedia : t.exportIcs}
           </button>
           {!temujanji?.tarikh && (
@@ -1165,39 +1218,39 @@ export function JadualClient({
                 setTemuStatus(null);
                 setShowTemujanji(true);
               }}
-              className="rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 border-amber-700 bg-amber-400 px-4 py-2.5 text-base font-semibold text-amber-950 shadow-[2px_2px_0_0_rgba(120,53,15,0.3)] transition-transform hover:bg-amber-300 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
             >
               <Calendar
-                className="mr-1 inline h-5 w-5"
+                className="h-5 w-5 shrink-0"
                 strokeWidth={2.5}
                 aria-hidden
-              />{" "}
+              />
               {t.tambahTemujanji}
             </button>
           )}
           <button
             type="button"
             onClick={() => setWaOpen(true)}
-            className="rounded-xl border-2 border-green-800 bg-green-700 px-5 py-3 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(22,101,52,0.4)] transition-transform hover:bg-green-700 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 border-green-900 bg-green-700 px-4 py-2.5 text-base font-semibold text-white shadow-[2px_2px_0_0_rgba(22,101,52,0.4)] transition-transform hover:bg-green-800 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900"
           >
             <MessageCircle
-              className="mr-1 inline h-5 w-5"
+              className="h-5 w-5 shrink-0"
               strokeWidth={2.5}
               aria-hidden
-            />{" "}
+            />
             {t.exportWa}
           </button>
           <button
             type="button"
             onClick={readAloud}
             disabled={ttsBusy || !rekod}
-            className="rounded-xl border-2 border-amber-700 bg-amber-400 px-5 py-3 text-base font-semibold text-amber-950 shadow-[3px_3px_0_0_rgba(120,53,15,0.35)] transition-transform hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 border-amber-700 bg-amber-400 px-4 py-2.5 text-base font-semibold text-amber-950 shadow-[2px_2px_0_0_rgba(120,53,15,0.3)] transition-transform hover:bg-amber-300 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
           >
             <BookOpen
-              className="mr-1 inline h-5 w-5"
+              className="h-5 w-5 shrink-0"
               strokeWidth={2.5}
               aria-hidden
-            />{" "}
+            />
             {ttsBusy ? t.sediakanSuara : t.bacaUntukSaya}
           </button>
           {rekod && checkInReady && (
@@ -1207,26 +1260,26 @@ export function JadualClient({
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 border-teal-900 bg-white px-4 py-2.5 text-base font-semibold text-teal-950 shadow-[2px_2px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
             >
               <Send
-                className="mr-1 inline h-5 w-5"
+                className="h-5 w-5 shrink-0"
                 strokeWidth={2.5}
                 aria-hidden
-              />{" "}
+              />
               {t.hantarProgress}
             </a>
           )}
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-xl border-2 border-teal-800 bg-white px-5 py-3 text-base font-semibold text-teal-900 shadow-[3px_3px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 border-teal-900 bg-white px-4 py-2.5 text-base font-semibold text-teal-950 shadow-[2px_2px_0_0_rgba(19,78,74,0.2)] transition-transform hover:bg-teal-50 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
           >
             <Printer
-              className="mr-1 inline h-5 w-5"
+              className="h-5 w-5 shrink-0"
               strokeWidth={2.5}
               aria-hidden
-            />{" "}
+            />
             {t.print}
           </button>
           <button
@@ -1235,7 +1288,7 @@ export function JadualClient({
             onClick={() => setConfirmDelete(true)}
             aria-label={deleting ? t.memadam : t.delete}
             title={deleting ? t.memadam : t.delete}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-none border-2 border-red-800/80 bg-white text-red-700 shadow-[3px_3px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+            className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-md border-2 border-red-800/80 bg-white text-red-700 shadow-[2px_2px_0_0_rgba(153,27,27,0.25)] transition-transform hover:bg-red-50 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
           >
             <Trash2 className="h-5 w-5" strokeWidth={2.5} aria-hidden />
           </button>
@@ -1246,7 +1299,7 @@ export function JadualClient({
             ref={deleteErrorRef}
             tabIndex={-1}
             role="alert"
-            className="mt-3 rounded-lg border-2 border-red-400 bg-red-50 p-3 text-base text-red-800"
+            className="mt-3 rounded-md border-2 border-red-400 bg-red-50 p-3 text-lg text-red-800"
           >
             {deleteError}
           </p>
