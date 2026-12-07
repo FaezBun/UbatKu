@@ -35,8 +35,6 @@ export function AuthPanel({
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [demoFilled, setDemoFilled] = useState(false);
-
   // Google OAuth is baked in at build time (Docker build arg via compose).
   const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "1";
 
@@ -64,7 +62,6 @@ export function AuthPanel({
     if (busy) return;
     setMode(next);
     setError(null);
-    setDemoFilled(false);
   };
 
   // Prefill the public demo account, but never sign in automatically — the
@@ -75,7 +72,6 @@ export function AuthPanel({
     setEmail("demo@ubatku.my");
     setPassword("ubatku-demo");
     setError(null);
-    setDemoFilled(true);
     window.setTimeout(() => {
       document.getElementById("auth-login-submit")?.focus();
     }, 80);
@@ -191,20 +187,14 @@ export function AuthPanel({
 
       {faceMode === "login" && (
         <div className="mt-4 text-center">
-          <p className="text-sm leading-relaxed text-gray-600">{t.demoHint}</p>
           <button
             type="button"
             disabled={busy}
             onClick={fillDemo}
-            className="mt-2 min-h-11 rounded-lg border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-40"
+            className="min-h-11 rounded-lg border-2 border-teal-800 bg-white px-4 py-2 text-base font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-40"
           >
             {t.cubaDemo}
           </button>
-          {demoFilled && (
-            <p role="status" className="mt-1 text-sm text-teal-800">
-              {t.demoDiisi}
-            </p>
-          )}
         </div>
       )}
     </div>

@@ -562,11 +562,6 @@ export function JadualClient({
   const checkInFailed =
     checkInRecordId === id && checkInState === "error" && checkInDay === today;
   const checkInLoading = !checkInReady && !checkInFailed;
-  const takenCount = checkInReady
-    ? slots.filter((slot) => takenToday[slot.slot]).length
-    : 0;
-  const allSlotsTaken =
-    checkInReady && slots.length > 0 && takenCount === slots.length;
   const oneStepSlots = slots.filter((slot) => slot.ubat.length > 0);
   const oneStep = oneStepFor === id && oneStepSlots.length > 0;
   const oneStepCheckInPhase = checkInReady
@@ -605,7 +600,7 @@ export function JadualClient({
           />{" "}
           {t.appointment}
         </h2>
-        <span className="shrink-0 border-2 border-amber-600 bg-amber-50 px-2 py-0.5 text-base font-bold text-amber-900">
+        <span className="shrink-0 rounded-full border-2 border-amber-600 bg-amber-50 px-2.5 py-0.5 text-base font-bold text-amber-900">
           {appointmentPast ? t.temuSudahLepas : t.temuAkanDatang}
         </span>
       </div>
@@ -713,7 +708,7 @@ export function JadualClient({
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 print:max-w-none print:px-0 print:py-0 sm:px-5">
-        <article className="ledger-sheet border-2 border-teal-900/80 bg-white shadow-[6px_6px_0_0_rgba(19,78,74,0.12)] print:border-0 print:bg-white print:shadow-none">
+        <article className="ledger-sheet rounded-2xl border-2 border-teal-900/80 bg-white shadow-[6px_6px_0_0_rgba(19,78,74,0.12)] print:border-0 print:bg-white print:shadow-none">
           {/* Patient chart header — the ledger's single dominant block. */}
           <header className="ledger-patient border-b-2 border-teal-900 px-5 pt-5 pb-4 print:border-teal-900/70 print:px-0 sm:px-7">
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -730,7 +725,7 @@ export function JadualClient({
               <span
                 role="img"
                 aria-label={contentLangName}
-                className="shrink-0 border-2 border-teal-800 px-2 py-0.5 text-sm font-bold tracking-wide text-teal-900"
+                className="shrink-0 rounded-md border-2 border-teal-800 px-2 py-0.5 text-sm font-bold tracking-wide text-teal-900"
               >
                 {rekod.lang.toUpperCase()}
               </span>
@@ -746,27 +741,38 @@ export function JadualClient({
 
             {!appointmentOnly && temujanji?.tarikh && (
               <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-teal-900/20 pt-3 text-base text-gray-800 print:hidden">
-                <span className="inline-flex min-w-0 items-center gap-2 text-lg font-semibold text-teal-950">
-                  <Calendar
-                    className="h-5 w-5 shrink-0 text-teal-700"
-                    strokeWidth={2.5}
-                    aria-hidden
-                  />
-                  <span className="tabular-nums break-words">
-                    {formatTarikh(temujanji.tarikh)}
-                    {temujanji.masa ? ` · ${temujanji.masa}` : ""}
+                <div className="flex min-w-0 flex-col gap-y-1">
+                  <span className="inline-flex min-w-0 items-center gap-2 text-lg font-semibold text-teal-950">
+                    <Calendar
+                      className="h-5 w-5 shrink-0 text-teal-700"
+                      strokeWidth={2.5}
+                      aria-hidden
+                    />
+                    <span className="tabular-nums break-words">
+                      {formatTarikh(temujanji.tarikh)}
+                      {temujanji.masa ? ` · ${temujanji.masa}` : ""}
+                    </span>
                   </span>
-                </span>
-                <span className="shrink-0 border-2 border-amber-600 bg-amber-50 px-2 py-0.5 text-base font-bold text-amber-900">
-                  {appointmentPast ? t.temuSudahLepas : t.temuAkanDatang}
-                </span>
+                  <Link
+                    href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
+                    onClick={() =>
+                      setCalendarContext({
+                        rekodId: id,
+                        tarikh: temujanji.tarikh,
+                      })
+                    }
+                    className="inline-flex min-h-[44px] items-center text-base font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  >
+                    {t.viewInCalendar}
+                  </Link>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
                     setTemuStatus(null);
                     setShowTemujanji(true);
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border-2 border-amber-700 bg-amber-100 px-3 py-1.5 text-base font-semibold text-amber-950 transition-transform hover:bg-amber-200 active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+                  className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-md border-2 border-amber-700 bg-amber-100 px-3 py-1.5 text-base font-semibold text-amber-950 transition-transform hover:bg-amber-200 active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
                 >
                   <Pencil
                     className="h-5 w-5 shrink-0"
@@ -775,18 +781,6 @@ export function JadualClient({
                   />{" "}
                   {t.suntingTemujanji}
                 </button>
-                <Link
-                  href={`/kalendar?rekod=${encodeURIComponent(id)}&tarikh=${encodeURIComponent(temujanji.tarikh)}`}
-                  onClick={() =>
-                    setCalendarContext({
-                      rekodId: id,
-                      tarikh: temujanji.tarikh,
-                    })
-                  }
-                  className="inline-flex min-h-[44px] items-center text-base font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                >
-                  {t.viewInCalendar}
-                </Link>
               </div>
             )}
           </header>
@@ -827,13 +821,6 @@ export function JadualClient({
                 >
                   {t.semakanHariIni}
                 </h2>
-                {checkInReady && (
-                  <p className="tabular-nums text-lg font-semibold text-teal-950">
-                    {t.semakanProgress
-                      .replace("{done}", String(takenCount))
-                      .replace("{total}", String(slots.length))}
-                  </p>
-                )}
               </div>
 
               {checkInLoading && (
@@ -878,13 +865,6 @@ export function JadualClient({
 
               {checkInReady && (
                 <>
-                  <p
-                    className={`mt-2 text-lg font-semibold ${
-                      allSlotsTaken ? "text-green-800" : "text-teal-950"
-                    }`}
-                  >
-                    {allSlotsTaken ? t.hariLengkap : t.masihBelum}
-                  </p>
                   <ul className="mt-2 divide-y divide-teal-900/10 border-y border-teal-900/15 text-lg text-teal-950">
                     {slots.map((slot) => {
                       const taken = takenToday[slot.slot];
@@ -997,11 +977,6 @@ export function JadualClient({
                         {slotLabel(slot.slot)}
                       </h2>
                       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 sm:justify-end">
-                        {slot.waktuCadangan && (
-                          <span className="tabular-nums text-lg font-semibold text-gray-700">
-                            {slot.waktuCadangan}
-                          </span>
-                        )}
                         <span className="text-sm font-bold tracking-wide text-teal-700 uppercase">
                           {slot.ubat.length}{" "}
                           {slot.ubat.length === 1
@@ -1057,16 +1032,25 @@ export function JadualClient({
                             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
                               <span className="ledger-med-name min-w-0 flex-[1_1_14ch] text-lg leading-snug font-bold break-words text-teal-950 [overflow-wrap:anywhere]">
                                 {u.namaLabel}
+                                {u.warnaBentuk && (
+                                  <>
+                                    {" "}
+                                    <span
+                                      aria-hidden="true"
+                                      className="font-normal text-teal-900/40"
+                                    >
+                                      |
+                                    </span>{" "}
+                                    <span className="font-normal text-gray-700">
+                                      {u.warnaBentuk}
+                                    </span>
+                                  </>
+                                )}
                               </span>
                               <span className="ledger-med-dose ml-auto min-w-0 max-w-full text-right text-xl leading-snug font-bold break-words tabular-nums text-teal-950 [overflow-wrap:anywhere]">
                                 {u.dos}
                               </span>
                             </div>
-                            {u.warnaBentuk && (
-                              <p className="mt-0.5 text-lg leading-relaxed break-words text-gray-700 [overflow-wrap:anywhere]">
-                                {u.warnaBentuk}
-                              </p>
-                            )}
                             {recordedInstruction && (
                               <p className="mt-1 text-lg leading-relaxed break-words text-teal-950 [overflow-wrap:anywhere]">
                                 <span className="font-semibold">

@@ -275,83 +275,37 @@ html {
 /* ==========================================================================
    Jadual — clinic-ledger page treatment
    Scoped to the `.jadual-ledger` root owned by the jadual view. The ledger
-   direction: warm paper #fffdf6 on the sheet, ink #173330 for primary copy,
-   teal #075f59 for accents and amber #fff2cc for selection/menu states. The
-   flat sheet has no offset shadows; rules are neutral ink. Structural layout,
-   display utilities (hidden/print:hidden) and red/green/amber status colours
-   are intentionally left untouched. The medicine list's ruled rows stay in
-   the markup; this block only themes the sheet, neutral type and shared
-   descendants (dialogs, routine cue, view menu) plus print/focus states.
+   keeps the app's existing white/teal palette: white sheet, teal structural
+   rules, teal-950 copy. The flat sheet carries no offset shadows; the ruled
+   medicine rows stay in the markup. This block flattens shadow utilities
+   inside the root (the shared view menu keeps its tactile stamp shadow),
+   turns the routine cue into a teal margin note, dims dialog backdrops in
+   ink, adds ledger focus rings, and prints black-on-white stock.
    ========================================================================== */
 
 .jadual-ledger {
-  --ledger-paper: #fffdf6;
   --ledger-ink: #173330;
   --ledger-teal: #075f59;
   --ledger-amber: #fff2cc;
-  --ledger-rule: rgba(23, 51, 48, 0.2);
-  --ledger-rule-strong: rgba(23, 51, 48, 0.45);
 
   color-scheme: light;
-  color: var(--ledger-ink);
+  accent-color: var(--ledger-teal);
   font-variant-numeric: tabular-nums;
 }
 
-/* The view still carries shadow utilities in its markup; flatten only those
-   consumers rather than every element in the subtree. */
-.jadual-ledger :where([class*="shadow-"]) {
+/* The view still carries shadow utilities in its markup; flatten them for
+   the flat sheet — except the shared view menu (toggle + panel), which
+   keeps its original tactile stamp shadow. */
+.jadual-ledger
+  :where(
+    [class*="shadow-"]:not(#schedule-view-toggle):not(#schedule-view-menu)
+  ) {
   box-shadow: none;
 }
 
 .jadual-ledger ::selection {
   background-color: var(--ledger-amber);
   color: var(--ledger-ink);
-}
-
-/* Primary copy in the sheet uses warm ink; teal stays the accent. */
-.jadual-ledger :where(.text-teal-950, .text-teal-900) {
-  color: var(--ledger-ink);
-}
-
-/* Warm the neutral copy without touching semantic status colours. */
-.jadual-ledger :where(.text-gray-900) {
-  color: var(--ledger-ink);
-}
-
-.jadual-ledger :where(.text-gray-800) {
-  color: #2c4038;
-}
-
-.jadual-ledger :where(.text-gray-700) {
-  color: #40534b;
-}
-
-.jadual-ledger :where(.text-gray-600) {
-  color: #53655d;
-}
-
-/* The warm paper is the sheet itself, not the whole viewport. */
-.jadual-ledger .ledger-sheet {
-  background-color: var(--ledger-paper);
-  border-color: var(--ledger-ink);
-  box-shadow: none;
-}
-
-/* Neutral ink rules replace the teal-tinted structural rules. */
-.jadual-ledger .ledger-patient {
-  border-bottom-color: var(--ledger-ink);
-}
-
-.jadual-ledger :where(.ledger-summary, .ledger-slot, .ledger-appointment) {
-  border-color: var(--ledger-rule);
-}
-
-.jadual-ledger .ledger-meds {
-  border-color: var(--ledger-rule-strong);
-}
-
-.jadual-ledger .ledger-meds > .ledger-med {
-  border-color: var(--ledger-rule);
 }
 
 /* Routine cue (RoutineCueField) becomes a teal margin note, not a dashed card.
@@ -364,47 +318,9 @@ html {
   background-color: transparent;
 }
 
-/* Shared view menu (ScheduleViewMenu): ledger paper, amber focus/hover. */
-.jadual-ledger #schedule-view-toggle {
-  background-color: var(--ledger-paper);
-  border-color: var(--ledger-teal);
-  border-radius: 2px;
-}
-
-.jadual-ledger #schedule-view-toggle:hover,
-.jadual-ledger #schedule-view-toggle[aria-expanded="true"] {
-  background-color: var(--ledger-amber);
-}
-
-.jadual-ledger #schedule-view-menu {
-  background-color: var(--ledger-paper);
-  border-color: var(--ledger-ink);
-  border-radius: 2px;
-}
-
-.jadual-ledger #schedule-view-menu :where(.border-t-2) {
-  border-top-color: var(--ledger-rule);
-}
-
-.jadual-ledger #schedule-view-menu :where(a, button):hover,
-.jadual-ledger #schedule-view-menu :where(a, button):focus-visible {
-  background-color: var(--ledger-amber);
-}
-
-/* Shared native dialogs (routine cue editor, appointment, delete confirm,
-   WhatsApp preview). Layout is untouched; chrome becomes ledger stock. */
-.jadual-ledger dialog {
-  background-color: var(--ledger-paper);
-  border-color: var(--ledger-ink);
-  border-radius: 2px;
-}
-
+/* Shared native dialogs keep their own white chrome; dim behind them in ink. */
 .jadual-ledger dialog::backdrop {
   background-color: rgba(23, 51, 48, 0.56);
-}
-
-.jadual-ledger dialog :where(.border-b-2, .border-t-2) {
-  border-color: var(--ledger-rule);
 }
 
 /* Text-like controls get a thicker teal ledger focus ring; buttons/links keep

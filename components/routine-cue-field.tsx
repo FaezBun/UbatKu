@@ -163,41 +163,39 @@ export function RoutineCueField({
     <>
       {currentCue && (
         <div className="mt-2 rounded-lg border-2 border-dashed border-teal-700/40 bg-white px-3 py-2 print:break-inside-avoid">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <p className="break-words text-base leading-relaxed text-teal-900 [overflow-wrap:anywhere]">
-                <span className="font-semibold">{t.routineCueTitle}:</span>{" "}
-                {currentCue}
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                {t.routineCueNotDoctor}
-              </p>
-            </div>
-            {editable && (
-              <div className="flex shrink-0 items-center gap-1 print:hidden">
-                <button
-                  ref={editRef}
-                  type="button"
-                  onClick={openEditor}
-                  disabled={saving}
-                  aria-haspopup="dialog"
-                  aria-label={`${t.routineCueEdit}: ${t.routineCueTitle} — ${slotLabel}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-lg text-teal-800 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                >
-                  <Pencil className="h-5 w-5" strokeWidth={2.5} aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void saveCue(null, "card")}
-                  disabled={saving}
-                  aria-label={`${t.routineCueRemove}: ${t.routineCueTitle} — ${slotLabel}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-lg text-red-700 hover:bg-red-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
-                >
-                  <Trash2 className="h-5 w-5" strokeWidth={2.5} aria-hidden />
-                </button>
-              </div>
-            )}
+          <div className="min-w-0">
+            <p className="break-words text-base leading-relaxed text-teal-900 [overflow-wrap:anywhere]">
+              <span className="font-semibold">{t.routineCueTitle}:</span>{" "}
+              {currentCue}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-gray-600">
+              {t.routineCueNotDoctor}
+            </p>
           </div>
+          {editable && (
+            <div className="-mr-3.5 mt-1 flex shrink-0 justify-end gap-1 print:hidden">
+              <button
+                ref={editRef}
+                type="button"
+                onClick={openEditor}
+                disabled={saving}
+                aria-haspopup="dialog"
+                aria-label={`${t.routineCueEdit}: ${t.routineCueTitle} — ${slotLabel}`}
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-teal-800 hover:bg-teal-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+              >
+                <Pencil className="h-5 w-5" strokeWidth={2.5} aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => void saveCue(null, "card")}
+                disabled={saving}
+                aria-label={`${t.routineCueRemove}: ${t.routineCueTitle} — ${slotLabel}`}
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-red-700 hover:bg-red-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900"
+              >
+                <Trash2 className="h-5 w-5" strokeWidth={2.5} aria-hidden />
+              </button>
+            </div>
+          )}
         </div>
       )}
 
