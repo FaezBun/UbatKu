@@ -1,0 +1,27 @@
+.home-scroll-page,
+.home-scroll-list {
+  scrollbar-color: rgba(13, 148, 136, 0.6) transparent;
+  scrollbar-width: auto;
+}
+.home-scroll-page[data-scrolling="true"],
+.home-scroll-list[data-scrolling="true"] {
+  scrollbar-color: rgba(13, 148, 136, 0.6) rgba(19, 78, 74, 0.08);
+}
+.home-scroll-page::-webkit-scrollbar-track,
+.home-scroll-list::-webkit-scrollbar-track {
+  background-color: transparent;
+  transition: background-color 240ms ease-out;
+}
+.home-scroll-page[data-scrolling="true"]::-webkit-scrollbar-track,
+.home-scroll-list[data-scrolling="true"]::-webkit-scrollbar-track {
+  background-color: rgba(19, 78, 74, 0.08);
+}
+.home-scroll-page::-webkit-scrollbar-thumb,
+.home-scroll-list::-webkit-scrollbar-thumb {
+  background-color: rgba(13, 148, 136, 0.6);
+  border-radius: 999px;
+}
+.home-scroll-page::-webkit-scrollbar-thumb:hover,
+.home-scroll-list::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(13, 148, 136, 0.85);
+}

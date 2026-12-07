@@ -1,0 +1,24 @@
+{
+  "layout": {
+    "gridDisplay": "block",
+    "gridTemplateColumns": "none",
+    "gridGap": "normal",
+    "photoCol": {
+      "top": 258,
+      "left": 20,
+      "w": 320,
+      "h": 376
+    },
+    "fieldsCol": {
+      "top": 658,
+      "left": 20,
+      "w": 320,
+      "h": 5748
+    },
+    "photoAbove": true,
+    "sameLeft": true,
+    "gapBetween": 24,
+    "scrollY": 324
+  },
+  "console": []
+}

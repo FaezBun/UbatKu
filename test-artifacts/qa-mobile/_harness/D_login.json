@@ -1,0 +1,159 @@
+{
+  "bm_320": {
+    "auth-email": {
+      "w": 228,
+      "h": 48,
+      "size": "18px"
+    },
+    "auth-password": {
+      "w": 228,
+      "h": 48,
+      "size": "18px"
+    },
+    "switch": {
+      "w": 107.55,
+      "h": 44,
+      "text": "Daftar Akaun"
+    },
+    "navPresent": false,
+    "sw": 320,
+    "cw": 320
+  },
+  "en_320": {
+    "auth-email": {
+      "w": 228,
+      "h": 48,
+      "size": "18px"
+    },
+    "auth-password": {
+      "w": 228,
+      "h": 48,
+      "size": "18px"
+    },
+    "switch": {
+      "w": 74.59,
+      "h": 44,
+      "text": "Sign Up"
+    },
+    "navPresent": false,
+    "sw": 320,
+    "cw": 320
+  },
+  "tabs_320": [
+    {
+      "tag": "INPUT",
+      "id": "auth-email",
+      "type": "email",
+      "label": null
+    },
+    {
+      "tag": "INPUT",
+      "id": "auth-password",
+      "type": "password",
+      "label": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "type": "button",
+      "label": "Show password"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "auth-login-submit",
+      "type": "submit",
+      "label": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "show-signup",
+      "type": "button",
+      "label": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "type": "button",
+      "label": null
+    }
+  ],
+  "bm_390": {
+    "auth-email": {
+      "w": 298,
+      "h": 48,
+      "size": "18px"
+    },
+    "auth-password": {
+      "w": 298,
+      "h": 48,
+      "size": "18px"
+    },
+    "switch": {
+      "w": 107.55,
+      "h": 44,
+      "text": "Daftar Akaun"
+    },
+    "navPresent": false,
+    "sw": 390,
+    "cw": 390
+  },
+  "en_390": {
+    "auth-email": {
+      "w": 298,
+      "h": 48,
+      "size": "18px"
+    },
+    "auth-password": {
+      "w": 298,
+      "h": 48,
+      "size": "18px"
+    },
+    "switch": {
+      "w": 74.59,
+      "h": 44,
+      "text": "Sign Up"
+    },
+    "navPresent": false,
+    "sw": 390,
+    "cw": 390
+  },
+  "tabs_390": [
+    {
+      "tag": "INPUT",
+      "id": "auth-email",
+      "type": "email",
+      "label": null
+    },
+    {
+      "tag": "INPUT",
+      "id": "auth-password",
+      "type": "password",
+      "label": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "type": "button",
+      "label": "Show password"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "auth-login-submit",
+      "type": "submit",
+      "label": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "show-signup",
+      "type": "button",
+      "label": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "type": "button",
+      "label": null
+    }
+  ],
+  "console": []
+}

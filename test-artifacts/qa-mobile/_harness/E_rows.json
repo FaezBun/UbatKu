@@ -1,0 +1,107 @@
+{
+  "home": {
+    "nav": {
+      "navTop": 671,
+      "navH": 69,
+      "navBottom": 740,
+      "linkH": 68,
+      "linkMinH": null,
+      "navPB": "0px",
+      "vh": 740,
+      "maxScroll": 928,
+      "scrollY": 928
+    },
+    "row": {
+      "sel": "footer p",
+      "text": "UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia ",
+      "bottom": 620.25,
+      "top": 552,
+      "h": 68.25,
+      "navTop": 671,
+      "gap": 50.75
+    }
+  },
+  "scanPick": {
+    "nav": {
+      "navTop": 671,
+      "navH": 69,
+      "navBottom": 740,
+      "linkH": 68,
+      "linkMinH": "64px",
+      "navPB": "0px",
+      "vh": 740,
+      "maxScroll": 275,
+      "scrollY": 275
+    },
+    "row": {
+      "text": "Cuba Contoh",
+      "bottom": 620,
+      "navTop": 671,
+      "gap": 51
+    }
+  },
+  "scanReview": {
+    "nav": {
+      "navTop": 671,
+      "navH": 69,
+      "navBottom": 740,
+      "linkH": 68,
+      "linkMinH": "64px",
+      "navPB": "0px",
+      "vh": 740,
+      "maxScroll": 5786,
+      "scrollY": 5786
+    },
+    "row": {
+      "sel": "#scan-start-over",
+      "text": "Mula baharu",
+      "bottom": 620,
+      "top": 568,
+      "h": 52,
+      "navTop": 671,
+      "gap": 51
+    }
+  },
+  "kalendar": {
+    "nav": {
+      "navTop": 671,
+      "navH": 69,
+      "navBottom": 740,
+      "linkH": 68,
+      "linkMinH": "64px",
+      "navPB": "0px",
+      "vh": 740,
+      "maxScroll": 1747,
+      "scrollY": 1747
+    },
+    "row": {
+      "text": "Jadual ini berulang setiap hari. Tempoh pada label tidak mengubah kale",
+      "bottom": 598,
+      "navTop": 671,
+      "gap": 73
+    }
+  },
+  "jadual": {
+    "nav": {
+      "navTop": 671,
+      "navH": 69,
+      "navBottom": 740,
+      "linkH": 68,
+      "linkMinH": "64px",
+      "navPB": "0px",
+      "vh": 740,
+      "maxScroll": 3688,
+      "scrollY": 3688
+    },
+    "row": {
+      "sel": ".ledger-actions",
+      "text": "Sunting Rekod & UbatSimpan ke KalendarKongsi Jadual (WhatsAp",
+      "bottom": 475.5,
+      "top": 151.5,
+      "h": 324,
+      "navTop": 671,
+      "gap": 195.5
+    }
+  },
+  "console": []
+}

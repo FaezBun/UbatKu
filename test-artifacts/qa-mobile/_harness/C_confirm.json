@@ -1,0 +1,195 @@
+{
+  "delete": {
+    "open": [
+      "Padam rekod Ayah Ibrahim (Demo)?"
+    ],
+    "focusInDialog": {
+      "tag": "BUTTON",
+      "id": "",
+      "aria": null,
+      "text": "Kekal"
+    },
+    "afterEscape": {
+      "open": [],
+      "focus": {
+        "tag": "BUTTON",
+        "id": "",
+        "aria": "Padam Rekod",
+        "text": ""
+      }
+    },
+    "afterCancel": {
+      "open": [],
+      "focus": {
+        "tag": "BUTTON",
+        "id": "",
+        "aria": "Padam Rekod",
+        "text": ""
+      }
+    }
+  },
+  "appt": {
+    "open": [
+      "Sunting Temujanji"
+    ],
+    "focus": {
+      "tag": "BUTTON",
+      "id": "",
+      "aria": "Tutup",
+      "text": ""
+    },
+    "afterEscape": {
+      "open": [],
+      "focus": {
+        "tag": "BUTTON",
+        "id": "",
+        "aria": null,
+        "text": "Sunting Temujanji"
+      }
+    },
+    "afterCloseBtn": {
+      "open": [],
+      "focus": {
+        "tag": "BUTTON",
+        "id": "",
+        "aria": null,
+        "text": "Sunting Temujanji"
+      }
+    }
+  },
+  "infoToggle": {
+    "before": {
+      "expanded": "false",
+      "h": 0,
+      "hidden": true,
+      "label": "Maklumat ubat"
+    },
+    "after": {
+      "expanded": "true",
+      "h": 309,
+      "hidden": false,
+      "label": "Tutup",
+      "text": "FungsiUbat ini melegakan tekanan darah tinggi.TipsMakan pada waktu yang sama setiap pagi.AmaranKalau rasa peni"
+    },
+    "closedAgain": {
+      "expanded": "false",
+      "h": 0,
+      "label": "Maklumat ubat"
+    }
+  },
+  "wa": {
+    "open": [
+      "Pratonton mesej WhatsApp"
+    ],
+    "focus": {
+      "tag": "BUTTON",
+      "id": "",
+      "aria": "Tutup",
+      "text": ""
+    },
+    "afterEscape": {
+      "open": [],
+      "focus": {
+        "tag": "BUTTON",
+        "id": "",
+        "aria": null,
+        "text": "Kongsi Jadual (WhatsApp)"
+      }
+    }
+  },
+  "tabOrder": [
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "aria": null,
+      "text": "Baca Untuk Saya"
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "aria": null,
+      "text": "Kongsi Progress"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "aria": null,
+      "text": "Cetak"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "aria": "Padam Rekod",
+      "text": ""
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "aria": null,
+      "text": "Utama"
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "aria": null,
+      "text": "Imbas"
+    }
+  ],
+  "chip": {
+    "text": "Tengah hari",
+    "pressed": "true",
+    "h": 52
+  },
+  "calToday": {
+    "label": "Isnin, 7 Disember 2026, hari ini",
+    "pressed": "true",
+    "url": "?rekod=demo-ayah-ibrahim&tarikh=2026-12-07"
+  },
+  "calApptLabel": "Jumaat, 8 Januari 2027, temujanji klinik",
+  "calAppt": {
+    "label": "Jumaat, 8 Januari 2027, temujanji klinik",
+    "pressed": "true",
+    "url": "?rekod=demo-ayah-ibrahim&tarikh=2027-01-08",
+    "heading": "8 Januari 2027"
+  },
+  "patientOptions": [
+    {
+      "text": "Kakak Farah (Demo) \u00b7 07-12-2026 09:00 PM",
+      "sel": "false"
+    },
+    {
+      "text": "Uncle Tan (Demo) \u00b7 20-11-2026 14:30",
+      "sel": "false"
+    },
+    {
+      "text": "Nenek Salmah (Demo) \u00b7 20-12-2026 09:00",
+      "sel": "false"
+    },
+    {
+      "text": "Ayah Ibrahim (Demo) \u00b7 08-01-2027 10:00",
+      "sel": "true"
+    },
+    {
+      "text": "Demo Satu Langkah (Synthetic) \u00b7 06-12-2026 12:39 AM",
+      "sel": "false"
+    },
+    {
+      "text": "KAMAL \u00b7 06-12-2026 12:39 AM",
+      "sel": "false"
+    },
+    {
+      "text": "Mak Aisyah (Demo) \u00b7 10-12-2026 10:40",
+      "sel": "false"
+    }
+  ],
+  "afterSwitchNoStreak": {
+    "badge": null,
+    "badgeCount": 0,
+    "patient": "Uncle Tan (Demo) \u00b7 20-11-2026 14:30",
+    "title": "Januari 2027",
+    "url": "?rekod=demo-uncle-tan&tarikh=2027-01-08",
+    "sw": 390,
+    "cw": 390
+  },
+  "console": []
+}

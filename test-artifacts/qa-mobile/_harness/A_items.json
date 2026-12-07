@@ -1,0 +1,447 @@
+{
+  "item1_padding": {
+    "home": {
+      "pads": [
+        {
+          "cls": "relative isolate flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))]",
+          "paddingBottom": "96px"
+        }
+      ],
+      "last": {
+        "wrapPad": "96px",
+        "last": {
+          "tag": "FOOTER",
+          "cls": "relative z-10 px-5 pb-6",
+          "text": "UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasi",
+          "bottomDoc": 1572.25,
+          "bottomViewport": 644.25
+        },
+        "navTop": 671,
+        "navHeight": 69,
+        "navLabel": "Navigasi utama",
+        "vh": 740,
+        "scrollY": 928,
+        "maxScroll": 928
+      },
+      "geo": {
+        "iw": 360,
+        "ih": 740,
+        "cw": 360,
+        "ch": 740,
+        "sw": 360,
+        "scrollY": 928,
+        "maxScroll": 928
+      },
+      "topPads": [
+        {
+          "cls": "relative isolate flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))]",
+          "paddingBottom": "96px"
+        }
+      ]
+    },
+    "scan": {
+      "pads": [
+        {
+          "cls": "flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))]",
+          "paddingBottom": "96px"
+        }
+      ],
+      "last": {
+        "wrapPad": "96px",
+        "last": {
+          "tag": "MAIN",
+          "cls": "mx-auto w-full max-w-6xl px-5 py-6",
+          "text": "Imbas Label Ubat1Gambar2Semak3JadualNama pesakitPilih foto label ubat,",
+          "bottomDoc": 918.78125,
+          "bottomViewport": 643.78125
+        },
+        "navTop": 671,
+        "navHeight": 69,
+        "navLabel": "Navigasi utama",
+        "vh": 740,
+        "scrollY": 275,
+        "maxScroll": 275
+      },
+      "geo": {
+        "iw": 360,
+        "ih": 740,
+        "cw": 360,
+        "ch": 740,
+        "sw": 360,
+        "scrollY": 275,
+        "maxScroll": 275
+      },
+      "topPads": [
+        {
+          "cls": "flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))]",
+          "paddingBottom": "96px"
+        }
+      ]
+    },
+    "kalendar": {
+      "pads": [
+        {
+          "cls": "flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))]",
+          "paddingBottom": "96px"
+        }
+      ],
+      "last": {
+        "wrapPad": "96px",
+        "last": {
+          "tag": "MAIN",
+          "cls": "mx-auto w-full max-w-2xl flex-1 px-5 py-6",
+          "text": "PesakitAyah Ibrahim (Demo) \u00b7 08-01-2027 10:00\u2039Disember 2026\u203a3AhdIsnSel",
+          "bottomDoc": 2391.25,
+          "bottomViewport": 644.25
+        },
+        "navTop": 671,
+        "navHeight": 69,
+        "navLabel": "Navigasi utama",
+        "vh": 740,
+        "scrollY": 1747,
+        "maxScroll": 1747
+      },
+      "geo": {
+        "iw": 360,
+        "ih": 740,
+        "cw": 360,
+        "ch": 740,
+        "sw": 360,
+        "scrollY": 1747,
+        "maxScroll": 1747
+      },
+      "topPads": [
+        {
+          "cls": "flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))]",
+          "paddingBottom": "96px"
+        }
+      ]
+    },
+    "jadual": {
+      "pads": [
+        {
+          "cls": "jadual-ledger flex min-h-screen flex-col pb-[calc(7rem_+_env(safe-area-inset-bottom))] print:min-h-0 print:pb-0",
+          "paddingBottom": "112px"
+        }
+      ],
+      "last": {
+        "wrapPad": "112px",
+        "last": {
+          "tag": "FOOTER",
+          "cls": "px-5 pb-6",
+          "text": "UbatKu membantu membaca dan menyusun maklumat ubat anda. Ia bukan nasi",
+          "bottomDoc": 4315.5,
+          "bottomViewport": 627.5
+        },
+        "navTop": 671,
+        "navHeight": 69,
+        "navLabel": "Navigasi utama",
+        "vh": 740,
+        "scrollY": 3688,
+        "maxScroll": 3688
+      },
+      "geo": {
+        "iw": 360,
+        "ih": 740,
+        "cw": 360,
+        "ch": 740,
+        "sw": 360,
+        "scrollY": 3688,
+        "maxScroll": 3688
+      },
+      "topPads": [
+        {
+          "cls": "jadual-ledger flex min-h-screen flex-col pb-[calc(7rem_+_env(safe-area-inset-bottom))] print:min-h-0 print:pb-0",
+          "paddingBottom": "112px"
+        }
+      ]
+    },
+    "semak": {
+      "pads": [
+        {
+          "cls": "flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))] print:min-h-0 print:pb-0",
+          "paddingBottom": "96px"
+        }
+      ],
+      "last": {
+        "wrapPad": "96px",
+        "last": {
+          "tag": "MAIN",
+          "cls": "mx-auto w-full max-w-3xl px-5 py-6 print:max-w-none print:px-0 print:py-0",
+          "text": "Senarai Semak Ubat MingguanPesakit: Ayah Ibrahim (Demo)Dicetak: 07-12-",
+          "bottomDoc": 2081,
+          "bottomViewport": 644
+        },
+        "navTop": 671,
+        "navHeight": 69,
+        "navLabel": "Navigasi utama",
+        "vh": 740,
+        "scrollY": 1437,
+        "maxScroll": 1437
+      },
+      "geo": {
+        "iw": 360,
+        "ih": 740,
+        "cw": 360,
+        "ch": 740,
+        "sw": 360,
+        "scrollY": 1437,
+        "maxScroll": 1437
+      },
+      "topPads": [
+        {
+          "cls": "flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))] print:min-h-0 print:pb-0",
+          "paddingBottom": "96px"
+        }
+      ]
+    },
+    "sunting": {
+      "pads": [
+        {
+          "cls": "flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))]",
+          "paddingBottom": "96px"
+        }
+      ],
+      "last": {
+        "wrapPad": "96px",
+        "last": {
+          "tag": "MAIN",
+          "cls": "mx-auto w-full max-w-2xl flex-1 px-5 py-6",
+          "text": "Sunting Rekod \u2014 Ayah Ibrahim (Demo)Semak & SahkanSila semak semua buti",
+          "bottomDoc": 7646,
+          "bottomViewport": 644
+        },
+        "navTop": 671,
+        "navHeight": 69,
+        "navLabel": "Navigasi utama",
+        "vh": 740,
+        "scrollY": 7002,
+        "maxScroll": 7002
+      },
+      "geo": {
+        "iw": 360,
+        "ih": 740,
+        "cw": 360,
+        "ch": 740,
+        "sw": 360,
+        "scrollY": 7002,
+        "maxScroll": 7002
+      },
+      "topPads": [
+        {
+          "cls": "flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))]",
+          "paddingBottom": "96px"
+        }
+      ]
+    }
+  },
+  "item2_home_list": {
+    "mobile360": {
+      "maxHeight": "none",
+      "overflowY": "visible",
+      "overflowX": "visible",
+      "clientHeight": 1006,
+      "scrollHeight": 1006,
+      "count": 7,
+      "badgeFont": "14px",
+      "noticeFont": "18px",
+      "noticeText": "Demo ini menggunakan data sintetik dan anda tidak boleh mema",
+      "listDocHeight": 1006
+    },
+    "record7": {
+      "visible": true,
+      "top": 374,
+      "bottom": 520,
+      "navTop": 671,
+      "text": "Mak Aisyah (Demo)BM06-12-20264 jenis ubat \u00b7 4 wakt",
+      "innerListScroll": 0,
+      "pageScrollY": 928
+    },
+    "mobile390": {
+      "maxHeight": "none",
+      "overflowY": "visible",
+      "overflowX": "visible",
+      "clientHeight": 854,
+      "scrollHeight": 854,
+      "count": 7,
+      "badgeFont": "14px",
+      "noticeFont": "18px",
+      "noticeText": "Demo ini menggunakan data sintetik dan anda tidak boleh mema",
+      "listDocHeight": 854
+    },
+    "desktop1280": {
+      "maxHeight": "448px",
+      "overflowY": "auto",
+      "overflowX": "auto",
+      "clientHeight": 448,
+      "scrollHeight": 702,
+      "count": 7,
+      "badgeFont": "14px",
+      "noticeFont": "18px",
+      "noticeText": "Demo ini menggunakan data sintetik dan anda tidak boleh mema",
+      "listDocHeight": 448,
+      "innerScrollable": {
+        "clientHeight": 448,
+        "scrollHeight": 702,
+        "canScroll": true
+      }
+    }
+  },
+  "item3_calendar": {
+    "360": {
+      "cells": 31,
+      "cellW": 42.28125,
+      "cellH": 52,
+      "numFont": "18px",
+      "numFontWeight": "600",
+      "title": "Disember 2026",
+      "titleFont": "16px",
+      "titleH": 20,
+      "titleLineHeight": "20px",
+      "titleRects": 1,
+      "titleScrollW": 123,
+      "titleClientW": 123,
+      "prevRight": 114.265625,
+      "nextLeft": 245.71875,
+      "nextRight": 286,
+      "nextCY": 218,
+      "badge": {
+        "w": 48,
+        "h": 48,
+        "left": 292,
+        "right": 340,
+        "cy": 218,
+        "label": "3 hari berturut-turut"
+      },
+      "badgeText": "3",
+      "mainW": 360,
+      "doc": {
+        "sw": 360,
+        "cw": 360
+      },
+      "clicks": {
+        "today": {
+          "label": "Isnin, 7 Disember 2026, hari ini",
+          "pressed": "true"
+        },
+        "third": {
+          "label": "Jumaat, 4 Disember 2026",
+          "url": "?rekod=demo-ayah-ibrahim&tarikh=2026-12-04"
+        }
+      },
+      "appointmentDayLabel": null
+    },
+    "320": {
+      "cells": 31,
+      "cellW": 36.5625,
+      "cellH": 52,
+      "numFont": "18px",
+      "numFontWeight": "600",
+      "title": "Disember 2026",
+      "titleFont": "16px",
+      "titleH": 20,
+      "titleLineHeight": "20px",
+      "titleRects": 1,
+      "titleScrollW": 123,
+      "titleClientW": 123,
+      "prevRight": 94.265625,
+      "nextLeft": 225.71875,
+      "nextRight": 246,
+      "nextCY": 218,
+      "badge": {
+        "w": 48,
+        "h": 48,
+        "left": 252,
+        "right": 300,
+        "cy": 218,
+        "label": "3 hari berturut-turut"
+      },
+      "badgeText": "3",
+      "mainW": 320,
+      "doc": {
+        "sw": 320,
+        "cw": 320
+      },
+      "clicks": {
+        "today": {
+          "label": "Isnin, 7 Disember 2026, hari ini",
+          "pressed": "true"
+        },
+        "third": {
+          "label": "Jumaat, 4 Disember 2026",
+          "url": "?rekod=demo-ayah-ibrahim&tarikh=2026-12-04"
+        }
+      },
+      "appointmentDayLabel": null
+    },
+    "1280": {
+      "cells": 31,
+      "cellW": 86.859375,
+      "cellH": 52,
+      "numFont": "18px",
+      "numFontWeight": "600",
+      "title": "Disember 2026",
+      "titleFont": "18px",
+      "titleH": 22.5,
+      "titleLineHeight": "22.5px",
+      "titleRects": 1,
+      "titleScrollW": 138,
+      "titleClientW": 138,
+      "prevRight": 567.046875,
+      "nextLeft": 712.9375,
+      "nextRight": 760.9375,
+      "nextCY": 222,
+      "badge": {
+        "w": 56,
+        "h": 56,
+        "left": 766.9375,
+        "right": 822.9375,
+        "cy": 222,
+        "label": "3 hari berturut-turut"
+      },
+      "badgeText": "3",
+      "mainW": 672,
+      "doc": {
+        "sw": 1280,
+        "cw": 1280
+      }
+    }
+  },
+  "item5_login": {
+    "fields": {
+      "auth-email": {
+        "w": 268,
+        "h": 48,
+        "size": "18px"
+      },
+      "auth-password": {
+        "w": 268,
+        "h": 48,
+        "size": "18px"
+      },
+      "switch": {
+        "w": 107.546875,
+        "h": 44,
+        "text": "Daftar Akaun"
+      }
+    },
+    "signup": {
+      "visibleName": true,
+      "ariaHiddenLogin": "true",
+      "focus": "auth-name"
+    },
+    "backToLogin": {
+      "focus": "auth-email",
+      "loginFaceHidden": "false"
+    },
+    "langBefore": {
+      "lang": "ms",
+      "t": "Selamat kembali"
+    },
+    "langAfter": {
+      "lang": "en",
+      "t": "Welcome back"
+    }
+  },
+  "console": []
+}

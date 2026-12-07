@@ -1,0 +1,245 @@
+{
+  "sample": {
+    "found": true,
+    "w": 320,
+    "h": 44,
+    "left": 20,
+    "right": 340,
+    "size": "16px",
+    "minH": "44px",
+    "display": "flex",
+    "mainW": 360,
+    "mainLeft": 0,
+    "cardW": 320,
+    "text": "Cuba Contoh"
+  },
+  "pick_overflow": {
+    "sw": 360,
+    "cw": 360
+  },
+  "after_sample": {
+    "buttons": [
+      "",
+      "",
+      "Pilih Foto Lain",
+      "Baca label / kad",
+      "Isi Manual",
+      "Cuba Contoh"
+    ],
+    "imgCount": 1,
+    "error": []
+  },
+  "extract_calls": [
+    {
+      "url": "http://localhost:3000/api/extract",
+      "hasBase64": true
+    }
+  ],
+  "api_calls_total": 29,
+  "review": {
+    "h2s": [
+      {
+        "text": "Gambar asal",
+        "top": -66,
+        "left": 20,
+        "w": 320,
+        "size": "18px",
+        "font": "Fraunces"
+      },
+      {
+        "text": "Semak apa yang UbatKu faham",
+        "top": 442,
+        "left": 20,
+        "w": 320,
+        "size": "18px",
+        "font": "Fraunces"
+      }
+    ],
+    "labelSizes": [
+      "16px"
+    ],
+    "labelCount": 30,
+    "inputs": [
+      {
+        "id": "mock-u1-nama",
+        "type": "text",
+        "size": "18px",
+        "h": 56
+      },
+      {
+        "id": "mock-u1-warna",
+        "type": "text",
+        "size": "18px",
+        "h": 56
+      },
+      {
+        "id": "mock-u1-dos",
+        "type": "text",
+        "size": "18px",
+        "h": 56
+      },
+      {
+        "id": "mock-u1-kekerapan",
+        "type": "text",
+        "size": "18px",
+        "h": 56
+      },
+      {
+        "id": "mock-u1-tempoh",
+        "type": "text",
+        "size": "18px",
+        "h": 56
+      },
+      {
+        "id": "mock-u1-arahan",
+        "type": "text",
+        "size": "18px",
+        "h": 56
+      },
+      {
+        "id": "mock-u2-nama",
+        "type": "text",
+        "size": "18px",
+        "h": 56
+      },
+      {
+        "id": "mock-u2-warna",
+        "type": "text",
+        "size": "18px",
+        "h": 56
+      }
+    ],
+    "inputCount": 29,
+    "chips": [
+      {
+        "text": "Pagi",
+        "h": 52,
+        "w": 92
+      },
+      {
+        "text": "Tengah hari",
+        "h": 52,
+        "w": 121
+      },
+      {
+        "text": "Petang",
+        "h": 52,
+        "w": 87
+      },
+      {
+        "text": "Malam",
+        "h": 52,
+        "w": 85
+      },
+      {
+        "text": "Pagi",
+        "h": 52,
+        "w": 92
+      },
+      {
+        "text": "Tengah hari",
+        "h": 52,
+        "w": 121
+      },
+      {
+        "text": "Petang",
+        "h": 52,
+        "w": 87
+      },
+      {
+        "text": "Malam",
+        "h": 52,
+        "w": 109
+      }
+    ],
+    "chipCount": 16,
+    "ack": {
+      "id": "mock-u1-ack",
+      "w": 28,
+      "h": 28,
+      "labelW": 256,
+      "labelH": 80,
+      "holderW": 284
+    },
+    "ackCount": 4,
+    "generate": {
+      "top": 5946,
+      "h": 60,
+      "w": 320,
+      "text": "Sahkan & Jana Jadual",
+      "disabled": false
+    },
+    "doc": {
+      "sw": 360,
+      "cw": 360
+    }
+  },
+  "ack_label_click": {
+    "before": false,
+    "after": true,
+    "toggled": true,
+    "disabled": false,
+    "statusText": "Disemak"
+  },
+  "generate_reach": {
+    "genTop": 484,
+    "genBottom": 544,
+    "navTop": 671,
+    "gap": 127,
+    "inViewport": true,
+    "enabled": true
+  },
+  "all_acked": [
+    {
+      "id": "mock-u1-ack",
+      "checked": true
+    },
+    {
+      "id": "mock-u2-ack",
+      "checked": true
+    },
+    {
+      "id": "mock-u3-ack",
+      "checked": true
+    },
+    {
+      "id": "mock-u4-ack",
+      "checked": true
+    }
+  ],
+  "doseField": "mock-u1-dos",
+  "gate": {
+    "alerts": [
+      "Isi nama pesakit dahulu."
+    ],
+    "statuses": [
+      "3/4 ubat disemak",
+      "Belum diisi: Dos",
+      "Disemak"
+    ],
+    "url": "http://localhost:3000/scan",
+    "ackStates": [
+      {
+        "id": "mock-u1-ack",
+        "checked": false,
+        "disabled": true
+      },
+      {
+        "id": "mock-u2-ack",
+        "checked": true,
+        "disabled": false
+      },
+      {
+        "id": "mock-u3-ack",
+        "checked": true,
+        "disabled": false
+      },
+      {
+        "id": "mock-u4-ack",
+        "checked": true,
+        "disabled": false
+      }
+    ]
+  },
+  "console": []
+}

@@ -1,0 +1,44 @@
+﻿py : Traceback (most recent call last):
+At line:1 char:1
++ py -3.11 test-artifacts/qa-mobile/_harness/A_items.py 2>&1 | Out-File ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File 
+"C:\Users\index-01\.local\share\opencode\worktree\0a9779\stellar-garden\test-artifacts\qa-mobile\_harness\A_items.py", 
+line 403, in <module>
+    p2.get_by_role("button", name="Tukar ke Inggeris").click()
+  File 
+"C:\Users\index-01\AppData\Local\Programs\Python\Python311\Lib\site-packages\playwright\sync_api\_generated.py", line 
+11045, in click
+    self._sync(
+  File "C:\Users\index-01\AppData\Local\Programs\Python\Python311\Lib\site-packages\playwright\_impl\_sync_base.py", 
+line 124, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\index-01\AppData\Local\Programs\Python\Python311\Lib\site-packages\playwright\_impl\locator.py", line 
+222, in click
+    return await self._frame.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\index-01\AppData\Local\Programs\Python\Python311\Lib\site-packages\playwright\_impl\frame.py", line 
+587, in click
+    return await self._channel.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File 
+"C:\Users\index-01\AppData\Local\Programs\Python\Python311\Lib\site-packages\playwright\_impl\channel_owner.py", line 
+387, in finish
+    raise e from None
+  File 
+"C:\Users\index-01\AppData\Local\Programs\Python\Python311\Lib\site-packages\playwright\_impl\channel_owner.py", line 
+352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\index-01\AppData\Local\Programs\Python\Python311\Lib\site-packages\playwright\_impl\utils\zones.py", 
+line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_role("button", name="Tukar ke Inggeris")
+

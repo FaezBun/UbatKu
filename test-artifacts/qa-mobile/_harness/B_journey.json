@@ -1,0 +1,961 @@
+{
+  "pass_320_bm": {
+    "viewport": "320x740",
+    "lang": "bm",
+    "login": {
+      "ok": true,
+      "url": "http://localhost:3000/"
+    },
+    "htmlLang": "ms",
+    "home": {
+      "h1": "Pembantu Rekod Ubat & Temujanji Klinik",
+      "notice": "Demo ini menggunakan data sintetik dan anda tidak boleh memasukkan maklumat pesakit sebenar.",
+      "noticeFont": "18px",
+      "count": 7,
+      "hrefs": [
+        "/jadual/demo-kakak-farah",
+        "/jadual/demo-uncle-tan",
+        "/jadual/demo-nenek-salmah",
+        "/jadual/demo-ayah-ibrahim",
+        "/jadual/demo-one-step",
+        "/jadual/cmxas156d0001j69c81c99e7d",
+        "/jadual/demo-mak-aisyah"
+      ],
+      "names": [
+        "Kakak Farah (Demo)",
+        "Uncle Tan (Demo)",
+        "Nenek Salmah (Demo)",
+        "Ayah Ibrahim (Demo)",
+        "Demo Satu Langkah (Synthetic)",
+        "KAMAL",
+        "Mak Aisyah (Demo)"
+      ],
+      "sw": 320,
+      "cw": 320,
+      "listMax": {
+        "maxHeight": "none",
+        "overflowY": "visible"
+      },
+      "lastHref": "/jadual/demo-mak-aisyah"
+    },
+    "jadual_url": "http://localhost:3000/jadual/demo-mak-aisyah",
+    "jadual": {
+      "patient": "Mak Aisyah (Demo)",
+      "names": [
+        "Amlodipine 5mg | putih bulat",
+        "Metformin 500mg | putih bujur",
+        "Aspirin 100mg | putih bulat kecil",
+        "Metformin 500mg | putih bujur",
+        "Simvastatin 20mg | putih bujur"
+      ],
+      "doses": [
+        "1 biji",
+        "1 biji",
+        "1 biji",
+        "1 biji",
+        "1 biji"
+      ],
+      "instr": [
+        "Arahan pada label: lepas sarapan",
+        "Arahan pada label: selepas makan",
+        "Arahan pada label: selepas makan"
+      ],
+      "blocks": [
+        "PagiBelum ditanda",
+        "Tengah hariBelum ditanda"
+      ],
+      "slots": [
+        "",
+        "Bukan arahan doktor",
+        "Maksimum 120 aksara",
+        "Tiga ubat selepas makan sarapan. Aspirin",
+        "Arahan pada label: lepas sarapan",
+        "Fungsi",
+        "Ubat darah tinggi. Bantu turunkan tekana",
+        "Tips"
+      ],
+      "sw": 320,
+      "cw": 320,
+      "rootFont": "16px"
+    },
+    "bigText": {
+      "pressed": "true",
+      "rootFont": "20px",
+      "htmlClass": "atkinson_hyperlegible_next_9099ce4a-module__en0qqa__variable fraunces_df4883ac-module__8D4qdq__variable h-full antialiased paparan-mak-ayah",
+      "sw": 320,
+      "cw": 320,
+      "medNameFont": "22.5px"
+    },
+    "infoToggle": {
+      "found": true,
+      "before": {
+        "expanded": "false",
+        "hidden": true,
+        "h": 0
+      },
+      "after": {
+        "expanded": "false",
+        "hidden": true,
+        "h": 0,
+        "text": "FungsiUbat darah tinggi. Bantu turunkan tekanan darah.TipsMinum pada waktu yang sama setia"
+      },
+      "label": "Maklumat ubat"
+    },
+    "deleteDialog": {
+      "open": {
+        "count": 7,
+        "open": [
+          "Padam rekod Mak Aisyah (Demo)?10-12-2026. Rekod ini akan dip"
+        ]
+      },
+      "shot": true,
+      "confirmButtons": [
+        "Kekal",
+        "Padam Rekod"
+      ],
+      "afterCancelOpen": 0,
+      "afterEscapeOpen": 0,
+      "focusAfterEscape": {
+        "tag": "BODY",
+        "id": "",
+        "text": "Halaman UtamaDemo Hakim (UbatKu)Log Kelu",
+        "aria": null
+      }
+    },
+    "wa": {
+      "open": true,
+      "label": "Pratonton mesej WhatsApp",
+      "textLen": 785,
+      "textHead": "\ud83d\udc8a *Jadual Ubat \u2014 Mak Aisyah (Demo)*\n\n\ud83c\udf05 *Pagi* (Lepas sarapan (kira-kira 8:00 pagi))\n\u2022 Amlodipine 5mg \u2014 1 biji (putih b",
+      "closeLabel": "Tutup",
+      "openAfterClose": 0
+    },
+    "appt": {
+      "found": true,
+      "label": "Sunting Temujanji",
+      "open": {
+        "open": true,
+        "text": "Sunting TemujanjiPesakit: Mak Aisyah (Demo)Pilih gambar kad / MySejahteraPilih g",
+        "fields": 6,
+        "dir": "Sunting Temujanji"
+      },
+      "afterEscape": 0,
+      "focusAfterEscape": {
+        "tag": "BODY",
+        "id": "",
+        "text": "Halaman UtamaDemo Hakim (UbatKu)Log Kelu",
+        "aria": null
+      },
+      "reopen": {
+        "found": true
+      },
+      "afterCloseBtn": 0
+    },
+    "backToHome": {
+      "url": "http://localhost:3000/",
+      "records": 7
+    },
+    "scan": {
+      "sample": {
+        "w": 280,
+        "h": 44,
+        "text": "Cuba Contoh"
+      },
+      "wide": {
+        "sw": 320,
+        "cw": 320
+      },
+      "reviewReached": true,
+      "wideReview": {
+        "sw": 320,
+        "cw": 320
+      },
+      "gate": {
+        "alerts": [
+          "Semak dan sahkan setiap ubat dahulu."
+        ],
+        "statuses": [
+          "3/4 ubat disemak",
+          "Belum diisi: Dos",
+          "Disemak",
+          "Disemak"
+        ],
+        "url": "http://localhost:3000/scan",
+        "ack1": {
+          "checked": false,
+          "disabled": true
+        }
+      },
+      "chip": {
+        "before": "false",
+        "after": "false",
+        "text": "Tengah hari",
+        "h": 52
+      },
+      "generate": {
+        "enabled": true,
+        "top": 484,
+        "bottom": 544,
+        "navTop": 671,
+        "gap": 127,
+        "inViewport": true,
+        "text": "Sahkan & Jana Jadual"
+      },
+      "stillOnReview": true
+    },
+    "calendar": {
+      "start": {
+        "title": "Disember 2026",
+        "badge": {
+          "label": "3 hari berturut-turut",
+          "text": "3"
+        },
+        "sw": 320,
+        "cw": 320
+      },
+      "nextTitle": "Januari 2027",
+      "apptDay": {
+        "label": "Jumaat, 8 Januari 2027, temujanji klinik",
+        "pressedAfter": "false"
+      },
+      "apptSelected": {
+        "dayHeading": "8 Januari 2027",
+        "amberBlocks": [
+          "Temujanji klinik10:00 \u00b7 08-01-2027 \u00b7 Klinik Kesihatan Shah Alam \u00b7 Dr. RaviSemak tekanan darah dan gulaJangan lupa jumpa "
+        ],
+        "url": "?rekod=demo-ayah-ibrahim&tarikh=2027-01-08"
+      },
+      "prevTitle": "Disember 2026",
+      "today": {
+        "label": "Isnin, 7 Disember 2026, hari ini",
+        "pressed": "false"
+      },
+      "patients": {
+        "trigger": "Ayah Ibrahim (Demo) \u00b7 08-01-2027 10:00",
+        "options": []
+      },
+      "switch": {
+        "found": true,
+        "picked": "Kakak Farah (Demo) \u00b7 07-12-2026 09:00 PM"
+      },
+      "afterSwitch": {
+        "badge": "1 hari berturut-turut",
+        "badgeCount": 1,
+        "title": "Disember 2026",
+        "patient": "Kakak Farah (Demo) \u00b7 07-12-2026 09:00 PM",
+        "url": "?rekod=demo-kakak-farah&tarikh=2026-12-07",
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    "overflow": {
+      "home": true,
+      "jadual": true,
+      "jadualBig": true,
+      "scan": true,
+      "scanReview": true,
+      "calendar": true,
+      "calendarAfterSwitch": true
+    }
+  },
+  "pass_390_en": {
+    "viewport": "390x844",
+    "lang": "en",
+    "login": {
+      "ok": true,
+      "url": "http://localhost:3000/"
+    },
+    "htmlLang": "en",
+    "home": {
+      "h1": "Medicine & Clinic Appointment Assistant",
+      "notice": "This demo uses synthetic data and you must not enter real patient information.",
+      "noticeFont": "18px",
+      "count": 7,
+      "hrefs": [
+        "/jadual/demo-kakak-farah",
+        "/jadual/demo-uncle-tan",
+        "/jadual/demo-nenek-salmah",
+        "/jadual/demo-ayah-ibrahim",
+        "/jadual/demo-one-step",
+        "/jadual/cmxas156d0001j69c81c99e7d",
+        "/jadual/demo-mak-aisyah"
+      ],
+      "names": [
+        "Kakak Farah (Demo)",
+        "Uncle Tan (Demo)",
+        "Nenek Salmah (Demo)",
+        "Ayah Ibrahim (Demo)",
+        "Demo Satu Langkah (Synthetic)",
+        "KAMAL",
+        "Mak Aisyah (Demo)"
+      ],
+      "sw": 390,
+      "cw": 390,
+      "listMax": {
+        "maxHeight": "none",
+        "overflowY": "visible"
+      },
+      "lastHref": "/jadual/demo-mak-aisyah"
+    },
+    "jadual_url": "http://localhost:3000/jadual/demo-mak-aisyah",
+    "jadual": {
+      "patient": "Mak Aisyah (Demo)",
+      "names": [
+        "Amlodipine 5mg | putih bulat",
+        "Metformin 500mg | putih bujur",
+        "Aspirin 100mg | putih bulat kecil",
+        "Metformin 500mg | putih bujur",
+        "Simvastatin 20mg | putih bujur"
+      ],
+      "doses": [
+        "1 biji",
+        "1 biji",
+        "1 biji",
+        "1 biji",
+        "1 biji"
+      ],
+      "instr": [
+        "Instruction on the label: lepas sarapan",
+        "Instruction on the label: selepas makan",
+        "Instruction on the label: selepas makan"
+      ],
+      "blocks": [
+        "MorningNot marked yet",
+        "MiddayNot marked yet"
+      ],
+      "slots": [
+        "",
+        "Not a doctor's instruction",
+        "120 characters max",
+        "Tiga ubat selepas makan sarapan. Aspirin",
+        "Instruction on the label: lepas sarapan",
+        "What it does",
+        "Ubat darah tinggi. Bantu turunkan tekana",
+        "Tips"
+      ],
+      "sw": 390,
+      "cw": 390,
+      "rootFont": "16px"
+    },
+    "bigText": {
+      "pressed": "true",
+      "rootFont": "20px",
+      "htmlClass": "atkinson_hyperlegible_next_9099ce4a-module__en0qqa__variable fraunces_df4883ac-module__8D4qdq__variable h-full antialiased paparan-mak-ayah",
+      "sw": 390,
+      "cw": 390,
+      "medNameFont": "22.5px"
+    },
+    "infoToggle": {
+      "found": true,
+      "before": {
+        "expanded": "false",
+        "hidden": true,
+        "h": 0
+      },
+      "after": {
+        "expanded": "false",
+        "hidden": true,
+        "h": 0,
+        "text": "What it doesUbat darah tinggi. Bantu turunkan tekanan darah.TipsMinum pada waktu yang sama"
+      },
+      "label": "Medicine info"
+    },
+    "deleteDialog": {
+      "open": {
+        "count": 7,
+        "open": [
+          "Delete Mak Aisyah (Demo)?10-12-2026. This record will be del"
+        ]
+      },
+      "shot": true,
+      "confirmButtons": [
+        "Keep",
+        "Delete Record"
+      ],
+      "afterCancelOpen": 0,
+      "afterEscapeOpen": 0,
+      "focusAfterEscape": {
+        "tag": "BODY",
+        "id": "",
+        "text": "HomeDemo Hakim (UbatKu)Log OutBMPatientM",
+        "aria": null
+      }
+    },
+    "wa": {
+      "open": true,
+      "label": "WhatsApp message preview",
+      "textLen": 785,
+      "textHead": "\ud83d\udc8a *Jadual Ubat \u2014 Mak Aisyah (Demo)*\n\n\ud83c\udf05 *Pagi* (Lepas sarapan (kira-kira 8:00 pagi))\n\u2022 Amlodipine 5mg \u2014 1 biji (putih b",
+      "closeLabel": "Close",
+      "openAfterClose": 0
+    },
+    "appt": {
+      "found": true,
+      "label": "Edit Appointment",
+      "open": {
+        "open": true,
+        "text": "Edit AppointmentPatient: Mak Aisyah (Demo)Choose card / MySejahtera imageChoose ",
+        "fields": 6,
+        "dir": "Edit Appointment"
+      },
+      "afterEscape": 0,
+      "focusAfterEscape": {
+        "tag": "BODY",
+        "id": "",
+        "text": "HomeDemo Hakim (UbatKu)Log OutBMPatientM",
+        "aria": null
+      },
+      "reopen": {
+        "found": true
+      },
+      "afterCloseBtn": 0
+    },
+    "backToHome": {
+      "url": "http://localhost:3000/",
+      "records": 7
+    },
+    "scan": {
+      "sample": {
+        "w": 350,
+        "h": 44,
+        "text": "Try Sample"
+      },
+      "wide": {
+        "sw": 390,
+        "cw": 390
+      },
+      "reviewReached": true,
+      "wideReview": {
+        "sw": 390,
+        "cw": 390
+      },
+      "gate": {
+        "alerts": [
+          "Review and confirm each medicine first."
+        ],
+        "statuses": [
+          "3/4 medicines reviewed",
+          "Still empty: Dose",
+          "Reviewed",
+          "Reviewed"
+        ],
+        "url": "http://localhost:3000/scan",
+        "ack1": {
+          "checked": false,
+          "disabled": true
+        }
+      },
+      "chip": {
+        "before": "false",
+        "after": "false",
+        "text": "Midday",
+        "h": 52
+      },
+      "generate": {
+        "enabled": true,
+        "top": 588,
+        "bottom": 648,
+        "navTop": 775,
+        "gap": 127,
+        "inViewport": true,
+        "text": "Confirm & Generate Schedule"
+      },
+      "stillOnReview": true
+    },
+    "calendar": {
+      "start": {
+        "title": "December 2026",
+        "badge": {
+          "label": "3 days in a row",
+          "text": "3"
+        },
+        "sw": 390,
+        "cw": 390
+      },
+      "nextTitle": "January 2027",
+      "apptDay": {
+        "label": "Friday, 8 January 2027, clinic appointment",
+        "pressedAfter": "false"
+      },
+      "apptSelected": {
+        "dayHeading": "8 January 2027",
+        "amberBlocks": [
+          "Clinic appointment10:00 \u00b7 08-01-2027 \u00b7 Klinik Kesihatan Shah Alam \u00b7 Dr. RaviSemak tekanan darah dan gulaDon't forget to "
+        ],
+        "url": "?rekod=demo-ayah-ibrahim&tarikh=2027-01-08"
+      },
+      "prevTitle": "December 2026",
+      "today": {
+        "label": "Monday, 7 December 2026, today",
+        "pressed": "false"
+      },
+      "patients": {
+        "trigger": "Ayah Ibrahim (Demo) \u00b7 08-01-2027 10:00",
+        "options": []
+      },
+      "switch": {
+        "found": true,
+        "picked": "Kakak Farah (Demo) \u00b7 07-12-2026 09:00 PM"
+      },
+      "afterSwitch": {
+        "badge": "1 days in a row",
+        "badgeCount": 1,
+        "title": "December 2026",
+        "patient": "Kakak Farah (Demo) \u00b7 07-12-2026 09:00 PM",
+        "url": "?rekod=demo-kakak-farah&tarikh=2026-12-07",
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    "overflow": {
+      "home": true,
+      "jadual": true,
+      "jadualBig": true,
+      "scan": true,
+      "scanReview": true,
+      "calendar": true,
+      "calendarAfterSwitch": true
+    }
+  },
+  "pass_1280_bm": {
+    "viewport": "1280x900",
+    "lang": "bm",
+    "login": {
+      "ok": true,
+      "url": "http://localhost:3000/"
+    },
+    "htmlLang": "ms",
+    "home": {
+      "h1": "Pembantu Rekod Ubat & Temujanji Klinik",
+      "notice": "Demo ini menggunakan data sintetik dan anda tidak boleh memasukkan maklumat pesakit sebenar.",
+      "noticeFont": "18px",
+      "count": 7,
+      "hrefs": [
+        "/jadual/demo-kakak-farah",
+        "/jadual/demo-uncle-tan",
+        "/jadual/demo-nenek-salmah",
+        "/jadual/demo-ayah-ibrahim",
+        "/jadual/demo-one-step",
+        "/jadual/cmxas156d0001j69c81c99e7d",
+        "/jadual/demo-mak-aisyah"
+      ],
+      "names": [
+        "Kakak Farah (Demo)",
+        "Uncle Tan (Demo)",
+        "Nenek Salmah (Demo)",
+        "Ayah Ibrahim (Demo)",
+        "Demo Satu Langkah (Synthetic)",
+        "KAMAL",
+        "Mak Aisyah (Demo)"
+      ],
+      "sw": 1280,
+      "cw": 1280,
+      "listMax": {
+        "maxHeight": "448px",
+        "overflowY": "auto"
+      },
+      "lastHref": "/jadual/demo-mak-aisyah"
+    },
+    "jadual_url": "http://localhost:3000/jadual/demo-mak-aisyah",
+    "jadual": {
+      "patient": "Mak Aisyah (Demo)",
+      "names": [
+        "Amlodipine 5mg | putih bulat",
+        "Metformin 500mg | putih bujur",
+        "Aspirin 100mg | putih bulat kecil",
+        "Metformin 500mg | putih bujur",
+        "Simvastatin 20mg | putih bujur"
+      ],
+      "doses": [
+        "1 biji",
+        "1 biji",
+        "1 biji",
+        "1 biji",
+        "1 biji"
+      ],
+      "instr": [
+        "Arahan pada label: lepas sarapan",
+        "Arahan pada label: selepas makan",
+        "Arahan pada label: selepas makan"
+      ],
+      "blocks": [
+        "PagiBelum ditanda",
+        "Tengah hariBelum ditanda"
+      ],
+      "slots": [
+        "",
+        "Bukan arahan doktor",
+        "Maksimum 120 aksara",
+        "Tiga ubat selepas makan sarapan. Aspirin",
+        "Arahan pada label: lepas sarapan",
+        "Fungsi",
+        "Ubat darah tinggi. Bantu turunkan tekana",
+        "Tips"
+      ],
+      "sw": 1280,
+      "cw": 1280,
+      "rootFont": "16px"
+    },
+    "bigText": {
+      "pressed": "true",
+      "rootFont": "20px",
+      "htmlClass": "atkinson_hyperlegible_next_9099ce4a-module__en0qqa__variable fraunces_df4883ac-module__8D4qdq__variable h-full antialiased paparan-mak-ayah",
+      "sw": 1280,
+      "cw": 1280,
+      "medNameFont": "22.5px"
+    },
+    "infoToggle": {
+      "found": true,
+      "before": {
+        "expanded": "false",
+        "hidden": true,
+        "h": 0
+      },
+      "after": {
+        "expanded": "false",
+        "hidden": true,
+        "h": 0,
+        "text": "FungsiUbat darah tinggi. Bantu turunkan tekanan darah.TipsMinum pada waktu yang sama setia"
+      },
+      "label": "Maklumat ubat"
+    },
+    "deleteDialog": {
+      "open": {
+        "count": 7,
+        "open": [
+          "Padam rekod Mak Aisyah (Demo)?10-12-2026. Rekod ini akan dip"
+        ]
+      },
+      "shot": true,
+      "confirmButtons": [
+        "Kekal",
+        "Padam Rekod"
+      ],
+      "afterCancelOpen": 0,
+      "afterEscapeOpen": 0,
+      "focusAfterEscape": {
+        "tag": "BODY",
+        "id": "",
+        "text": "Halaman UtamaDemo Hakim (UbatKu)Log Kelu",
+        "aria": null
+      }
+    },
+    "wa": {
+      "open": true,
+      "label": "Pratonton mesej WhatsApp",
+      "textLen": 785,
+      "textHead": "\ud83d\udc8a *Jadual Ubat \u2014 Mak Aisyah (Demo)*\n\n\ud83c\udf05 *Pagi* (Lepas sarapan (kira-kira 8:00 pagi))\n\u2022 Amlodipine 5mg \u2014 1 biji (putih b",
+      "closeLabel": "Tutup",
+      "openAfterClose": 0
+    },
+    "appt": {
+      "found": true,
+      "label": "Sunting Temujanji",
+      "open": {
+        "open": true,
+        "text": "Sunting TemujanjiPesakit: Mak Aisyah (Demo)Pilih gambar kad / MySejahteraPilih g",
+        "fields": 6,
+        "dir": "Sunting Temujanji"
+      },
+      "afterEscape": 0,
+      "focusAfterEscape": {
+        "tag": "BODY",
+        "id": "",
+        "text": "Halaman UtamaDemo Hakim (UbatKu)Log Kelu",
+        "aria": null
+      },
+      "reopen": {
+        "found": true
+      },
+      "afterCloseBtn": 0
+    },
+    "backToHome": {
+      "url": "http://localhost:3000/",
+      "records": 7
+    },
+    "scan": {
+      "sample": {
+        "w": 672,
+        "h": 44,
+        "text": "Cuba Contoh"
+      },
+      "wide": {
+        "sw": 1280,
+        "cw": 1280
+      },
+      "reviewReached": true,
+      "wideReview": {
+        "sw": 1280,
+        "cw": 1280
+      },
+      "gate": {
+        "alerts": [
+          "Semak dan sahkan setiap ubat dahulu."
+        ],
+        "statuses": [
+          "3/4 ubat disemak",
+          "Belum diisi: Dos",
+          "Disemak",
+          "Disemak"
+        ],
+        "url": "http://localhost:3000/scan",
+        "ack1": {
+          "checked": false,
+          "disabled": true
+        }
+      },
+      "chip": {
+        "before": "false",
+        "after": "false",
+        "text": "Tengah hari",
+        "h": 52
+      },
+      "generate": {
+        "enabled": true,
+        "top": 644,
+        "bottom": 704,
+        "navTop": 831,
+        "gap": 127,
+        "inViewport": true,
+        "text": "Sahkan & Jana Jadual"
+      },
+      "stillOnReview": true
+    },
+    "calendar": {
+      "start": {
+        "title": "Disember 2026",
+        "badge": {
+          "label": "3 hari berturut-turut",
+          "text": "3"
+        },
+        "sw": 1280,
+        "cw": 1280
+      },
+      "nextTitle": "Januari 2027",
+      "apptDay": {
+        "label": "Jumaat, 8 Januari 2027, temujanji klinik",
+        "pressedAfter": "false"
+      },
+      "apptSelected": {
+        "dayHeading": "8 Januari 2027",
+        "amberBlocks": [
+          "Temujanji klinik10:00 \u00b7 08-01-2027 \u00b7 Klinik Kesihatan Shah Alam \u00b7 Dr. RaviSemak tekanan darah dan gulaJangan lupa jumpa "
+        ],
+        "url": "?rekod=demo-ayah-ibrahim&tarikh=2027-01-08"
+      },
+      "prevTitle": "Disember 2026",
+      "today": {
+        "label": "Isnin, 7 Disember 2026, hari ini",
+        "pressed": "false"
+      },
+      "patients": {
+        "trigger": "Ayah Ibrahim (Demo) \u00b7 08-01-2027 10:00",
+        "options": []
+      },
+      "switch": {
+        "found": true,
+        "picked": "Kakak Farah (Demo) \u00b7 07-12-2026 09:00 PM"
+      },
+      "afterSwitch": {
+        "badge": "1 hari berturut-turut",
+        "badgeCount": 1,
+        "title": "Disember 2026",
+        "patient": "Kakak Farah (Demo) \u00b7 07-12-2026 09:00 PM",
+        "url": "?rekod=demo-kakak-farah&tarikh=2026-12-07",
+        "sw": 1280,
+        "cw": 1280
+      }
+    },
+    "overflow": {
+      "home": true,
+      "jadual": true,
+      "jadualBig": true,
+      "scan": true,
+      "scanReview": true,
+      "calendar": true,
+      "calendarAfterSwitch": true
+    }
+  },
+  "zoom200": {
+    "home_beforeZoom": {
+      "rootFont": "16px",
+      "zoom": "1",
+      "sw": 390,
+      "cw": 390,
+      "bodySW": 390,
+      "overflowing": [
+        {
+          "tag": "DIV",
+          "cls": "grainient-wash grainient-wash-a",
+          "right": 487
+        },
+        {
+          "tag": "DIV",
+          "cls": "grainient-wash grainient-wash-b",
+          "right": 508
+        }
+      ]
+    },
+    "home_zoom": {
+      "rootFont": "16px",
+      "zoom": "2",
+      "sw": 390,
+      "cw": 390,
+      "bodySW": 195,
+      "overflowing": [
+        {
+          "tag": "DIV",
+          "cls": "grainient-wash grainient-wash-a",
+          "right": 487
+        },
+        {
+          "tag": "DIV",
+          "cls": "grainient-wash grainient-wash-b",
+          "right": 508
+        }
+      ]
+    },
+    "jadual_big": {
+      "rootFont": "20px",
+      "zoom": "1",
+      "sw": 390,
+      "cw": 390,
+      "bodySW": 390,
+      "overflowing": [
+        {
+          "tag": "DIV",
+          "cls": "grainient-wash grainient-wash-a",
+          "right": 487
+        },
+        {
+          "tag": "DIV",
+          "cls": "grainient-wash grainient-wash-b",
+          "right": 508
+        }
+      ]
+    },
+    "jadual_zoom": {
+      "rootFont": "20px",
+      "zoom": "2",
+      "sw": 440,
+      "cw": 390,
+      "bodySW": 220,
+      "overflowing": [
+        {
+          "tag": "DIV",
+          "cls": "grainient-wash grainient-wash-a",
+          "right": 487
+        },
+        {
+          "tag": "DIV",
+          "cls": "grainient-wash grainient-wash-b",
+          "right": 508
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounde",
+          "right": 403
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "inline-flex min-h-[48px] items-center gap-2 rounded-md borde",
+          "right": 431
+        },
+        {
+          "tag": "DIV",
+          "cls": "relative ml-auto",
+          "right": 440
+        }
+      ]
+    },
+    "kalendar_zoom": {
+      "rootFont": "16px",
+      "zoom": "2",
+      "sw": 477,
+      "cw": 390,
+      "bodySW": 238,
+      "overflowing": [
+        {
+          "tag": "DIV",
+          "cls": "grainient-wash grainient-wash-a",
+          "right": 487
+        },
+        {
+          "tag": "DIV",
+          "cls": "grainient-wash grainient-wash-b",
+          "right": 508
+        },
+        {
+          "tag": "SPAN",
+          "cls": "relative inline-flex h-12 w-12 shrink-0 items-center justify",
+          "right": 477
+        },
+        {
+          "tag": "SPAN",
+          "cls": "absolute inset-0 flex items-center justify-center overflow-h",
+          "right": 477
+        },
+        {
+          "tag": "DIV",
+          "cls": "lottie-display h-full w-full",
+          "right": 477
+        }
+      ]
+    }
+  },
+  "offline": {
+    "errorState": {
+      "alert": "Gagal memuatkan rekod. Semak sambungan internet anda.",
+      "retry": {
+        "text": "Cuba Lagi",
+        "h": 52
+      },
+      "records": 0
+    },
+    "retryWhileOffline": {
+      "alert": "Gagal memuatkan rekod. Semak sambungan internet anda.",
+      "records": 0
+    },
+    "retryOnline": {
+      "alert": null,
+      "records": 7
+    }
+  },
+  "console": [
+    {
+      "kind": "requestfailed",
+      "where": "320-bm",
+      "text": "GET http://localhost:3000/api/rekod :: net::ERR_ABORTED"
+    },
+    {
+      "kind": "requestfailed",
+      "where": "390-en",
+      "text": "GET http://localhost:3000/api/rekod :: net::ERR_ABORTED"
+    },
+    {
+      "kind": "requestfailed",
+      "where": "1280-bm",
+      "text": "GET http://localhost:3000/api/rekod :: net::ERR_ABORTED"
+    },
+    {
+      "kind": "requestfailed",
+      "where": "offline",
+      "text": "GET http://localhost:3000/api/rekod :: net::ERR_INTERNET_DISCONNECTED"
+    },
+    {
+      "kind": "console.error",
+      "where": "offline",
+      "text": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    },
+    {
+      "kind": "requestfailed",
+      "where": "offline",
+      "text": "GET http://localhost:3000/api/rekod :: net::ERR_INTERNET_DISCONNECTED"
+    },
+    {
+      "kind": "console.error",
+      "where": "offline",
+      "text": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    }
+  ]
+}
