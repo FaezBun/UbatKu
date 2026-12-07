@@ -174,7 +174,7 @@ export const dict = {
     hantarProgress: "Kongsi Progress",
     bacaUntukSaya: "Baca Untuk Saya",
     sediakanSuara: "Sedang sediakan suara...",
-    jedaSuara: "Jeda Suara",
+    jedaSuara: "Hentikan Suara",
     sambungSuara: "Sambung Bacaan",
     hariLengkap: "Semua slot hari ini sudah ditanda ✓",
     masihBelum: "Belum semua slot ditanda",
