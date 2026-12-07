@@ -9,7 +9,14 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
-import { ArrowLeft, Camera, Pencil, X, ZoomIn } from "lucide-react";
+import {
+  ArrowLeft,
+  Camera,
+  CircleCheck,
+  Pencil,
+  X,
+  ZoomIn,
+} from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DocumentsIllustration } from "@/components/documents-illustration";
@@ -116,7 +123,9 @@ export function ScanClient({
   const sampleRef = useRef(false);
 
   const [nama, setNama] = useState("");
-  const [pesakitNames, setPesakitNames] = useState<string[]>([]);
+  const [pesakitOptions, setPesakitOptions] = useState<
+    { id: string; label: string }[]
+  >([]);
   const [image, setImage] = useState<ImageData | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [sampleBusy, setSampleBusy] = useState(false);
@@ -150,6 +159,13 @@ export function ScanClient({
   const [analysisKey, setAnalysisKey] = useState<string | null>(null);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [createdNama, setCreatedNama] = useState<string | null>(null);
+  // An existing record explicitly chosen from the patient list. Saving then
+  // UPDATES that record (newest label replaces its schedule) instead of
+  // creating a duplicate. Only valid while the name still matches the pick.
+  const [pickedRekod, setPickedRekod] = useState<{
+    id: string;
+    nama: string;
+  } | null>(null);
   const [saveError, setSaveError] = useState<
     "analyze" | "create" | "save" | null
   >(null);
@@ -223,6 +239,7 @@ export function ScanClient({
           extraction?: unknown;
           createdId?: unknown;
           createdNama?: unknown;
+          pickedRekod?: unknown;
           aiIds?: unknown;
           analysis?: unknown;
           analysisKey?: unknown;
@@ -257,6 +274,17 @@ export function ScanClient({
           if (typeof draft.createdNama === "string") {
             setCreatedNama(draft.createdNama);
           }
+          // A picked existing record survives the reload too, so the
+          // save still updates it instead of duplicating.
+          const picked = draft.pickedRekod as
+            { id?: unknown; nama?: unknown } | null | undefined;
+          if (
+            picked &&
+            typeof picked.id === "string" &&
+            typeof picked.nama === "string"
+          ) {
+            setPickedRekod({ id: picked.id, nama: picked.nama });
+          }
         }
       }
     } catch {
@@ -266,10 +294,19 @@ export function ScanClient({
     fetch("/api/rekod")
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => {
-        const names = Array.isArray(data)
-          ? [...new Set(data.map((r: Rekod) => r.nama))]
-          : [];
-        setPesakitNames(names);
+        if (!Array.isArray(data)) {
+          setPesakitOptions([]);
+          return;
+        }
+        // Deduplicate by patient name (repeated scans used to leave
+        // same-name records): picking a name updates the newest record
+        // that carries it — the first entry of the list.
+        const byNama = new Map<string, { id: string; label: string }>();
+        for (const r of data as Rekod[]) {
+          if (!byNama.has(r.nama))
+            byNama.set(r.nama, { id: r.id, label: r.nama });
+        }
+        setPesakitOptions([...byNama.values()]);
       })
       .catch(() => {});
   }, [draftKey]);
@@ -297,6 +334,7 @@ export function ScanClient({
             extraction,
             createdId,
             createdNama,
+            pickedRekod,
             aiIds: aiIds ? [...aiIds] : null,
             analysis,
             analysisKey,
@@ -321,6 +359,7 @@ export function ScanClient({
     draftKey,
     createdId,
     createdNama,
+    pickedRekod,
     aiIds,
     analysis,
     analysisKey,
@@ -331,6 +370,7 @@ export function ScanClient({
     setAnalysisKey(null);
     setCreatedId(null);
     setCreatedNama(null);
+    setPickedRekod(null);
     setSaveError(null);
     setConfirmReset(false);
   };
@@ -537,19 +577,35 @@ export function ScanClient({
 
     const key = submissionKey(extraction, nama, lang);
     let generated = analysis && analysisKey === key ? analysis : null;
-    let recordId = createdId && createdNama === nama.trim() ? createdId : null;
+    // A pick whose name no longer matches the typed name is stale: it must
+    // never attach this content to another patient's record.
+    if (pickedRekod && pickedRekod.nama !== nama.trim()) {
+      setPickedRekod(null);
+    }
+    // An explicitly picked existing record is updated in place (newest
+    // label replaces its schedule) — but only while the name still matches
+    // the pick, so an edited name can never attach to someone else's row.
+    const pickedId =
+      pickedRekod && pickedRekod.nama === nama.trim() ? pickedRekod.id : null;
+    let recordId =
+      pickedId ?? (createdId && createdNama === nama.trim() ? createdId : null);
 
     // A record created for a different patient must never receive this
     // patient's reviewed content. Leave the uncertain record for manual
     // cleanup (the frontend must not delete it automatically) and create a
-    // new one for the corrected name.
-    if (createdId && createdNama !== nama.trim()) {
+    // new one for the corrected name — unless the user has since picked an
+    // existing record for exactly this name, in which case that pick wins.
+    if (createdId && createdNama !== nama.trim() && !pickedId) {
       setCreatedId(null);
       setCreatedNama(null);
       setAnalysis(null);
       setAnalysisKey(null);
       generated = null;
       recordId = null;
+    } else if (createdId && createdNama !== nama.trim()) {
+      // A valid pick replaces the stale create; drop only the create state.
+      setCreatedId(null);
+      setCreatedNama(null);
     }
 
     saveRef.current = true;
@@ -618,11 +674,12 @@ export function ScanClient({
         }),
       });
       if (!saved.ok) {
-        // The record was deleted elsewhere: clear the stale id so the next
+        // The record was deleted elsewhere: clear the stale ids so the next
         // retry creates a fresh record instead of PATCHing a 404 forever.
         if (saved.status === 404) {
           setCreatedId(null);
           setCreatedNama(null);
+          setPickedRekod(null);
         }
         const body = await saved.json().catch(() => null);
         throw new Error(
@@ -720,6 +777,7 @@ export function ScanClient({
             extraction?: unknown;
             createdId?: unknown;
             createdNama?: unknown;
+            pickedRekod?: unknown;
             aiIds?: unknown;
             analysis?: unknown;
             analysisKey?: unknown;
@@ -753,6 +811,15 @@ export function ScanClient({
             if (typeof draft.createdNama === "string") {
               setCreatedNama(draft.createdNama);
             }
+            const picked = draft.pickedRekod as
+              { id?: unknown; nama?: unknown } | null | undefined;
+            if (
+              picked &&
+              typeof picked.id === "string" &&
+              typeof picked.nama === "string"
+            ) {
+              setPickedRekod({ id: picked.id, nama: picked.nama });
+            }
             restoredDraft = true;
           }
         }
@@ -780,13 +847,41 @@ export function ScanClient({
         label={t.patientName}
         value={nama}
         onChange={onNamaChange}
-        options={pesakitNames}
+        onPick={(option) =>
+          setPickedRekod({ id: option.id, nama: option.label })
+        }
+        options={pesakitOptions}
         placeholder={t.namaPlaceholder}
         showListLabel={t.tunjukSenaraiPesakit}
         existingLabel={t.pesakitSediaAda}
         noMatchLabel={t.tiadaPesakitSepadan}
         disabled={stage === "reading" || busy}
       />
+      {pickedRekod && pickedRekod.nama === nama.trim() ? (
+        <p
+          role="status"
+          className="mt-2 flex items-start gap-2 rounded-lg border-2 border-teal-700 bg-teal-50 p-3 text-base font-medium text-teal-900"
+        >
+          <CircleCheck
+            className="mt-0.5 h-5 w-5 shrink-0 text-teal-700"
+            strokeWidth={2.5}
+            aria-hidden
+          />
+          <span className="min-w-0">{t.rekodAkanDikemasKini}</span>
+        </p>
+      ) : nama.trim() &&
+        pesakitOptions.some(
+          (option) => option.label === nama.trim() && option.label !== "",
+        ) ? (
+        <p className="mt-2 flex items-start gap-2 text-base text-amber-800">
+          <Pencil
+            className="mt-0.5 h-5 w-5 shrink-0"
+            strokeWidth={2.5}
+            aria-hidden
+          />
+          <span className="min-w-0">{t.namaSepadanPesakit}</span>
+        </p>
+      ) : null}
       {namaPrefilled && (
         <p className="mt-1 text-sm font-medium text-amber-800">
           <Pencil

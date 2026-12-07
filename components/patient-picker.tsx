@@ -13,6 +13,7 @@ export function PatientPicker({
   label,
   value,
   onChange,
+  onPick,
   options,
   placeholder,
   hint,
@@ -25,7 +26,11 @@ export function PatientPicker({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  options: string[];
+  /** Fired when the user chooses an existing patient from the list, so the
+   * caller knows WHICH record was picked (the name alone cannot identify
+   * one). Typing free text never fires this. */
+  onPick?: (option: { id: string; label: string }) => void;
+  options: { id: string; label: string }[];
   placeholder: string;
   hint?: string;
   showListLabel: string;
@@ -46,7 +51,7 @@ export function PatientPicker({
   const query = value.trim().toLowerCase();
   const matches =
     typing && query
-      ? options.filter((option) => option.toLowerCase().includes(query))
+      ? options.filter((option) => option.label.toLowerCase().includes(query))
       : options;
   const activeOption = active >= 0 && active < matches.length ? active : -1;
 
@@ -69,8 +74,9 @@ export function PatientPicker({
     option?.scrollIntoView({ block: "nearest" });
   }, [activeOption, isOpen, id]);
 
-  const selectOption = (option: string) => {
-    onChange(option);
+  const selectOption = (option: { id: string; label: string }) => {
+    onChange(option.label);
+    onPick?.(option);
     setOpen(false);
     setTyping(false);
     setActive(-1);
@@ -159,7 +165,8 @@ export function PatientPicker({
             setOpen((current) => !current);
             // Reopening a chosen name shows everyone; reopening a partial
             // query keeps the filter the user was working with.
-            if (options.includes(value)) setTyping(false);
+            if (options.some((option) => option.label === value))
+              setTyping(false);
             setActive(-1);
             inputRef.current?.focus();
           }}
@@ -189,16 +196,17 @@ export function PatientPicker({
                 <li
                   role="option"
                   aria-disabled="true"
+                  aria-selected="false"
                   className="px-4 py-3 text-sm text-gray-600"
                 >
                   {noMatchLabel}
                 </li>
               ) : (
                 matches.map((option, index) => {
-                  const selected = option === value;
+                  const selected = option.label === value;
                   return (
                     <li
-                      key={option}
+                      key={option.id}
                       id={`${id}-option-${index}`}
                       role="option"
                       aria-selected={selected}
@@ -219,7 +227,9 @@ export function PatientPicker({
                         strokeWidth={2.5}
                         aria-hidden
                       />
-                      <span className="min-w-0 break-words">{option}</span>
+                      <span className="min-w-0 break-words">
+                        {option.label}
+                      </span>
                       {selected && (
                         <Check
                           className="ml-auto h-5 w-5 shrink-0 text-teal-800"

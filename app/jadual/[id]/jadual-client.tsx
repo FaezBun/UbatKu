@@ -1020,6 +1020,10 @@ export function JadualClient({
                         const terangan = rekod.jadual.teranganUbat[u.id];
                         const recordedInstruction =
                           itemById.get(u.id)?.arahan?.trim() || null;
+                        // Supply duration straight from the scanned label
+                        // ("30 hari" / "30 days"), shown inline with the name.
+                        const tempoh =
+                          itemById.get(u.id)?.tempoh?.trim() || null;
                         return (
                           <li
                             key={u.id}
@@ -1043,6 +1047,20 @@ export function JadualClient({
                                     </span>{" "}
                                     <span className="font-normal text-gray-700">
                                       {u.warnaBentuk}
+                                    </span>
+                                  </>
+                                )}
+                                {tempoh && (
+                                  <>
+                                    {" "}
+                                    <span
+                                      aria-hidden="true"
+                                      className="font-normal text-teal-900/40"
+                                    >
+                                      |
+                                    </span>{" "}
+                                    <span className="font-normal text-gray-700">
+                                      {tempoh}
                                     </span>
                                   </>
                                 )}

@@ -182,6 +182,10 @@ export const dict = {
     tunjukSenaraiPesakit: "Tunjuk senarai pesakit",
     pesakitSediaAda: "Pesakit sedia ada",
     tiadaPesakitSepadan: "Tiada pesakit sepadan. Taip nama baharu.",
+    rekodAkanDikemasKini:
+      "Rekod sedia ada akan dikemas kini — senarai ubat lama diganti dengan label ini.",
+    namaSepadanPesakit:
+      "Nama ini sepadan dengan rekod sedia ada. Pilih nama dari senarai untuk mengemas kini rekod itu.",
     namaDariKad: "Nama diisi dari kad/label — semak dan betulkan jika perlu.",
     buangDraf: "Mula baharu",
     loginTitle: "Log Masuk",
@@ -569,6 +573,10 @@ export const dict = {
     tunjukSenaraiPesakit: "Show patient list",
     pesakitSediaAda: "Existing patients",
     tiadaPesakitSepadan: "No matching patient. Type a new name.",
+    rekodAkanDikemasKini:
+      "Existing record will be updated — the old medicine list is replaced with this label.",
+    namaSepadanPesakit:
+      "This name matches an existing record. Pick the name from the list to update that record.",
     namaDariKad:
       "Name filled from the card/label — check and correct if needed.",
     buangDraf: "Start over",
