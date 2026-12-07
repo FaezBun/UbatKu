@@ -25,15 +25,31 @@ Dec 2026).
   (safety: never present unverified OCR as medical advice)
 - 💊 **Daily schedule** in simple BM/EN, grouped Pagi → Tengah hari → Petang →
   Malam; dates displayed DD-MM-YYYY
+- ☑️ **"Sudah Makan ✓" check-off** — one tap per slot per day records the
+  actual time taken; full days show ✓ in the calendar and build a 🔥 streak
+  (consecutive fully-completed days, today-partial safe)
+- 🔊 **"Baca Untuk Saya" (Read For Me)** — the schedule is read aloud via
+  ILMU text-to-speech for users who find reading hard; the button becomes
+  **Hentikan Suara / Sambung Bacaan** while playing (one familiar tap to
+  stop, no dead-looking button)
+- 📨 **Progress share** — today's slot states + streak as a WhatsApp message
+  for remote family members
+- 🍽️ **Routine context** — optional plain-language cues ("lepas sarapan")
+  editable inline on the schedule; shown read-only elsewhere and printed with
+  a "bukan arahan doktor" note (never fed into timing or AI generation)
 - 🗓️ **In-app calendar** — no .ics import needed (elderly-friendly); appointment
-  days marked 📅
+  days marked 📅, fully-taken days marked ✓; 📅 **.ics export** also available
 - ✏️ **Full editing** — add/edit/remove medicines (e.g. discontinued) and
   appointments (postpone/cancel); saving regenerates the schedule, including
   removing an OCR-derived time slot
+- 👤 **Scan-to-existing patient** — scanning again for a known patient
+  updates that record instead of creating duplicates
 - 💬 **WhatsApp share** — schedule sorted by time of day with meal instructions
 - 🖨️ Print-friendly view
 - 🔐 **Accounts** — email + password (bcrypt) or Google sign-in; every record is
-  private to its owner (`/api/rekod*` returns 401 without a session)
+  private to its owner (`/api/rekod*` returns 401 without a session). Google
+  sessions resolve to the local user row (JWT `sub` is the DB id — see
+  `lib/auth.ts`), so saves work on the first try
 - 💾 Scan drafts survive navigating away and back
 - 🌐 BM/EN language toggle throughout
 
@@ -54,7 +70,8 @@ npm run dev               # http://localhost:3000
 
 ## AI models (ILMU)
 
-**Current configuration** (`lib/ilmu.ts`) — all four pipeline roles use `ilmu-glm-5.3-flash`:
+**Current configuration** (`lib/ilmu.ts`) — the four pipeline roles use
+`ilmu-glm-5.3-flash`, and text-to-speech uses `ilmu-tts-v2.1`:
 
 | Role | Configured model |
 |---|---|
@@ -62,6 +79,11 @@ npm run dev               # http://localhost:3000
 | OCR fallback for messy labels | `ilmu-glm-5.3-flash` |
 | Schedule generation & plain-language explanations | `ilmu-glm-5.3-flash` |
 | Follow-up chat | `ilmu-glm-5.3-flash` |
+| "Baca Untuk Saya" text-to-speech | `ilmu-tts-v2.1` (voice `nova`) |
+
+The TTS model was verified against the live API (2026-12-03): HTTP 200 with a
+real MP3 response; the voice must be one of the API's supported names (`nova`,
+`shimmer`, …) — anything else returns 400.
 
 The original design (design.md §7) planned a multi-model split (`ilmu-mini-v3.3`
 extract/chat · `ilmu-v3.1` analyze · `ilmu-vision-v1.3` OCR fallback). On
@@ -78,7 +100,7 @@ input, JSON mode), not something to do just because documentation differs.
 |---|---|---|
 | `shared/types.ts` | shared | API contract — change by agreement only |
 | `shared/mocks/*.json` | shared | Mock API responses for parallel development |
-| `app/api/**` | backend | Route handlers (auth, rekod, extract/analyze/ask/export) |
+| `app/api/**` | backend | Route handlers (auth, rekod, check-in/pengambilan, tts, extract/analyze/ask/export) |
 | `lib/ilmu.ts`, `lib/llm-json.ts`, `lib/pipeline.ts`, `lib/auth.ts` | backend | ILMU client, JSON parser, extraction/analyze pipeline, Auth.js config |
 | `app/**` (pages), `components/**`, `lib/i18n.ts` | frontend | UI, BM/EN strings, calendar, editors |
 | `Dockerfile`, `docker-compose.yml`, `deploy/deploy.sh` | backend | Server deployment |
@@ -88,7 +110,9 @@ input, JSON mode), not something to do just because documentation differs.
 Runs in Docker Compose on the team server (`seb`): Next.js standalone + Prisma
 migrations + seed run automatically at container start; SQLite lives in a named
 Docker volume. Public access via Cloudflare Tunnel →
-`https://ubatku.faezyahizan.xyz`.
+`https://ubatku.faezyahizan.xyz`. Behind the tunnel, `AUTH_URL` must be set to
+the public origin in the server `.env` — otherwise auth redirects (signout,
+Google callback) go to the container bind address (`http://0.0.0.0:3000`).
 
 ```bash
 ./deploy/deploy.sh                 # on the server: git pull (default branch main)
