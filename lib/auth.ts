@@ -56,8 +56,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
       if (user?.id) token.sub = user.id;
+      // Google sign-in: user.id is the Google profile sub, NOT the local
+      // User row id — and Rekod.userId is an FK to User. Resolve the real
+      // row (created/linked in the signIn callback) so owner-scoped queries
+      // and record creation use a valid id. Without this, the first save
+      // fails with a foreign-key violation ("Ralat sistem").
+      if (account?.provider === "google" && user?.email) {
+        const row = await db.user.findUnique({
+          where: { email: user.email.toLowerCase() },
+        });
+        if (row) token.sub = row.id;
+      }
       return token;
     },
     async session({ session, token }) {
