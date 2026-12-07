@@ -676,7 +676,7 @@ export function JadualClient({
   ) : null;
 
   return (
-    <div className="jadual-ledger flex min-h-screen flex-col pb-28 print:min-h-0 print:pb-0">
+    <div className="jadual-ledger flex min-h-screen flex-col pb-[calc(7rem_+_env(safe-area-inset-bottom))] print:min-h-0 print:pb-0">
       <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/20 bg-white/85 px-5 py-3 backdrop-blur print:hidden">
         <button
           type="button"

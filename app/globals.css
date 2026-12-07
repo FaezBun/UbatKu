@@ -376,3 +376,45 @@ html.paparan-mak-ayah .jadual-ledger {
     color: #000;
   }
 }
+
+/* ==========================================================================
+   Home scrollbar feedback (Utama only)
+   The thumb is always visible while the container overflows; the track is
+   transparent at rest and lightly tinted while scrolling. The page adds
+   `data-scrolling` on scroll and clears it 600ms after the last event
+   (app/page.tsx), so the track fades back by itself. Widths are left at the
+   browser default so the layout does not shift between routes; Firefox gets
+   the static `scrollbar-color` fallback (no timed track fade there).
+   ========================================================================== */
+.home-scroll-page,
+.home-scroll-list {
+  scrollbar-color: rgba(13, 148, 136, 0.6) transparent; /* Firefox fallback */
+  scrollbar-width: auto;
+}
+
+.home-scroll-page[data-scrolling="true"],
+.home-scroll-list[data-scrolling="true"] {
+  scrollbar-color: rgba(13, 148, 136, 0.6) rgba(19, 78, 74, 0.08);
+}
+
+.home-scroll-page::-webkit-scrollbar-track,
+.home-scroll-list::-webkit-scrollbar-track {
+  background-color: transparent;
+  transition: background-color 240ms ease-out;
+}
+
+.home-scroll-page[data-scrolling="true"]::-webkit-scrollbar-track,
+.home-scroll-list[data-scrolling="true"]::-webkit-scrollbar-track {
+  background-color: rgba(19, 78, 74, 0.08);
+}
+
+.home-scroll-page::-webkit-scrollbar-thumb,
+.home-scroll-list::-webkit-scrollbar-thumb {
+  background-color: rgba(13, 148, 136, 0.6);
+  border-radius: 999px;
+}
+
+.home-scroll-page::-webkit-scrollbar-thumb:hover,
+.home-scroll-list::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(13, 148, 136, 0.85);
+}

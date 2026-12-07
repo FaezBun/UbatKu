@@ -1,0 +1,57 @@
+{
+  "file": "assets/lottie/fire-streak-orange.json",
+  "title": "Fire Streak Orange",
+  "author": {
+    "displayName": "Dhawal Patel",
+    "username": "dkpsagi",
+    "profileUrl": "https://lottiefiles.com/dkpsagi"
+  },
+  "animationId": "HEj0rht12V",
+  "animationIdNote": "HEj0rht12V is the public slug id used in the page URL. The CDN asset folder UUID is d4de1946-9422-11ee-8887-2b4c060771a9; the animation id inside the dotLottie manifest is daebf843-d529-4706-b786-e1d89cdc3330.",
+  "source": {
+    "pageUrl": "https://lottiefiles.com/free-animation/fire-streak-orange-HEj0rht12V",
+    "dotLottieUrl": "https://assets-v2.lottiefiles.com/a/d4de1946-9422-11ee-8887-2b4c060771a9/tQg1ScZn4t.lottie",
+    "dotLottieBytes": 1759,
+    "previewImageUrl": "https://assets-v2.lottiefiles.com/a/d4de1946-9422-11ee-8887-2b4c060771a9/LvaMbEd8b6.png"
+  },
+  "retrievedDate": "2026-12-07",
+  "downloadMethod": "Public page HTML fetched with curl.exe (HTTP 200); the official dotLottie URL was read from the page payload; archive downloaded from assets-v2.lottiefiles.com (application/zip, 1759 bytes); its single Lottie JSON member (animations/daebf843-d529-4706-b786-e1d89cdc3330.json) was extracted byte-for-byte with System.IO.Compression and copied unchanged. No re-serialization, no edits, no substitution.",
+  "toolsUsed": [
+    "lottie-creator MCP: creator_account (account/credit check)",
+    "lottie-creator MCP: creator_docs({topic:'import'}) (capability check)",
+    "lottie-creator MCP: creator_import_media({source:'fetch'}) (refused: fetch_refused, font allowlist only)",
+    "shell: curl.exe (page HTML + dotLottie download)",
+    "shell: PowerShell System.IO.Compression (archive extraction)",
+    "shell: PowerShell ConvertFrom-Json + Get-FileHash (validation)"
+  ],
+  "sha256": "3E64D863098655F289F72629BE14FD1BC48BA65B453B81625350B78833350C86",
+  "bytes": 17508,
+  "format": {
+    "type": "Bodymovin / Lottie JSON",
+    "version": "4.8.0",
+    "width": 1080,
+    "height": 1080,
+    "fps": 29.9700012207031,
+    "inFrame": 0,
+    "outFrame": 91.000003706506,
+    "durationSeconds": 3.036,
+    "layerCount": 2,
+    "layerNames": ["Shape Layer 2", "Shape Layer 1"],
+    "assets": 0,
+    "masks": false,
+    "selfContained": true,
+    "loopsCleanly": true
+  },
+  "appearance": {
+    "description": "Orange flame mark: outer flame gradient pale yellow to amber to orange-red, with a white inner flame core. Motion is a 19-keyframe path morph per layer (flicker), 0-90 frames.",
+    "gradients": [["#FFF3B0", "#FFBD21", "#FF5300"]],
+    "strokes": ["#FF5300", "#FFFFFF"]
+  },
+  "license": {
+    "name": "Lottie Simple License",
+    "statement": "Free to use under the Lottie Simple License",
+    "url": "https://lottiefiles.com/page/license",
+    "copyrightNotice": "Dhawal Patel",
+    "note": "Licence text as displayed on the animation page at retrieval time. Attribution to the author is recommended when using the asset."
+  }
+}

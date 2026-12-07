@@ -26,7 +26,7 @@ import {
   focusReviewProblem,
   reviewStatus,
 } from "@/lib/review";
-import { hintCls, labelCls } from "@/lib/ui";
+import { hintCls } from "@/lib/ui";
 import type { ExtractionResult, Jadual, Rekod } from "@/shared/types";
 
 const LEGACY_DRAFT_KEY = "ubatku:scan-draft"; // pre-FE-03 localStorage draft
@@ -842,7 +842,7 @@ export function ScanClient({
   );
 
   return (
-    <div className="flex min-h-screen flex-col pb-20">
+    <div className="flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
       <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3">
         <button
           type="button"
@@ -877,7 +877,7 @@ export function ScanClient({
         {/* Pick stage keeps the app-wide centred 672px column; the review
             stage widens to the photo-beside-fields grid. */}
         <div className={busy || stage === "review" ? "" : "mx-auto max-w-2xl"}>
-          <h1 className="font-display flex items-center gap-3 text-2xl font-bold text-teal-900">
+          <h1 className="font-display flex items-center gap-3 text-xl font-bold text-teal-900">
             <Camera
               className="h-8 w-8 text-teal-700"
               strokeWidth={2.5}
@@ -896,7 +896,7 @@ export function ScanClient({
               <button
                 type="button"
                 onClick={requestReset}
-                className="min-h-[44px] rounded-lg border-2 border-red-800 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
+                className="min-h-[44px] rounded-lg border-2 border-red-800 bg-white px-4 py-2 text-base font-semibold text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
               >
                 {t.buangDraf}
               </button>
@@ -996,7 +996,7 @@ export function ScanClient({
                   type="button"
                   disabled={stage === "reading" || preparing}
                   onClick={() => galleryRef.current?.click()}
-                  className="mx-auto mt-2.5 flex min-h-[44px] items-center px-2 text-sm font-semibold text-teal-700 underline decoration-teal-700/40 underline-offset-2 hover:text-teal-900 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  className="mx-auto mt-2.5 flex min-h-[44px] items-center px-2 text-base font-semibold text-teal-700 underline decoration-teal-700/40 underline-offset-2 hover:text-teal-900 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   {t.pilihFotoLain}
                 </button>
@@ -1086,7 +1086,7 @@ export function ScanClient({
                 <button
                   type="button"
                   onClick={cancelReading}
-                  className="mt-3 w-full rounded-xl border-2 border-amber-400 bg-amber-50 px-6 py-3 text-lg font-semibold text-amber-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+                  className="mt-3 w-full rounded-xl border-2 border-amber-400 bg-amber-50 px-6 py-3 text-base font-semibold text-amber-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
                 >
                   {t.batalkan}
                 </button>
@@ -1097,7 +1097,7 @@ export function ScanClient({
                   type="button"
                   onClick={readLabel}
                   disabled={preparing}
-                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   {error ? t.cubaSemula : t.readLabel}
                 </button>
@@ -1123,7 +1123,7 @@ export function ScanClient({
                 type="button"
                 onClick={loadSample}
                 disabled={stage === "reading" || preparing || sampleBusy}
-                className="relative left-[3px] mt-2 inline-flex min-h-[44px] items-center justify-center px-2 text-lg font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                className="relative mt-2 flex min-h-[44px] w-full items-center justify-center px-4 text-base font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
               >
                 {sampleBusy ? t.menyediakanGambar : t.cubaContoh}
               </button>
@@ -1135,7 +1135,9 @@ export function ScanClient({
               <div className="mb-6 lg:mb-0">
                 {/* Same label style/spacing as the form column so the two
                     columns' labels and boxes start at the same level. */}
-                <h2 className={labelCls}>{t.photoTitle}</h2>
+                <h2 className="font-display text-lg font-bold text-teal-900">
+                  {t.photoTitle}
+                </h2>
                 {photoCard}
               </div>
 
@@ -1202,7 +1204,7 @@ export function ScanClient({
                   type="button"
                   disabled={busy}
                   onClick={confirmAndGenerate}
-                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-lg font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  className="w-full rounded-xl border-2 border-teal-800 bg-teal-700 px-6 py-4 text-base font-semibold text-white shadow-[3px_3px_0_0_rgba(19,78,74,0.4)] transition-transform hover:bg-teal-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   {stage === "analyzing"
                     ? t.generating

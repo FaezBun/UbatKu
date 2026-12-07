@@ -35,6 +35,7 @@ export default function Home() {
   const [tipsOpen, setTipsOpen] = useState(false);
   const tipsToggleRef = useRef<HTMLButtonElement>(null);
   const tipsPanelRef = useRef<HTMLDivElement>(null);
+  const recordsListRef = useRef<HTMLDivElement>(null);
 
   const loggedIn = status === "authenticated" && Boolean(session?.user);
 
@@ -142,11 +143,57 @@ export default function Home() {
 
   const records = state.kind === "success" ? state.rekods : null;
 
+  // Home-only scrollbar feedback (Utama): the thumb stays visible whenever
+  // the container overflows; the track is transparent at rest and tinted
+  // while scrolling, then cleared 600ms after the last scroll event. Styling
+  // only — native scrolling, dragging, keyboard and touch are untouched.
+  // The page class is removed on unmount so other routes keep native bars.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("home-scroll-page");
+    let timer: number | undefined;
+    const onScroll = () => {
+      root.dataset.scrolling = "true";
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        delete root.dataset.scrolling;
+      }, 600);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+      delete root.dataset.scrolling;
+      root.classList.remove("home-scroll-page");
+    };
+  }, []);
+
+  // Same feedback for the "Rekod Tersimpan" list's own scroll container.
+  // Re-binds when the list mounts after a successful fetch.
+  useEffect(() => {
+    const el = recordsListRef.current;
+    if (!el) return;
+    let timer: number | undefined;
+    const onScroll = () => {
+      el.dataset.scrolling = "true";
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        delete el.dataset.scrolling;
+      }, 600);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+      delete el.dataset.scrolling;
+    };
+  }, [records]);
+
   return (
     <div
       className={`relative isolate flex min-h-screen flex-col ${
         loggedIn
-          ? "pb-20"
+          ? "pb-[calc(6rem_+_env(safe-area-inset-bottom))]"
           : "bg-[#dcf7ea] bg-[url('/medical-pattern.jpg')] bg-cover bg-center bg-no-repeat"
       }`}
     >
@@ -229,17 +276,17 @@ export default function Home() {
           </div>
         ) : loggedIn ? (
           <>
-            <h1 className="font-display text-2xl font-bold text-teal-900 sm:text-3xl">
+            <h1 className="font-display text-xl font-bold text-teal-900">
               {t.tagline}
             </h1>
 
             {/* RULE-01: synthetic-data notice (demo copy only). */}
-            <p className="mt-4 rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-base font-medium text-amber-900">
+            <p className="mt-4 rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-lg font-medium text-amber-900">
               {t.tiadaRekodAmaran}
             </p>
 
             <section className="mt-8">
-              <h2 className="font-display text-xl font-semibold text-teal-900">
+              <h2 className="font-display text-lg font-bold text-teal-900">
                 {t.recordsTitle}
               </h2>
               {state.kind === "loading" && (
@@ -284,10 +331,11 @@ export default function Home() {
               )}
               {records && (
                 <div
+                  ref={recordsListRef}
                   role="region"
                   aria-label={t.recordsTitle}
                   tabIndex={0}
-                  className="mt-3 max-h-[28rem] overflow-y-auto overscroll-contain pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  className="home-scroll-list mt-3 md:max-h-[28rem] md:overflow-y-auto md:pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
                 >
                   <ul className="space-y-3">
                     {records.map((r) => {
@@ -315,20 +363,20 @@ export default function Home() {
                                 <span
                                   role="img"
                                   aria-label={contentLang}
-                                  className="rounded-full border-2 border-teal-700 px-2 py-0.5 text-xs font-bold text-teal-800"
+                                  className="rounded-full border-2 border-teal-700 px-2 py-0.5 text-sm font-bold text-teal-800"
                                 >
                                   {r.lang.toUpperCase()}
                                 </span>
                                 <time
                                   dateTime={r.updatedAt}
-                                  className="tabular-nums text-sm text-gray-600"
+                                  className="tabular-nums text-base text-gray-600"
                                 >
                                   {formatTarikh(r.updatedAt.slice(0, 10))}
                                 </time>
                               </span>
                             </div>
                             <div className="relative top-2 mt-1 flex items-center justify-between gap-3">
-                              <p className="min-w-0 text-sm text-gray-600">
+                              <p className="min-w-0 text-base text-gray-600">
                                 {appointmentOnly ? (
                                   t.appointmentOnlyNote
                                 ) : (

@@ -179,7 +179,7 @@ export function AuthPanel({
           type="button"
           disabled={busy}
           onClick={() => flipTo(faceMode === "login" ? "signup" : "login")}
-          className="min-h-11 rounded px-1 font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-40"
+          className="min-h-11 min-w-28 rounded px-3 text-center font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-40"
         >
           {faceMode === "login" ? t.signupTitle : t.loginTitle}
         </button>

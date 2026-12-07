@@ -391,7 +391,7 @@ export function SemakClient({ id }: { id: string }) {
     : undefined;
 
   return (
-    <div className="flex min-h-screen flex-col pb-20 print:min-h-0 print:pb-0">
+    <div className="flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))] print:min-h-0 print:pb-0">
       <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 px-5 py-3 backdrop-blur print:hidden">
         <Link
           href={`/jadual/${id}`}

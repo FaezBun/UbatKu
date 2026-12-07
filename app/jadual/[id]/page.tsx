@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { auth } from "@/lib/auth";
 import { JadualClient } from "./jadual-client";
 
@@ -12,6 +13,10 @@ export default async function JadualPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Everything below is per-request (session + a user-owned record), so bail
+  // out of prerendering before auth() runs: its internals call
+  // crypto.getRandomValues(), which is an unstable value during prerender.
+  await connection();
   const session = await auth();
   if (!session?.user) redirect("/login");
   const { id } = await params;

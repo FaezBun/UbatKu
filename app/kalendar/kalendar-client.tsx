@@ -9,10 +9,11 @@
 // as label data with an honesty note — never as calendar recurrence.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Calendar, CircleCheck, Flame, Pill, Star } from "lucide-react";
+import { Calendar, CircleCheck, Pill, Star } from "lucide-react";
 import { LangToggle, useLang } from "@/components/lang-provider";
 import { RecordSelect } from "@/components/record-select";
 import { RoutineCueField } from "@/components/routine-cue-field";
+import { StreakBadge } from "@/components/streak-badge";
 import { TemujanjiForm } from "@/components/temujanji-form";
 import { formatTarikh } from "@/lib/format";
 import { CALENDAR_CONTEXT_KEY } from "@/lib/calendar-nav";
@@ -315,7 +316,7 @@ export function KalendarClient({
     .map((u) => ({ nama: u.namaLabel, tempoh: u.tempoh!.trim() }));
 
   return (
-    <div className="flex min-h-screen flex-col pb-20">
+    <div className="flex min-h-screen flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
       <header className="flex flex-wrap items-center justify-between gap-y-2 border-b-2 border-teal-900/15 bg-white/80 backdrop-blur px-5 py-3 print:hidden">
         <h1 className="font-display flex min-w-0 items-center gap-2 text-xl font-bold text-teal-900">
           <Calendar
@@ -328,7 +329,10 @@ export function KalendarClient({
         <LangToggle />
       </header>
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
+      {/* Slightly tighter side padding below md so the 7-column day grid
+          keeps ≥40px-wide cells at 320px (legibility target for older
+          adults); desktop keeps the shared page margin. */}
+      <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6 max-md:px-3.5">
         {rekods === null ? (
           <p role="status" aria-live="polite" className="text-lg text-teal-800">
             {t.loadingJadual}
@@ -417,42 +421,47 @@ export function KalendarClient({
               </p>
             )}
 
-            {/* Month header */}
-            <div className="mb-3 flex items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => changeMonth(-1)}
-                className="flex h-12 w-12 items-center justify-center rounded-lg text-2xl font-bold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                aria-label={t.prevMonth}
-              >
-                ‹
-              </button>
-              <div className="w-40 text-center">
-                <h2
-                  aria-live="polite"
-                  className="text-lg font-bold text-teal-900"
+            {/* Month header — a 1fr/auto/1fr grid keeps the month title
+                visually centred while the next-month chevron (and, when a
+                streak exists, the circular streak badge right beside it)
+                sits in the right column. */}
+            <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => changeMonth(-1)}
+                  className="flex h-12 w-12 items-center justify-center rounded-lg text-2xl font-bold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  aria-label={t.prevMonth}
                 >
-                  {t.months[cursor.getMonth()]} {cursor.getFullYear()}
-                </h2>
+                  ‹
+                </button>
+              </div>
+              <h2
+                aria-live="polite"
+                className="min-w-0 px-1 text-center text-base font-bold leading-tight text-teal-900 sm:text-lg"
+              >
+                {t.months[cursor.getMonth()]} {cursor.getFullYear()}
+              </h2>
+              <div className="flex min-w-0 items-center justify-start gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => changeMonth(1)}
+                  className="flex h-12 w-12 items-center justify-center rounded-lg text-2xl font-bold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
+                  aria-label={t.nextMonth}
+                >
+                  ›
+                </button>
                 {streak > 0 && (
-                  <p className="mt-1 inline-flex items-center gap-1 rounded-full border-2 border-orange-500 bg-orange-100 px-3 py-0.5 text-sm font-bold text-orange-800">
-                    <Flame className="h-4 w-4" strokeWidth={2.5} aria-hidden />
-                    {streak} {t.streakHari}
-                  </p>
+                  <StreakBadge
+                    streak={streak}
+                    label={`${streak} ${t.streakHari}`}
+                  />
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => changeMonth(1)}
-                className="flex h-12 w-12 items-center justify-center rounded-lg text-2xl font-bold text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                aria-label={t.nextMonth}
-              >
-                ›
-              </button>
             </div>
 
             {/* Weekday labels */}
-            <div className="grid grid-cols-7 gap-1 text-center text-sm font-semibold text-gray-600">
+            <div className="grid grid-cols-7 gap-0.5 text-center text-sm font-semibold text-gray-600 sm:gap-1">
               {t.daysShort.map((d) => (
                 <span key={d}>{d}</span>
               ))}
@@ -461,7 +470,7 @@ export function KalendarClient({
             {/* Days — each button's accessible name is the full date plus
                 appointment/today status (icons are decorative); selection is
                 aria-pressed AND a bold/thick-border cue, not colour alone. */}
-            <div className="tabular-nums mt-1 grid grid-cols-7 gap-1">
+            <div className="tabular-nums mt-1 grid grid-cols-7 gap-0.5 sm:gap-1">
               {dayPerMonth.map((d, i) => {
                 if (!d) return <span key={`empty-${i}`} />;
                 const iso = isoDate(d);
@@ -482,7 +491,7 @@ export function KalendarClient({
                     aria-label={dayName}
                     aria-pressed={selected}
                     aria-current={today ? "date" : undefined}
-                    className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg border text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
+                    className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg border text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
                       selected
                         ? "border-[3px] border-teal-900 bg-teal-800 font-bold text-white"
                         : hasTemujanji
@@ -492,8 +501,10 @@ export function KalendarClient({
                             : "border-2 border-teal-800/20 bg-white text-gray-800"
                     }`}
                   >
-                    <span className="font-semibold">{d.getDate()}</span>
-                    <span className="text-[11px] leading-tight">
+                    <span className="text-lg font-semibold leading-none">
+                      {d.getDate()}
+                    </span>
+                    <span className="mt-0.5 text-xs leading-tight">
                       {dayComplete ? (
                         <CircleCheck
                           className="mx-auto h-3.5 w-3.5 text-green-700"

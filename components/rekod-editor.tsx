@@ -130,7 +130,7 @@ export function RekodEditor({
 
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-6 border-0 p-0">
-      <h2 className="font-display text-xl font-bold text-teal-900">
+      <h2 className="font-display text-lg font-bold text-teal-900">
         {title ?? t.reviewTitle}
       </h2>
       <p className="rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-base text-amber-900">
@@ -327,7 +327,7 @@ export function RekodEditor({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => toggleSlot(i, slot)}
-                      className={`inline-flex items-center gap-2 rounded-full border-2 px-4 py-3 text-base font-medium transition-transform active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
+                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 px-4 py-3 text-base font-medium transition-transform active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 ${
                         selected
                           ? "border-teal-800 bg-teal-800 text-white shadow-[2px_2px_0_0_rgba(19,78,74,0.4)]"
                           : "border-teal-800/70 bg-white text-teal-900"
@@ -359,7 +359,7 @@ export function RekodEditor({
                     disabled={review.missing.length > 0}
                     aria-describedby={`${item.id}-ack-status`}
                     onChange={(e) => onAckChange(key, e.target.checked)}
-                    className="mt-1 h-6 w-6 shrink-0 accent-teal-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-40"
+                    className="mt-1 h-7 w-7 shrink-0 accent-teal-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-40"
                   />
                   <span className="text-base font-semibold text-teal-900">
                     {t.ackLabel}
