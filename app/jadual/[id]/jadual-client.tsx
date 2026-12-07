@@ -27,6 +27,7 @@ import {
   Glasses,
   Info,
   MessageCircle,
+  Pause,
   Pencil,
   Printer,
   Send,
@@ -124,6 +125,12 @@ export function JadualClient({
   const todayRef = useRef(today);
   const checkInStateRef = useRef(checkInState);
   const [ttsBusy, setTtsBusy] = useState(false);
+  // "Baca Untuk Saya" playback state — the button becomes Pause/Resume so
+  // an elderly user can stop the voice with one familiar tap (no dead-looking
+  // button while audio runs).
+  const [ttsState, setTtsState] = useState<"idle" | "playing" | "paused">(
+    "idle",
+  );
   const [icsBusy, setIcsBusy] = useState(false);
   // Per-medicine "Maklumat ubat" disclosure (fungsi/tips/amaran). Collapsed by
   // default to keep long schedules short; content stays in the DOM and is
@@ -348,6 +355,7 @@ export function JadualClient({
   const readAloud = async () => {
     if (!rekod || ttsBusy) return;
     setTtsBusy(true);
+    setTtsState("idle");
     setActionError(null);
     try {
       const r = await fetch("/api/tts", {
@@ -361,13 +369,41 @@ export function JadualClient({
       if (audioRef.current) audioRef.current.pause();
       const audio = new Audio(url);
       audioRef.current = audio;
-      audio.onended = () => URL.revokeObjectURL(url);
+      // Button follows the real audio state, not optimistic guesses.
+      audio.onplay = () => setTtsState("playing");
+      audio.onpause = () => {
+        // Ended audio also fires "pause" — only treat it as paused while it
+        // still has time left (paused flag true, not ended).
+        if (!audio.ended) setTtsState("paused");
+      };
+      audio.onended = () => {
+        setTtsState("idle");
+        URL.revokeObjectURL(url);
+      };
+      audio.onerror = () => {
+        setTtsState("idle");
+        URL.revokeObjectURL(url);
+      };
       await audio.play();
     } catch {
       setActionError(t.failed);
     } finally {
       setTtsBusy(false);
     }
+  };
+
+  // One tap, three meanings: start the voice, pause it, or continue.
+  const toggleReadAloud = () => {
+    const audio = audioRef.current;
+    if (ttsState === "playing" && audio) {
+      audio.pause();
+      return;
+    }
+    if (ttsState === "paused" && audio) {
+      void audio.play();
+      return;
+    }
+    void readAloud();
   };
 
   // FR-08: schedule + appointment → downloadable .ics calendar file. The
@@ -1244,16 +1280,31 @@ export function JadualClient({
           </button>
           <button
             type="button"
-            onClick={readAloud}
+            onClick={toggleReadAloud}
             disabled={ttsBusy || !rekod}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 border-amber-700 bg-amber-400 px-4 py-2.5 text-base font-semibold text-amber-950 shadow-[2px_2px_0_0_rgba(120,53,15,0.3)] transition-transform hover:bg-amber-300 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+            aria-pressed={ttsState === "playing"}
+            className={`inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 px-4 py-2.5 text-base font-semibold shadow-[2px_2px_0_0_rgba(120,53,15,0.3)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 ${
+              ttsState === "playing"
+                ? "border-amber-900 bg-amber-500 text-amber-950 hover:bg-amber-400"
+                : "border-amber-700 bg-amber-400 text-amber-950 hover:bg-amber-300"
+            }`}
           >
-            <BookOpen
-              className="h-5 w-5 shrink-0"
-              strokeWidth={2.5}
-              aria-hidden
-            />
-            {ttsBusy ? t.sediakanSuara : t.bacaUntukSaya}
+            {ttsState === "playing" ? (
+              <Pause className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden />
+            ) : (
+              <BookOpen
+                className="h-5 w-5 shrink-0"
+                strokeWidth={2.5}
+                aria-hidden
+              />
+            )}
+            {ttsBusy
+              ? t.sediakanSuara
+              : ttsState === "playing"
+                ? t.jedaSuara
+                : ttsState === "paused"
+                  ? t.sambungSuara
+                  : t.bacaUntukSaya}
           </button>
           {rekod && checkInReady && (
             <a
